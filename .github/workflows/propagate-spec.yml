@@ -1,0 +1,138 @@
+name: Propagate Spec
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'CHARTER.md'
+      - 'policies/**'
+      - 'tokens/**'
+      - 'templates/**'
+      - 'scripts/sync-spec.sh'
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'Comma-separated OwO-Workshop repos to sync'
+        required: false
+        default: 'OwO-Workshop/owo-mux,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness'
+        type: string
+      dry_run:
+        description: 'Run sync check without pushing branches or opening PRs'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: propagate-spec-main
+  cancel-in-progress: false
+
+jobs:
+  propagate:
+    name: Propagate .owo-spec to OwO-Workshop repos
+    runs-on: macos-15
+    env:
+      SYNC_TOKEN: ${{ secrets.OWO_SPEC_SYNC_TOKEN }}
+      INPUT_REPOS: ${{ inputs.repos || 'OwO-Workshop/owo-mux,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness' }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - name: Checkout owo-spec
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check cross-repo sync token availability
+        id: token_check
+        run: |
+          set -euo pipefail
+          if [ -z "${SYNC_TOKEN:-}" ]; then
+            {
+              echo "### Spec Propagation Skipped (Token Not Configured)"
+              echo ""
+              echo "\`OWO_SPEC_SYNC_TOKEN\` is not set on \`OwO-Workshop/owo-spec\`, so cross-repo sync PRs were skipped cleanly."
+              echo ""
+              echo "To enable automatic PR propagation, configure \`OWO_SPEC_SYNC_TOKEN\` (fine-grained PAT or GitHub App token with \`contents: write\` and \`pull_requests: write\` on \`OwO-Workshop/*\`)."
+              echo "Downstream repos can still sync manually via \`scripts/sync-spec.sh --target <repo>\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf 'configured=true\n' >> "$GITHUB_OUTPUT"
+
+      - name: Sync downstream repositories
+        if: steps.token_check.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.OWO_SPEC_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          SPEC_DIR="$GITHUB_WORKSPACE"
+          SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- CHARTER.md policies tokens templates)"
+          SPEC_SHORT="${SPEC_SHA:0:7}"
+          BRANCH_NAME="chore/sync-owo-spec"
+
+          WORK_ROOT="$(mktemp -d "${RUNNER_TEMP}/owo-propagate.XXXXXX")"
+          chmod 700 "$WORK_ROOT"
+          trap 'rm -rf -- "$WORK_ROOT"' EXIT INT TERM
+
+          gh auth setup-git
+
+          IFS=',' read -r -a REPO_LIST <<< "$INPUT_REPOS"
+
+          for raw_repo in "${REPO_LIST[@]}"; do
+            repo="$(printf '%s' "$raw_repo" | tr -d '[:space:]')"
+            [ -z "$repo" ] && continue
+
+            if ! printf '%s\n' "$repo" | grep -qE '^OwO-Workshop/[A-Za-z0-9._-]+$'; then
+              printf 'Refusing disallowed repository target: %s\n' "$repo" >&2
+              exit 1
+            fi
+
+            repo_name="${repo#OwO-Workshop/}"
+            target_dir="${WORK_ROOT}/${repo_name}"
+            printf '\n=== Processing %s ===\n' "$repo"
+
+            gh repo clone "$repo" "$target_dir" -- --depth=1
+
+            if /bin/bash "${SPEC_DIR}/scripts/sync-spec.sh" --check --spec-dir "$SPEC_DIR" --target "$target_dir" >/dev/null 2>&1; then
+              printf '%s is already up to date (%s).\n' "$repo" "$SPEC_SHORT"
+              continue
+            fi
+
+            /bin/bash "${SPEC_DIR}/scripts/sync-spec.sh" --spec-dir "$SPEC_DIR" --target "$target_dir"
+            /bin/bash "${SPEC_DIR}/scripts/sync-spec.sh" --check --spec-dir "$SPEC_DIR" --target "$target_dir"
+
+            if [ "$DRY_RUN" = "true" ]; then
+              printf '[dry-run] Would open sync PR on %s for %s\n' "$repo" "$SPEC_SHORT"
+              git -C "$target_dir" status -sb
+              continue
+            fi
+
+            git -C "$target_dir" config user.name "constdecimalserrno"
+            git -C "$target_dir" config user.email "constdecimalserrno@users.noreply.github.com"
+            git -C "$target_dir" checkout -B "$BRANCH_NAME"
+            git -C "$target_dir" add .owo-spec
+
+            if git -C "$target_dir" diff --cached --quiet; then
+              printf 'No staged changes for %s.\n' "$repo"
+              continue
+            fi
+
+            git -C "$target_dir" commit -m "chore(spec): sync .owo-spec to ${SPEC_SHORT}"
+            git -C "$target_dir" fetch --depth=1 origin "$BRANCH_NAME" 2>/dev/null || true
+            git -C "$target_dir" push --force-with-lease origin "$BRANCH_NAME"
+
+            existing_pr="$(gh pr list --repo "$repo" --head "$BRANCH_NAME" --state open --json number -q '.[0].number' || true)"
+            if [ -n "$existing_pr" ]; then
+              printf 'Updated existing PR #%s on %s\n' "$existing_pr" "$repo"
+            else
+              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `tokens/`, `templates/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
+              gh pr create \
+                --repo "$repo" \
+                --head "$BRANCH_NAME" \
+                --title "chore(spec): sync .owo-spec to ${SPEC_SHORT}" \
+                --body "$pr_body"
+            fi
+          done

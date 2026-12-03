@@ -1,6 +1,31 @@
-# Agent Onboarding & Rebrand Playbook - The OwO Line
+# Agent Onboarding Playbook - The OwO Line
 
-Read this manual before editing any repository in **The OwO Line** (`OwO-Workshop/owo-mux`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-harness`). It applies to every coding agent: Claude Code, Codex, Antigravity (Gemini), OpenCode, Goose, Cursor, Aider, or any CLI agent.
+Read this manual before editing any repository in **The OwO Line** (`OwO-Workshop/owo-mux`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-harness`, `OwO-Workshop/owo-spec`). It applies to every coding agent: Claude Code, Codex, Antigravity (Gemini), OpenCode, Goose, Aider, or any CLI agent.
+
+---
+
+## 0. Non-Negotiable Core Pillars
+
+Every design choice, line of code, dependency, default setting, and CI check across The OwO Line is governed by four locked pillars (enforced in [`../CHARTER.md`](../CHARTER.md)):
+
+1. **Free & Open Source Forever:**
+   - Zero telemetry, zero analytics, zero phone-home, zero account/SaaS gates, zero proprietary blobs/fonts/sprites/assets.
+   - Clean-room OSI-approved / `CERN-OHL-P-2.0` licensing, No-CLA (Inbound = Outbound) governance, full third-party license notices (e.g. GPLv2 QMK), and zero vendor or agent lock-in.
+   - Reproducible local builds; self-hosted assets only (no third-party CDN calls).
+2. **Security-Focused to a Fault (Fail Closed Everywhere):**
+   - **Least privilege & strict file/IPC permissions:** `0700` on config/state/socket directories, `0600` on sockets, caches, and state files; bind local services strictly to Unix domain sockets or `127.0.0.1` (never `0.0.0.0`); verify peer UID/owner where applicable.
+   - **Zero injection & strict input validation:** validate and bound every untrusted input (IPC, CLI args, env vars, config files, serial/USB/HID packets, URLs, paths). Never pass untrusted strings to `eval` or `sh -c`, always quote shell variables, prevent path/symlink traversal, and use atomic `mktemp` writes inside owned directories (never predictable `/tmp` paths).
+   - **Secrets hygiene:** never log, persist, forward, or expose API keys, tokens, or unrelated env vars across IPC, child processes, statuslines, or crash output. Prefer explicit allowlists over denylists.
+   - **Memory & error safety:** fail closed on every validation/permission error; zero `.unwrap()` / `.expect()` on untrusted input (`RULE-025`).
+   - **Supply-chain & web hardening:** minimal dependencies, lockfiles committed, CodeQL + dependency audits in CI, strict CSP and zero external runtime fetches on web surfaces (`OwO Studio`). See [`../policies/security.md`](../policies/security.md).
+3. **Apple Silicon M-Series Macs Only (`aarch64-apple-darwin`) + Max Performance:**
+   - Host software targets Apple Silicon M-series Macs (`M1`-`M4+`, `aarch64-apple-darwin`) exclusively - no Intel (`x86_64`), no universal binaries, and no Linux/Windows host shims.
+   - Optimize directly for Metal/GPUI, Unified Memory zero-copy paths, CoreML/ANE local inference, and native IOKit/Mach/`IOReport`/AppleSMC telemetry.
+   - Hand-written `aarch64` NEON, AMX/Accelerate, or `core::arch::asm!` is allowed only when backed by a committed microbenchmark proving a clear speedup plus a safe Rust reference implementation and equivalence tests. See [`../policies/apple-silicon-performance.md`](../policies/apple-silicon-performance.md).
+   - *(Hardware boundary: desk companion MCUs remain `ESP32-S3` for OwO Terminal and `RP2040`/QMK for OwO Pad.)*
+4. **Dogfooding via `OwO Harness` & Zero Personal Leaks (`ADR-0002`):**
+   - Build every repo in The OwO Line using `OwO-Workshop/owo-harness` (Layer 0) and keep `.owo-spec/` synced with `OwO-Workshop/owo-spec` via `scripts/sync-spec.sh`.
+   - Strictly `constdecimalserrno` / `OwO-Workshop` public identity - never commit real names, private emails, hostnames, Tailscale IPs, or local volume paths.
 
 ---
 
@@ -8,15 +33,18 @@ Read this manual before editing any repository in **The OwO Line** (`OwO-Worksho
 
 Before touching code or opening a branch, read these files in order:
 
-1. [`../README.md`](../README.md) - locked decisions and staging index.
-2. [`../BRAND-KIT.md`](../BRAND-KIT.md) - product naming, visual language, icon/sprite rules, and trademark boundaries.
-3. [`../tokens/tokens.json`](../tokens/tokens.json) (and [`../tokens/tokens.css`](../tokens/tokens.css) for web/UI work) - exact hex, RGB, ANSI, typography, and spacing values.
-4. `../templates/` - legal and governance templates (`LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`).
-5. Your target repo's migration guide:
+1. [`../CHARTER.md`](../CHARTER.md) - enforceable master charter, target matrix, and propagation contract.
+2. [`../policies/security.md`](../policies/security.md) - security-to-a-fault checklist and CI gate rules.
+3. [`../policies/apple-silicon-performance.md`](../policies/apple-silicon-performance.md) - Apple Silicon M-series build flags, Metal/telemetry rules, and SIMD/asm gate.
+4. [`../README.md`](../README.md) - master spec index and local sync/check commands.
+5. [`../BRAND-KIT.md`](../BRAND-KIT.md) - product naming, visual language, icon/sprite rules, and trademark boundaries.
+6. [`../tokens/tokens.json`](../tokens/tokens.json) (and [`../tokens/tokens.css`](../tokens/tokens.css) for web/UI work) - exact hex, RGB, ANSI, typography, and spacing values.
+7. `../templates/` - legal and governance templates (`LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`).
+8. Your target repo's migration guide (if migrating legacy code):
    - [`owo-mux.md`](owo-mux.md) for `OwO-Workshop/owo-mux`
    - [`owo-terminal.md`](owo-terminal.md) for `OwO-Workshop/owo-hardware`
    - [`owo-harness.md`](owo-harness.md) for `OwO-Workshop/owo-harness`
-6. Your assigned ticket in `../tickets/` (`BK-*`, `MUX-*`, `TERM-*`, or `HARN-*`).
+9. Your assigned ticket in `../tickets/` or the target repository's GitHub issue tracker.
 
 ---
 
@@ -79,26 +107,26 @@ All three repos use **No CLA (Inbound = Outbound)** with optional DCO (`Signed-o
 
 ## 4. Zero Personal Leaks Gate (Mandatory)
 
-Public repositories under `constdecimalserrno/*` must never contain private machine details, personal/legal names, legacy account handles, employer/client project names, private hostnames, or credentials.
+Public repositories under `OwO-Workshop/*` (and `constdecimalserrno/*`) must never contain private machine details, personal/legal names, legacy account handles, employer/client project names, private hostnames, or credentials.
 
 - **Public author handle:** Strictly `constdecimalserrno` (`@const_errno`, `https://constdecimalserrno.dev/`).
 - **Never commit:**
   - Real/legal names or private email addresses (use GitHub noreply or `constdecimalserrno` public contact).
-  - Legacy GitHub handles (`constdecimals9`).
-  - Private external volume or personal folder paths (`/Volumes/Tabletop`, `Documents/Lhava`, `/Users/<username>/...`).
-  - Private employer/client project names in comments, docs, or unit-test fixtures (e.g., `Babylon`, `clockwork`).
-  - Private SSH aliases, Tailscale IPs (`100.x.x.x`), internal box names, or secrets.
+  - Legacy personal GitHub handles.
+  - Private external volume or local user folder paths (e.g. `/Volumes/<drive>/...`, `/Users/<username>/...`, `/home/<username>/...`).
+  - Private employer/client project names in comments, docs, or unit-test fixtures.
+  - Private SSH aliases, Tailscale CGNAT IPs (`100.64.0.0/10`), internal hostnames, or secrets/tokens.
 - **Where personal state lives:** Machine-specific rules, credentials indices, voice samples, and aliases live in `$OWO_HOME/extensions/` and `$OWO_HOME/credentials/` outside git.
 
 ### Pre-PR Privacy Gate Command
 
-Run this scan against your branch before opening any PR (must return zero matches outside intentional redirect/archive docs):
+Run this scan against your branch before opening any PR (must return zero matches):
 
 ```bash
-git grep -n -I -E 'constdecimals9|/Volumes/Tabletop|Documents/Lhava|/Users/[a-zA-Z0-9._-]+/|100\.77\.|Babylon|clockwork' -- ':!*.lock'
+git grep -n -I -E '/Users/[a-zA-Z0-9._-]+/|/Volumes/[a-zA-Z0-9._-]+/|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+|BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|gh[po]_[A-Za-z0-9_]+|sk-(ant|proj)-[A-Za-z0-9_-]+' -- ':!*.lock'
 ```
 
-Also review `git diff` to confirm all example paths and test fixtures use generic placeholders (`example`, `alpha`, `beta`, `/home/user`, `$HOME`).
+Also review `git diff` to confirm all example paths and test fixtures use generic placeholders (`example`, `alpha`, `beta`, `/path/to/repo`, `$HOME`).
 
 ---
 
@@ -115,8 +143,8 @@ Live users already run `code-buddy`, `3-key-claude`, `owo-terminal` (`~/.config/
    - Primary config `~/.config/owo/actions.json`. If missing and `~/.config/uwu/actions.json` exists, auto-migrate/copy on startup without deleting the legacy file until confirmed.
 3. **`owo-mux`:**
    - Primary config `~/.config/owo/mux.toml` and socket `~/Library/Application Support/owo-mux/control.sock`. Document clean migration from `code-buddy` config/hooks (`.owo-mux/setup.sh`).
-4. **Archived legacy repos (`system-tui`, `3-key-claude`, `code-buddy`, `constdecimals9/const-decimals-harness`):**
-   - Never force-delete history. Land a redirect `README.md` pointing to the new canonical `constdecimalserrno/owo-*` location before archiving on GitHub.
+4. **Archived legacy repos (`system-tui`, `3-key-claude`, `code-buddy`, `const-decimals-harness`):**
+   - Never force-delete history. Land a redirect `README.md` pointing to the new canonical `OwO-Workshop/owo-*` location before archiving on GitHub.
 
 ---
 

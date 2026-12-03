@@ -1,0 +1,312 @@
+#!/usr/bin/env bash
+# Sync canonical OwO-Workshop/owo-spec files into a target repository's .owo-spec/
+# directory, or verify zero drift with --check.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+DEFAULT_SPEC_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+
+SPEC_DIR="$DEFAULT_SPEC_DIR"
+TARGET_DIR=""
+MODE="sync"
+IGNORE_VERSION="0"
+SPEC_VERSION_OVERRIDE=""
+
+STAGE_DIR=""
+BACKUP_DIR=""
+
+usage() {
+  cat <<'EOF'
+Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
+
+Syncs CHARTER.md, policies/, tokens/, templates/, and SPEC_VERSION from
+OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
+
+Options:
+  --target <dir>          Target repository directory (required)
+  --spec-dir <dir>        Source owo-spec directory (default: parent of this script)
+  --check                 Check for drift without modifying <repo-dir>
+  --ignore-version        In --check mode, compare synced file contents only (ignore SPEC_VERSION)
+  --spec-version <value>  Override SPEC_VERSION value instead of resolving from git
+  -h, --help              Show this help
+EOF
+}
+
+die() {
+  printf 'sync-spec.sh: error: %s\n' "$1" >&2
+  exit 1
+}
+
+cleanup() {
+  if [ -n "$STAGE_DIR" ] && [ -e "$STAGE_DIR" ]; then
+    rm -rf -- "$STAGE_DIR"
+  fi
+  if [ -n "$BACKUP_DIR" ] && [ -e "$BACKUP_DIR" ]; then
+    rm -rf -- "$BACKUP_DIR"
+  fi
+}
+trap cleanup EXIT INT TERM
+
+reject_traversal() {
+  local label="$1"
+  local path="$2"
+  if [ -z "$path" ]; then
+    die "${label} must not be empty"
+  fi
+  case "$path" in
+    *".."*)
+      # Allow filenames like foo..bar, reject any actual .. path component
+      if printf '%s\n' "$path" | grep -qE '(^|/)\.\.(/|$)'; then
+        die "${label} contains disallowed path traversal ('..'): ${path}"
+      fi
+      ;;
+  esac
+}
+
+assert_no_symlinks_in_tree() {
+  local label="$1"
+  local path="$2"
+  if [ -L "$path" ]; then
+    die "refusing symlink for ${label}: ${path}"
+  fi
+  if [ -d "$path" ]; then
+    local found=""
+    found="$(find "$path" -type l -print 2>/dev/null | head -n 1 || true)"
+    if [ -n "$found" ]; then
+      die "refusing symlink inside ${label}: ${found}"
+    fi
+  fi
+}
+
+write_file_atomic() {
+  local src_file="$1"
+  local dst_file="$2"
+  local dst_parent=""
+  local tmp_file=""
+
+  dst_parent="$(dirname -- "$dst_file")"
+  mkdir -p -- "$dst_parent"
+
+  tmp_file="$(mktemp "${dst_parent}/.owo-tmp.XXXXXX")"
+  chmod 600 "$tmp_file"
+  cat -- "$src_file" > "$tmp_file"
+  mv -f -- "$tmp_file" "$dst_file"
+}
+
+write_string_atomic() {
+  local content="$1"
+  local dst_file="$2"
+  local dst_parent=""
+  local tmp_file=""
+
+  dst_parent="$(dirname -- "$dst_file")"
+  mkdir -p -- "$dst_parent"
+
+  tmp_file="$(mktemp "${dst_parent}/.owo-tmp.XXXXXX")"
+  chmod 600 "$tmp_file"
+  printf '%s\n' "$content" > "$tmp_file"
+  mv -f -- "$tmp_file" "$dst_file"
+}
+
+copy_dir_checked() {
+  local src_root="$1"
+  local dst_root="$2"
+  local rel=""
+  local src_path=""
+  local dst_path=""
+
+  assert_no_symlinks_in_tree "source directory" "$src_root"
+  mkdir -p -- "$dst_root"
+
+  while IFS= read -r src_path; do
+    [ -z "$src_path" ] && continue
+    if [ -L "$src_path" ]; then
+      die "refusing symlink in spec source: ${src_path}"
+    fi
+    rel="${src_path#"${src_root}/"}"
+    dst_path="${dst_root}/${rel}"
+    if [ -d "$src_path" ]; then
+      mkdir -p -- "$dst_path"
+    elif [ -f "$src_path" ]; then
+      write_file_atomic "$src_path" "$dst_path"
+    else
+      die "refusing non-regular file in spec source: ${src_path}"
+    fi
+  done < <(find "$src_root" -mindepth 1 \( -type d -o -type f -o -type l \) | LC_ALL=C sort)
+}
+
+resolve_spec_version() {
+  local spec_root="$1"
+  local version=""
+
+  if [ -n "$SPEC_VERSION_OVERRIDE" ]; then
+    if ! printf '%s\n' "$SPEC_VERSION_OVERRIDE" | grep -qE '^[A-Za-z0-9._-]+$'; then
+      die "invalid --spec-version value: ${SPEC_VERSION_OVERRIDE}"
+    fi
+    printf '%s\n' "$SPEC_VERSION_OVERRIDE"
+    return 0
+  fi
+
+  if git -C "$spec_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    version="$(git -C "$spec_root" log -n 1 --format=%H -- CHARTER.md policies tokens templates 2>/dev/null || true)"
+    if [ -z "$version" ]; then
+      version="$(git -C "$spec_root" rev-parse HEAD 2>/dev/null || true)"
+    fi
+  fi
+
+  if [ -z "$version" ]; then
+    version="uncommitted"
+  fi
+  printf '%s\n' "$version"
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --target)
+      [ "$#" -ge 2 ] || die "--target requires a directory argument"
+      TARGET_DIR="$2"
+      shift 2
+      ;;
+    --spec-dir)
+      [ "$#" -ge 2 ] || die "--spec-dir requires a directory argument"
+      SPEC_DIR="$2"
+      shift 2
+      ;;
+    --check)
+      MODE="check"
+      shift
+      ;;
+    --ignore-version)
+      IGNORE_VERSION="1"
+      shift
+      ;;
+    --spec-version)
+      [ "$#" -ge 2 ] || die "--spec-version requires a value"
+      SPEC_VERSION_OVERRIDE="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "unknown argument: $1"
+      ;;
+  esac
+done
+
+[ -n "$TARGET_DIR" ] || die "missing required --target <repo-dir>"
+
+reject_traversal "--target" "$TARGET_DIR"
+reject_traversal "--spec-dir" "$SPEC_DIR"
+
+# Strip trailing slashes (except root '/') so symlink tests (-L) inspect the directory itself
+if [ "$TARGET_DIR" != "/" ]; then
+  TARGET_DIR="${TARGET_DIR%/}"
+fi
+if [ "$SPEC_DIR" != "/" ]; then
+  SPEC_DIR="${SPEC_DIR%/}"
+fi
+
+if [ -L "$TARGET_DIR" ]; then
+  die "refusing symlink target directory: ${TARGET_DIR}"
+fi
+if [ ! -d "$TARGET_DIR" ]; then
+  die "target directory does not exist: ${TARGET_DIR}"
+fi
+
+if [ -L "$SPEC_DIR" ]; then
+  die "refusing symlink spec directory: ${SPEC_DIR}"
+fi
+if [ ! -d "$SPEC_DIR" ]; then
+  die "spec directory does not exist: ${SPEC_DIR}"
+fi
+
+# Verify required canonical source entries exist and are not symlinks
+if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
+  die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
+fi
+for required_dir in policies tokens templates; do
+  if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
+    die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
+  fi
+done
+
+DEST_DIR="${TARGET_DIR}/.owo-spec"
+if [ -L "$DEST_DIR" ]; then
+  die "refusing symlink destination: ${DEST_DIR}"
+fi
+if [ -e "$DEST_DIR" ]; then
+  if [ ! -d "$DEST_DIR" ]; then
+    die "destination exists and is not a directory: ${DEST_DIR}"
+  fi
+  assert_no_symlinks_in_tree "destination .owo-spec" "$DEST_DIR"
+fi
+
+# Build canonical staged tree inside a 0700 temp directory
+umask 077
+if [ "$MODE" = "sync" ]; then
+  STAGE_DIR="$(mktemp -d "${TARGET_DIR}/.owo-spec.stage.XXXXXX")"
+else
+  TMP_PARENT="${OWO_SPEC_TMPDIR:-${RUNNER_TEMP:-${TMPDIR:-/var/tmp}}}"
+  if [ ! -d "$TMP_PARENT" ]; then
+    mkdir -p -- "$TMP_PARENT"
+  fi
+  STAGE_DIR="$(mktemp -d "${TMP_PARENT%/}/.owo-spec.check.XXXXXX")"
+fi
+chmod 700 "$STAGE_DIR"
+
+write_file_atomic "${SPEC_DIR}/CHARTER.md" "${STAGE_DIR}/CHARTER.md"
+copy_dir_checked "${SPEC_DIR}/policies" "${STAGE_DIR}/policies"
+copy_dir_checked "${SPEC_DIR}/tokens" "${STAGE_DIR}/tokens"
+copy_dir_checked "${SPEC_DIR}/templates" "${STAGE_DIR}/templates"
+
+SPEC_VERSION="$(resolve_spec_version "$SPEC_DIR")"
+write_string_atomic "$SPEC_VERSION" "${STAGE_DIR}/SPEC_VERSION"
+
+if [ "$MODE" = "check" ]; then
+  if [ ! -d "$DEST_DIR" ]; then
+    printf 'DRIFT: missing %s\n' "$DEST_DIR" >&2
+    printf 'Run: bash scripts/sync-spec.sh --target "%s"\n' "$TARGET_DIR" >&2
+    exit 1
+  fi
+
+  DIFF_ARGS=(-ruN)
+  if [ "$IGNORE_VERSION" = "1" ]; then
+    DIFF_ARGS+=(-x SPEC_VERSION)
+  fi
+
+  DIFF_OUT=""
+  DIFF_RC=0
+  DIFF_OUT="$(diff "${DIFF_ARGS[@]}" -- "$DEST_DIR" "$STAGE_DIR" 2>&1)" || DIFF_RC=$?
+  if [ "$DIFF_RC" -ne 0 ]; then
+    printf 'DRIFT detected in %s:\n%s\n' "$DEST_DIR" "$DIFF_OUT" >&2
+    printf '\nResync with: bash scripts/sync-spec.sh --target "%s"\n' "$TARGET_DIR" >&2
+    exit 1
+  fi
+
+  printf 'OK: %s matches owo-spec (%s)\n' "$DEST_DIR" "$SPEC_VERSION"
+  exit 0
+fi
+
+# Normalize tracked repository permissions on staged files right before atomic swap
+find "$STAGE_DIR" -type d -exec chmod 755 {} +
+find "$STAGE_DIR" -type f -exec chmod 644 {} +
+
+if [ -d "$DEST_DIR" ]; then
+  BACKUP_DIR="$(mktemp -d "${TARGET_DIR}/.owo-spec.backup.XXXXXX")"
+  chmod 700 "$BACKUP_DIR"
+  mv -- "$DEST_DIR" "${BACKUP_DIR}/prev"
+  if ! mv -- "$STAGE_DIR" "$DEST_DIR"; then
+    mv -- "${BACKUP_DIR}/prev" "$DEST_DIR" || true
+    die "failed to atomically replace ${DEST_DIR}"
+  fi
+  STAGE_DIR=""
+  rm -rf -- "$BACKUP_DIR"
+  BACKUP_DIR=""
+else
+  mv -- "$STAGE_DIR" "$DEST_DIR"
+  STAGE_DIR=""
+fi
+
+printf 'Synced %s to owo-spec (%s)\n' "$DEST_DIR" "$SPEC_VERSION"
