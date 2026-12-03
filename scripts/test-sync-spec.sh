@@ -79,10 +79,15 @@ assert_fails_matching() {
 
 # Build a deterministic mock owo-spec git repository for isolated tests
 MOCK_SPEC="${TEST_ROOT}/mock-spec"
-mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
+mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/products" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
 printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
 printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
 printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
+printf '# Product Catalog\n' > "${MOCK_SPEC}/products/README.md"
+printf '# OwO Harness\n' > "${MOCK_SPEC}/products/owo-harness.md"
+printf '# OwO Mux\n' > "${MOCK_SPEC}/products/owo-mux.md"
+printf '# OwO Speak\n' > "${MOCK_SPEC}/products/owo-speak.md"
+printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
 printf ':root { --brand-brass: #C8A86B; }\n' > "${MOCK_SPEC}/tokens/tokens.css"
 printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
@@ -111,6 +116,11 @@ bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 assert_file_exists "${TARGET_1}/.owo-spec/CHARTER.md" "sync copies CHARTER.md"
 assert_file_exists "${TARGET_1}/.owo-spec/policies/security.md" "sync copies policies/security.md"
 assert_file_exists "${TARGET_1}/.owo-spec/policies/apple-silicon-performance.md" "sync copies policies/apple-silicon-performance.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/README.md" "sync copies products/README.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-harness.md" "sync copies products/owo-harness.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-mux.md" "sync copies products/owo-mux.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-speak.md" "sync copies products/owo-speak.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies products/owo-hardware.md"
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.css" "sync copies tokens/tokens.css"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
@@ -136,6 +146,19 @@ git -C "$MOCK_SPEC" add README.md
 git -C "$MOCK_SPEC" commit -q -m "docs: hub-only readme edit"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "hub-only commit does not cause SPEC_VERSION drift"
+
+# Test 3b: Commit touching products/ updates SPEC_VERSION and triggers drift until synced
+printf '# Product Catalog v2\n' > "${MOCK_SPEC}/products/README.md"
+git -C "$MOCK_SPEC" add products/README.md
+git -C "$MOCK_SPEC" commit -q -m "docs(products): update catalog"
+SPEC_SHA_PRODUCTS="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "products/README\.md|SPEC_VERSION" \
+  "--check detects products/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_PRODUCTS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on products/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears products/ drift"
 
 # Test 4: Drift detection for modified file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
@@ -252,6 +275,11 @@ bash "$SYNC_SCRIPT" --check --spec-dir "$REPO_ROOT" --target "$TARGET_REAL_SPEC"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/CHARTER.md" "real owo-spec syncs CHARTER.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/security.md" "real owo-spec syncs policies/security.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/apple-silicon-performance.md" "real owo-spec syncs policies/apple-silicon-performance.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/README.md" "real owo-spec syncs products/README.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-harness.md" "real owo-spec syncs products/owo-harness.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-mux.md" "real owo-spec syncs products/owo-mux.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-speak.md" "real owo-spec syncs products/owo-speak.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "real owo-spec syncs products/owo-hardware.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
 

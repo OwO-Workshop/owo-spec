@@ -24,13 +24,14 @@ On [`constdecimalserrno.dev`](https://constdecimalserrno.dev/), public work sits
 
 Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `OwO` with its product noun.
 
-### The Three Repositories
+### The Core Product Repositories
 
 | Layer | Repo | Public Product Name(s) | Role | License |
 |---|---|---|---|---|
-| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI desktop multiplexer for local and remote SSH agent sessions | Apache-2.0 |
+| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI desktop multiplexer for local and remote SSH agent sessions | Apache-2.0 |
+| **1. Voice & Transcripts** | `OwO-Workshop/owo-speak` | **OwO Speak** | Native Apple Silicon (`aarch64-apple-darwin`, macOS 15/26+) zero-network 3-fabric local dictation & encrypted raw meeting transcription app | Apache-2.0 |
 | **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), browser configurator, MCP server, and native Apple Silicon macOS menu-bar hotkey helper | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
-| **3. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
+| **0. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
 ### Canonical Naming Rules
 
@@ -38,6 +39,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 - **Collection name:** `The OwO Line` (capitalize `The` at the start of a title or sentence; `the OwO Line` mid-sentence is fine).
 - **Sub-products:**
   - `OwO Mux` - never "Code Buddy", "OwO-Mux", or "owomux" in prose.
+  - `OwO Speak` - the zero-network local Apple Silicon dictation and encrypted raw meeting transcription app (Layer 1 sibling to `OwO Mux`).
   - `OwO Terminal` (hardware revision `S1-Audio`, `V3`) - the desk cyberdeck wedge with 2.41" AMOLED and rear speaker.
   - `OwO Pad` - the detachable magnetic 3-key hot-swap companion keypad.
   - `OwO Studio` - the zero-install static web configurator (WebSerial + Vial WebHID + 3D digital twin).
@@ -52,16 +54,16 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 
 Every repo, binary, path, socket, and environment variable follows one predictable contract:
 
-| Surface | OwO Mux | OwO Terminal / Helper | OwO Harness / Monitor |
-|---|---|---|---|
-| **GitHub repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
-| **CLI / Binary** | `owo-mux` (`owo-mux ctl`, `owo-mux mcp`, `owo-mux health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOHelper` | `owo-monitor` |
-| **macOS App** | `OwO Mux.app` | `OwO Helper.app` | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-helper` | - |
-| **Config path** | `~/.config/owo/mux.toml` | `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
-| **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | USB CDC / WebSerial / WebHID | `$OWO_HOME/cache/usage.txt` |
-| **Repo Hook** | `.owo-mux/setup.sh` | - | - |
-| **Env Vars** | `OWO_MUX_*` | `OWO_SERIAL_PORT` | `OWO_HOME`, `OWO_DING_SOUND` |
+| Surface | OwO Mux | OwO Speak | OwO Terminal / Helper | OwO Harness / Monitor |
+|---|---|---|---|---|
+| **GitHub repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
+| **CLI / Binary** | `owo-mux` (`owo-mux ctl`, `owo-mux mcp`, `owo-mux health`) | `owo-speak`, `owo-core.xpc`, `owo-fetch` | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOHelper` | `owo-monitor` |
+| **macOS App** | `OwO Mux.app` | `OwO Speak.app` | `OwO Helper.app` | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-helper` | - |
+| **Config path** | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`speak/{dictionary,snippets}.toml`) | `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
+| **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | `~/Library/Application Support/owo-speak/{transcripts/,control.sock}` | USB CDC / WebSerial / WebHID | `$OWO_HOME/cache/usage.txt` |
+| **Repo Hook** | `.owo-mux/setup.sh` | - | - | - |
+| **Env Vars** | `OWO_MUX_*` | `OWO_SPEAK_*` | `OWO_SERIAL_PORT` | `OWO_HOME`, `OWO_DING_SOUND` |
 
 ---
 
@@ -243,12 +245,13 @@ When an optional integration is specific to one agent (for example, a Claude Cod
 
 ### Open Source Licenses
 - `owo-mux`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
+- `owo-speak`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-terminal`: **Apache-2.0** for `firmware/`, `host/`, scripts, and docs (`LICENSE-SOFTWARE` / `LICENSE`) + **CERN-OHL-P-2.0** for `hardware/` (`LICENSE-HARDWARE`, full text included, not just a link) + explicit **GPLv2 source offer notice** for any distributed QMK/Vial `.uf2` binaries built from QMK Firmware.
 - `owo-harness`: **MIT** (full text in [templates/LICENSE-MIT](templates/LICENSE-MIT)).
 - **Contributions:** Inbound = Outbound (no CLA). Contributors license PRs under the repo's existing license(s); optional DCO `Signed-off-by` supported.
 
 ### Trademark Guardrails
-1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Mux`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
+1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Mux`, `OwO Speak`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
 2. **Third-party agent & hardware marks:** Never imply endorsement by Anthropic (`Claude`), OpenAI (`Codex`), Google (`Antigravity`), or Wooting (`UwU`). Always use third-party product names strictly for nominative compatibility ("works with Claude Code", "compatible with Wooting UwU") and keep the short non-affiliation line in footers/docs.
 3. **CodeBuddy retirement:** `code-buddy` is retired completely in favor of `owo-mux` to avoid collision with third-party "CodeBuddy" IDE/assistant products. No lingering `code-buddy` product branding in docs, app titles, bundle IDs, or sockets.
 4. **Forks welcome, brand protected:** Anyone can fork, modify, and redistribute the code and hardware designs freely under the open licenses, provided forks rename the product and swap out The OwO Line logos and wordmarks (per [templates/TRADEMARK.md](templates/TRADEMARK.md)).
