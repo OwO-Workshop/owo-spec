@@ -63,7 +63,7 @@ We build every repository in The OwO Line using [`OwO-Workshop/owo-harness`](htt
 | **Layer 1** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Apache-2.0 |
 | **Layer 2** | `OwO-Workshop/owo-hardware` | **OwO Terminal**, **OwO Pad**, **OwO Studio**, **OwO Helper** | Apache-2.0 + CERN-OHL-P-2.0 (+ GPLv2 QMK notice) |
 | **Distribution** | `OwO-Workshop/homebrew-tap` | Homebrew formulae & casks (`aarch64-apple-darwin` only) | MIT |
-| **Org Automation** | `OwO-Workshop/.github` | Org profile, community health defaults, reusable drift-check CI | Apache-2.0 |
+| **Org Automation** | `OwO-Workshop/.github` | Org profile, community health defaults, reusable drift-check CI | MIT |
 
 ---
 

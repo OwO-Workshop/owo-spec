@@ -42,7 +42,12 @@ jobs:
             fi
           done
           python3 -m json.tool tokens/tokens.json > /dev/null
-          printf 'Validated required spec docs and tokens/tokens.json\n'
+          cmp -s LICENSE templates/LICENSE-APACHE-2.0
+          if grep -q "certain conditions" LICENSE templates/LICENSE-APACHE-2.0; then
+            printf 'Mutated Apache-2.0 text detected.\n' >&2
+            exit 1
+          fi
+          printf 'Validated required spec docs, verbatim Apache-2.0 license, and tokens/tokens.json\n'
 
       - name: Privacy & secret leak gate (ADR-0002)
         run: |
