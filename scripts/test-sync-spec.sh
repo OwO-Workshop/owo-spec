@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+SYNC_SCRIPT="${SCRIPT_DIR}/sync-spec.sh"
+
+TMP_PARENT="${OWO_TEST_TMPDIR:-${RUNNER_TEMP:-${TMPDIR:-/var/tmp}}}"
+if [ ! -d "$TMP_PARENT" ]; then
+  mkdir -p -- "$TMP_PARENT"
+fi
+
+umask 077
+TEST_ROOT="$(mktemp -d "${TMP_PARENT%/}/owo-spec-test.XXXXXX")"
+chmod 700 "$TEST_ROOT"
+
+cleanup() {
+  rm -rf -- "$TEST_ROOT"
+}
+trap cleanup EXIT INT TERM
+
+PASS_COUNT=0
+FAIL_COUNT=0
+
+pass() {
+  PASS_COUNT=$((PASS_COUNT + 1))
+  printf 'PASS: %s\n' "$1"
+}
+
+fail() {
+  FAIL_COUNT=$((FAIL_COUNT + 1))
+  printf 'FAIL: %s\n' "$1" >&2
+}
+
+assert_eq() {
+  local expected="$1"
+  local actual="$2"
+  local msg="$3"
+  if [ "$expected" = "$actual" ]; then
+    pass "$msg"
+  else
+    fail "${msg} (expected='${expected}', actual='${actual}')"
+  fi
+}
+
+assert_file_exists() {
+  local path="$1"
+  local msg="$2"
+  if [ -f "$path" ] && [ ! -L "$path" ]; then
+    pass "$msg"
+  else
+    fail "${msg} (missing or symlink: ${path})"
+  fi
+}
+
+assert_not_exists() {
+  local path="$1"
+  local msg="$2"
+  if [ ! -e "$path" ] && [ ! -L "$path" ]; then
+    pass "$msg"
+  else
+    fail "${msg} (unexpectedly exists: ${path})"
+  fi
+}
+
+assert_fails_matching() {
+  local pattern="$1"
+  local msg="$2"
+  shift 2
+  local out=""
+  local rc=0
+  out="$("$@" 2>&1)" || rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -qiE "$pattern"; then
+    pass "$msg"
+  else
+    fail "${msg} (rc=${rc}, expected pattern='${pattern}', output='${out}')"
+  fi
+}
+
+# Build a deterministic mock owo-spec git repository for isolated tests
+MOCK_SPEC="${TEST_ROOT}/mock-spec"
+mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
+printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
+printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
+printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
+printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
+printf ':root { --brand-brass: #C8A86B; }\n' > "${MOCK_SPEC}/tokens/tokens.css"
+printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
+printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
+printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
+printf 'Apache-2.0\n' > "${MOCK_SPEC}/templates/LICENSE-APACHE-2.0"
+printf 'MIT\n' > "${MOCK_SPEC}/templates/LICENSE-MIT"
+printf '# Hub-only README\n' > "${MOCK_SPEC}/README.md"
+
+git -C "$MOCK_SPEC" init -q
+git -C "$MOCK_SPEC" config user.name "constdecimalserrno"
+git -C "$MOCK_SPEC" config user.email "constdecimalserrno@users.noreply.github.com"
+git -C "$MOCK_SPEC" add .
+git -C "$MOCK_SPEC" commit -q -m "seed mock spec"
+SPEC_SHA="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+
+export OWO_SPEC_TMPDIR="${TEST_ROOT}/stage-tmp"
+mkdir -p -- "$OWO_SPEC_TMPDIR"
+chmod 700 "$OWO_SPEC_TMPDIR"
+
+# Test 1: Initial sync populates .owo-spec/ and SPEC_VERSION without hub-only files
+TARGET_1="${TEST_ROOT}/target-basic"
+mkdir -p -- "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+assert_file_exists "${TARGET_1}/.owo-spec/CHARTER.md" "sync copies CHARTER.md"
+assert_file_exists "${TARGET_1}/.owo-spec/policies/security.md" "sync copies policies/security.md"
+assert_file_exists "${TARGET_1}/.owo-spec/policies/apple-silicon-performance.md" "sync copies policies/apple-silicon-performance.md"
+assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
+assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.css" "sync copies tokens/tokens.css"
+assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
+assert_file_exists "${TARGET_1}/.owo-spec/SPEC_VERSION" "sync writes SPEC_VERSION"
+assert_not_exists "${TARGET_1}/.owo-spec/README.md" "sync excludes hub-only README.md"
+assert_eq "$SPEC_SHA" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION matches synced spec commit"
+
+# Confirm zero leftover staging directories
+LEFTOVER_STAGES="$(find "$TARGET_1" -maxdepth 1 -name '.owo-spec.stage.*' | wc -l | tr -d ' ')"
+assert_eq "0" "$LEFTOVER_STAGES" "sync leaves no leftover staging dirs"
+
+# Test 2: --check passes on synced target and re-sync is idempotent
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "--check succeeds on cleanly synced repo"
+
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "re-sync is idempotent"
+
+# Test 3: Hub-only commit (README.md) does not trigger false SPEC_VERSION drift
+printf '# Hub-only README updated\n' > "${MOCK_SPEC}/README.md"
+git -C "$MOCK_SPEC" add README.md
+git -C "$MOCK_SPEC" commit -q -m "docs: hub-only readme edit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "hub-only commit does not cause SPEC_VERSION drift"
+
+# Test 4: Drift detection for modified file
+printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
+assert_fails_matching "Tampered Charter|CHARTER\.md" \
+  "--check detects modified file with diff" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+# Restore via sync
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync repairs drifted file"
+
+# Test 5: Drift detection for missing file
+rm -f -- "${TARGET_1}/.owo-spec/policies/security.md"
+assert_fails_matching "security\.md" \
+  "--check detects missing file" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+# Test 6: Drift detection for unexpected extra file & cleanup on sync
+printf 'sneaky\n' > "${TARGET_1}/.owo-spec/rogue.md"
+assert_fails_matching "rogue\.md" \
+  "--check detects unexpected extra file" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_not_exists "${TARGET_1}/.owo-spec/rogue.md" "sync removes unexpected extra files"
+
+# Test 7: SPEC_VERSION drift and --ignore-version flag
+printf '0000000000000000000000000000000000000000\n' > "${TARGET_1}/.owo-spec/SPEC_VERSION"
+assert_fails_matching "SPEC_VERSION" \
+  "--check detects SPEC_VERSION drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+
+bash "$SYNC_SCRIPT" --check --ignore-version --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "--check --ignore-version passes when file contents match"
+
+# Test 8: Symlink refusal - target repo root is a symlink
+TARGET_REAL="${TEST_ROOT}/target-real"
+TARGET_LINK="${TEST_ROOT}/target-link"
+mkdir -p -- "$TARGET_REAL"
+ln -s -- "$TARGET_REAL" "$TARGET_LINK"
+assert_fails_matching "symlink" \
+  "refuses symlink target root" \
+  bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_LINK"
+assert_not_exists "${TARGET_REAL}/.owo-spec" "refused symlink target leaves real dir untouched"
+
+# Test 9: Symlink refusal - .owo-spec destination is a symlink
+TARGET_DEST_LINK="${TEST_ROOT}/target-dest-link"
+OUTSIDE_DIR="${TEST_ROOT}/outside-victim"
+mkdir -p -- "$TARGET_DEST_LINK" "$OUTSIDE_DIR"
+printf 'keep-me\n' > "${OUTSIDE_DIR}/sentinel.txt"
+ln -s -- "$OUTSIDE_DIR" "${TARGET_DEST_LINK}/.owo-spec"
+
+assert_fails_matching "symlink" \
+  "sync refuses symlink .owo-spec destination" \
+  bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_DEST_LINK"
+assert_fails_matching "symlink" \
+  "--check refuses symlink .owo-spec destination" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_DEST_LINK"
+assert_eq "keep-me" "$(cat -- "${OUTSIDE_DIR}/sentinel.txt")" "refused .owo-spec symlink leaves outside victim intact"
+
+# Test 10: Symlink refusal - nested symlink inside .owo-spec
+TARGET_NESTED="${TEST_ROOT}/target-nested-link"
+mkdir -p -- "$TARGET_NESTED"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_NESTED"
+rm -f -- "${TARGET_NESTED}/.owo-spec/policies/security.md"
+ln -s -- "${OUTSIDE_DIR}/sentinel.txt" "${TARGET_NESTED}/.owo-spec/policies/security.md"
+
+assert_fails_matching "symlink" \
+  "sync refuses nested symlink inside .owo-spec" \
+  bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_NESTED"
+assert_fails_matching "symlink" \
+  "--check refuses nested symlink inside .owo-spec" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_NESTED"
+assert_eq "keep-me" "$(cat -- "${OUTSIDE_DIR}/sentinel.txt")" "refused nested symlink leaves outside file intact"
+
+# Test 11: Symlink refusal - symlink inside spec source tree
+SPEC_BAD="${TEST_ROOT}/spec-with-symlink"
+cp -R -- "$MOCK_SPEC" "$SPEC_BAD"
+rm -f -- "${SPEC_BAD}/policies/security.md"
+ln -s -- "${OUTSIDE_DIR}/sentinel.txt" "${SPEC_BAD}/policies/security.md"
+TARGET_BAD_SRC="${TEST_ROOT}/target-bad-src"
+mkdir -p -- "$TARGET_BAD_SRC"
+assert_fails_matching "symlink" \
+  "refuses symlink inside spec source tree" \
+  bash "$SYNC_SCRIPT" --spec-dir "$SPEC_BAD" --target "$TARGET_BAD_SRC"
+assert_not_exists "${TARGET_BAD_SRC}/.owo-spec" "refused bad source leaves target untouched"
+
+# Test 12: Path traversal refusal (.. components)
+assert_fails_matching "traversal|\.\." \
+  "refuses .. path traversal in --target" \
+  bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "${TARGET_1}/../target-basic"
+assert_fails_matching "traversal|\.\." \
+  "refuses relative ../ traversal in --target" \
+  bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "../escape"
+assert_fails_matching "traversal|\.\." \
+  "refuses .. path traversal in --spec-dir" \
+  bash "$SYNC_SCRIPT" --spec-dir "${MOCK_SPEC}/../mock-spec" --target "$TARGET_1"
+
+# Test 13: Paths with spaces and shell metacharacters
+TARGET_SPACES="${TEST_ROOT}/my repo (test) \$name"
+mkdir -p -- "$TARGET_SPACES"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_SPACES"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_SPACES"
+pass "handles target paths with spaces and shell metacharacters safely"
+
+# Test 14: Real owo-spec repo smoke test
+TARGET_REAL_SPEC="${TEST_ROOT}/target-real-owo-spec"
+mkdir -p -- "$TARGET_REAL_SPEC"
+bash "$SYNC_SCRIPT" --spec-dir "$REPO_ROOT" --target "$TARGET_REAL_SPEC"
+bash "$SYNC_SCRIPT" --check --spec-dir "$REPO_ROOT" --target "$TARGET_REAL_SPEC"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/CHARTER.md" "real owo-spec syncs CHARTER.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/security.md" "real owo-spec syncs policies/security.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/apple-silicon-performance.md" "real owo-spec syncs policies/apple-silicon-performance.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
+
+printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
+if [ "$FAIL_COUNT" -ne 0 ]; then
+  exit 1
+fi

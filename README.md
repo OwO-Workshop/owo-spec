@@ -1,48 +1,70 @@
-# The OwO Line - Brand Kit & Migration Staging
+# OwO-Workshop / `owo-spec`
 
-Staging folder for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`). Everything here is the single source of truth to review and approve before touching any repository.
+Canonical master specification, engineering charter, policies, Brand Kit, design tokens, and governance templates for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`).
 
-Nothing in the live repos has been modified yet. Review the brand bible, design tokens, legal templates, migration guides, and tickets here first; once signed off, each ticket runs in its target repo.
+This repository is the live single source of truth for every repo under [`OwO-Workshop`](https://github.com/OwO-Workshop). Downstream repositories mirror `CHARTER.md`, `policies/`, `tokens/`, and `templates/` into `.owo-spec/` via `scripts/sync-spec.sh` and enforce zero drift in CI.
 
-## Locked Decisions
+## The Four Locked Pillars
 
-- **Brand:** **The OwO Line** - 100% open source forever, free, local-first, and agent-agnostic. Works with Claude Code, Codex, Antigravity, OpenCode, or any CLI coding agent.
-- **Portfolio position:** One of three flagship product lines on [`constdecimalserrno.dev`](https://constdecimalserrno.dev/), sitting cleanly beside **Fitness Frenzy** and **Lego Legacy**. Replaces and unifies the older `/ai-toolkit/` and `/3kc/` one-pagers under `/owo/`.
-- **Three repositories:**
-  1. [`OwO-Workshop/owo-mux`](https://github.com/OwO-Workshop/owo-mux) (**OwO Mux**, replaces `code-buddy`) - native macOS Rust/GPUI cockpit for running parallel agents locally and over SSH.
-     - CLI: `owo-mux` · App: `OwO Mux.app` · Bundle ID: `dev.constdecimalserrno.owo-mux`
-     - Config: `~/.config/owo/mux.toml` · Socket: `~/Library/Application Support/owo-mux/control.sock` · Repo hook: `.owo-mux/setup.sh` · Env: `OWO_MUX_*`
-     - License: **Apache-2.0**
-  2. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio** + **OwO Helper**, absorbs `3-key-claude` into `host/helper-macos/`) - open-source CNC aluminum/brass desktop hardware companion, snap-on 3-key hot-swap pad, browser configurator, MCP server, and macOS menu-bar helper.
-     - MCP: `@owo-workshop/mcp` (`owo-terminal-mcp`) · Helper: `OwO Helper.app` (`OwOHelper`, Bundle ID `dev.constdecimalserrno.owo-helper`)
-     - Actions: `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) · Env: `OWO_SERIAL_PORT`
-     - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
-  3. [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harness) (**OwO Harness**, replaces `const-decimals-harness`, folds `system-tui` + `statusline.py` into `tools/monitor/` as **OwO Monitor**) - rules, skills, guides, and live telemetry/keep-awake dashboard for running parallel agent loops.
-     - Root: `$OWO_HOME` (default `~/.owo`, smooth fallback from `~/context`) · Telemetry: `$OWO_HOME/cache/usage.txt`
-     - License: **MIT**
-- **Governance across all three repos:** No CLA (**Inbound = Outbound**), optional DCO (`Signed-off-by`), unified `CONTRIBUTING.md`, `SECURITY.md`, and `TRADEMARK.md` (Model Trademark Guidelines + explicit non-affiliation disclaimer for OWO Haptics / Boreal Technology wearable vests; always pair `OwO` with a product noun rather than bare `owo`).
+1. **Free & Open Source Forever:** Zero telemetry, zero analytics, zero phone-home, zero SaaS/account walls, zero proprietary blobs/fonts/sprites; clean-room OSI / `CERN-OHL-P-2.0` licenses; **No CLA (Inbound = Outbound)**; zero vendor or agent lock-in (works with Claude Code, Codex, Antigravity, OpenCode, Goose, Aider, or any CLI/MCP agent).
+2. **Security-Focused to a Fault (Fail Closed):** `0700`/`0600` directories, sockets, and state; Unix domain sockets or `127.0.0.1` only; zero shell/`eval`/command injection; strict input, path, and symlink validation; atomic `mktemp` writes inside owned directories; explicit secrets/env allowlists; zero `.unwrap()`/`.expect()` on untrusted input; CodeQL + dependency audits + strict web CSP; `ADR-0002` zero personal/machine leaks.
+3. **Apple Silicon M-Series Macs Only (`aarch64-apple-darwin`) + Max Performance:** Native macOS Apple Silicon (`M1`-`M4+`) host tooling only (no Intel `x86_64`, no Linux/Windows host shims). Built directly on Metal/GPUI, Unified Memory, CoreML/ANE, IOKit/Mach/`IOReport`/AppleSMC, and benchmark-gated `aarch64` NEON/AMX/inline assembly. *(Onboard desk hardware MCUs remain `ESP32-S3` for OwO Terminal and `RP2040`/QMK for OwO Pad.)*
+4. **Dogfooding via `OwO Harness`:** Every repository in The OwO Line is built using `OwO-Workshop/owo-harness` (Layer 0).
 
-## Staging Index
+See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 
-| Path | What it holds |
-|------|---------------|
-| [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, portfolio, and trademark brand bible |
-| [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders |
-| [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` |
-| [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0) | Full Apache License 2.0 text with `constdecimalserrno` appendix notice |
-| [templates/LICENSE-MIT](templates/LICENSE-MIT) | Standard MIT License text for `constdecimalserrno` |
-| [templates/CONTRIBUTING.md](templates/CONTRIBUTING.md) | No-CLA (Inbound = Outbound), optional DCO, clean-slate & TDD contributor guide |
-| [templates/TRADEMARK.md](templates/TRADEMARK.md) | Model Trademark Guidelines adapted for The OwO Line + non-affiliation disclaimers |
-| [templates/SECURITY.md](templates/SECURITY.md) | GitHub Security Advisories policy and local-only/no-telemetry security scope |
-| `migration-guides/AGENT-ONBOARDING.md` | Agent-agnostic onboarding guide across all three layers |
-| `migration-guides/owo-mux.md` | Repo migration plan (`code-buddy` -> `owo-mux`) |
-| `migration-guides/owo-terminal.md` | Repo migration plan (`owo-terminal` + `3-key-claude` -> `OwO Helper`) |
-| `migration-guides/owo-harness.md` | Repo migration plan (`const-decimals-harness` + `system-tui` -> `owo-harness`) |
-| `tickets/README.md` | Master ticket index and execution order across all scopes (`BK-*`, `MUX-*`, `TERM-*`, `HARN-*`) |
+## The OwO Line Repositories
 
-## Review & Approval Flow
+1. [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harness) (**OwO Harness** + **OwO Monitor**) - Layer 0 pull-only rules, skills, guides, status line, and native Apple Silicon Rust TUI telemetry/keep-awake dashboard.
+   - Root: `$OWO_HOME` (default `~/.owo`, fallback `~/context`) · Telemetry: `$OWO_HOME/cache/usage.txt` · License: **MIT**
+2. [`OwO-Workshop/owo-mux`](https://github.com/OwO-Workshop/owo-mux) (**OwO Mux** + **OwO Buddy**) - Layer 1 native Apple Silicon macOS Rust/GPUI cockpit for running parallel agents locally and over SSH.
+   - CLI: `owo-mux` · App: `OwO Mux.app` · Bundle ID: `dev.constdecimalserrno.owo-mux`
+   - Config: `~/.config/owo/mux.toml` · Socket: `~/Library/Application Support/owo-mux/control.sock` · Repo hook: `.owo-mux/setup.sh` · Env: `OWO_MUX_*` · License: **Apache-2.0**
+3. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio** + **OwO Helper**) - Layer 2 open-source CNC aluminum/brass desktop hardware companion (`ESP32-S3`), snap-on 3-key hot-swap pad (`RP2040`/QMK), static browser configurator, MCP server, and native Apple Silicon macOS menu-bar helper.
+   - MCP: `@owo-workshop/mcp` (`owo-terminal-mcp`) · Helper: `OwO Helper.app` (`OwOHelper`, Bundle ID `dev.constdecimalserrno.owo-helper`)
+   - Actions: `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) · Env: `OWO_SERIAL_PORT`
+   - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
+4. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks.
 
-1. Read [BRAND-KIT.md](BRAND-KIT.md) and confirm product names, colors, icon/sprite direction, and trademark rules.
-2. Spot-check [tokens/tokens.json](tokens/tokens.json), [tokens/tokens.css](tokens/tokens.css), and `templates/*`.
-3. Review the migration guides in `migration-guides/` and the ticket queue in `tickets/`.
-4. Approve or edit anything here - once locked, file the tickets in their target repos and run them one by one.
+## Master Spec Index
+
+| Path | What it holds | Synced to `.owo-spec/`? |
+|------|---------------|-------------------------|
+| [CHARTER.md](CHARTER.md) | Enforceable master charter (4 pillars, target matrix, propagation contract) | Yes |
+| [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
+| [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
+| [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
+| [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` | Yes |
+| [templates/](templates/) | Canonical `LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md` | Yes |
+| [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, portfolio, and trademark brand bible | Hub only |
+| [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 2-color Pincer-family sprite atlas, SVGs, strips, and generator | Hub only |
+| [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
+| [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
+| [tickets/README.md](tickets/README.md) | Historical migration ticket index (`BK-*`, `MUX-*`, `TERM-*`, `HARN-*`) | Hub only |
+
+## Propagation & Drift Checks
+
+### Downstream Repo CI (4 Lines of YAML)
+
+Every product repository enforces zero spec drift on pull requests and `main` by calling the reusable workflow in `OwO-Workshop/.github`:
+
+```yaml
+jobs:
+  owo-spec:
+    uses: OwO-Workshop/.github/.github/workflows/check-owo-spec.yml@main
+```
+
+### Local Sync & Verification
+
+```bash
+# Check for drift against this checkout of owo-spec
+bash scripts/sync-spec.sh --check --target /path/to/repo
+
+# Sync canonical charter, policies, tokens, templates, and SPEC_VERSION into <repo>/.owo-spec/
+bash scripts/sync-spec.sh --target /path/to/repo
+
+# Run the sync script unit test suite
+bash scripts/test-sync-spec.sh
+```
+
+Changes merged to `CHARTER.md`, `policies/`, `tokens/`, `templates/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset).

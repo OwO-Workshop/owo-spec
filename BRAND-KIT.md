@@ -1,8 +1,8 @@
 # The OwO Line - Brand Kit
 
-**The OwO Line** is an open-source, local-first, agent-agnostic developer toolset by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`). Three repositories, one visual language, zero lock-in.
+**The OwO Line** is an open-source, local-first, security-hardened, Apple Silicon (`aarch64-apple-darwin`) developer toolset by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`). One visual language, zero telemetry, zero lock-in.
 
-Everything in The OwO Line is free and open source forever. It runs on your machine, sends zero telemetry, and works with whatever coding agent you use - Claude Code, Codex, Antigravity, OpenCode, or plain shell tools.
+Everything in The OwO Line is free and open source forever. Host software targets Apple Silicon M-series Macs (`M1`-`M4+`) exclusively for maximum Metal/ANE/IOKit performance (desk hardware MCUs run on `ESP32-S3` and `RP2040`/QMK), sends zero telemetry, fails closed on security boundaries, and works with whatever coding agent you use - Claude Code, Codex, Antigravity, OpenCode, or plain shell tools. See [CHARTER.md](CHARTER.md), [policies/security.md](policies/security.md), and [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) for the enforceable engineering specs.
 
 ---
 
@@ -28,9 +28,9 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 
 | Layer | Repo | Public Product Name(s) | Role | License |
 |---|---|---|---|---|
-| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux** | Native macOS Rust/GPUI desktop multiplexer for local and remote SSH agent sessions | Apache-2.0 |
-| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion, snap-on 3-key hot-swap keypad, browser configurator, MCP server, and macOS menu-bar hotkey helper | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
-| **3. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and Rust TUI dashboard that keeps the machine awake | MIT |
+| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI desktop multiplexer for local and remote SSH agent sessions | Apache-2.0 |
+| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), browser configurator, MCP server, and native Apple Silicon macOS menu-bar hotkey helper | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
+| **3. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
 ### Canonical Naming Rules
 
@@ -221,7 +221,7 @@ Write like an engineer talking to another engineer. Answer first, then the why.
 
 - **Direct and concrete:** Lead with what the tool does and what problem it solves. No "revolutionize", "supercharge", "next-gen", or "seamless synergy".
 - **Plain words and contractions:** Use "we", "you", "it's", "don't". Use spaced hyphens (` - `) for asides.
-- **Name trade-offs plainly:** If a tool is macOS-only today, say "macOS today, Linux next" on line one. If hardware costs $112 at qty 10, put the number right there.
+- **Name trade-offs plainly:** Host tools target Apple Silicon M-series Macs (`aarch64-apple-darwin`) only - say so on line one instead of promising Intel or cross-OS support we aren't building. If hardware costs $112 at qty 10, put the number right there.
 - **Zero hype, zero telemetry brag:** State "100% local, zero telemetry, no account required" as a plain fact, not a marketing slogan.
 - **No private leakage:** Public copy uses `constdecimalserrno`, `https://constdecimalserrno.dev/`, and `@const_errno` exclusively. Never mention real names or private machine/volume names.
 

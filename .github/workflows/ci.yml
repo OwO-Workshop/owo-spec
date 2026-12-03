@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Spec, Sync Tests & Privacy Gate (Apple Silicon)
+    runs-on: macos-15
+    steps:
+      - name: Checkout owo-spec
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check Bash 3.2 syntax
+        run: |
+          /bin/bash -n scripts/sync-spec.sh scripts/test-sync-spec.sh
+
+      - name: Run sync-spec unit tests
+        run: |
+          /bin/bash scripts/test-sync-spec.sh
+
+      - name: Validate required spec files and JSON tokens
+        run: |
+          set -euo pipefail
+          for f in CHARTER.md README.md BRAND-KIT.md policies/security.md policies/apple-silicon-performance.md tokens/tokens.json tokens/tokens.css; do
+            if [ ! -s "$f" ]; then
+              printf 'Missing or empty required file: %s\n' "$f" >&2
+              exit 1
+            fi
+          done
+          python3 -m json.tool tokens/tokens.json > /dev/null
+          cmp -s LICENSE templates/LICENSE-APACHE-2.0
+          if grep -q "certain conditions" LICENSE templates/LICENSE-APACHE-2.0; then
+            printf 'Mutated Apache-2.0 text detected.\n' >&2
+            exit 1
+          fi
+          printf 'Validated required spec docs, verbatim Apache-2.0 license, and tokens/tokens.json\n'
+
+      - name: Privacy & secret leak gate (ADR-0002)
+        run: |
+          set -euo pipefail
+          PATHS=(
+            CHARTER.md
+            README.md
+            BRAND-KIT.md
+            SECURITY.md
+            CONTRIBUTING.md
+            TRADEMARK.md
+            policies
+            tokens
+            templates
+            scripts
+            .github
+            assets
+            migration-guides/AGENT-ONBOARDING.md
+          )
+          LEAK_PATTERN='/(Users|Volumes)/[a-zA-Z0-9._-]+/|(^|[^0-9])100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[po]_[A-Za-z0-9]{20,}|sk-(ant|proj)-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}'
+          MATCHES="$(git grep -n -I -E "$LEAK_PATTERN" -- "${PATHS[@]}" | grep -vE '100\.64\.0\.0/10' || true)"
+          if [ -n "$MATCHES" ]; then
+            printf '%s\n' "$MATCHES" >&2
+            printf 'Privacy or secret leak detected above.\n' >&2
+            exit 1
+          fi
+          printf 'Privacy leak gate passed (0 matches).\n'
