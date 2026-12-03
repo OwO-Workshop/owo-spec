@@ -15,7 +15,7 @@ on:
       repos:
         description: 'Comma-separated OwO-Workshop repos to sync'
         required: false
-        default: 'OwO-Workshop/owo-mux,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness'
+        default: 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness'
         type: string
       dry_run:
         description: 'Run sync check without pushing branches or opening PRs'
@@ -36,7 +36,7 @@ jobs:
     runs-on: macos-15
     env:
       SYNC_TOKEN: ${{ secrets.OWO_SPEC_SYNC_TOKEN }}
-      INPUT_REPOS: ${{ inputs.repos || 'OwO-Workshop/owo-mux,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness' }}
+      INPUT_REPOS: ${{ inputs.repos || 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness' }}
       DRY_RUN: ${{ inputs.dry_run || false }}
     steps:
       - name: Checkout owo-spec

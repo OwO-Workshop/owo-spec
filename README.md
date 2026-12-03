@@ -7,7 +7,7 @@ This repository is the live single source of truth that every engineer and codin
 ## The Four Locked Pillars
 
 1. **Free & Open Source Forever:** Zero telemetry, zero analytics, zero phone-home, zero SaaS/account walls, zero proprietary blobs/fonts/sprites; clean-room OSI / `CERN-OHL-P-2.0` licenses; **No CLA (Inbound = Outbound)**; zero vendor or agent lock-in (works with Claude Code, Codex, Antigravity, OpenCode, Goose, Aider, or any CLI/MCP agent).
-2. **Security-Focused to a Fault (Fail Closed):** `0700`/`0600` directories, sockets, and state; Unix domain sockets or `127.0.0.1` only; zero shell/`eval`/command injection; strict input, path, and symlink validation; atomic `mktemp` writes inside owned directories; explicit secrets/env allowlists; zero `.unwrap()`/`.expect()` on untrusted input; CodeQL + dependency audits + strict web CSP; `ADR-0002` zero personal/machine leaks.
+2. **Security-Focused to a Fault (Fail Closed):** **Zero-Network OwO Core** (no OwO binary, daemon, XPC service, web UI, or hardware firmware initiates or accepts network connections - sole exceptions: user-launched inner terminal agents/shells/SSH and isolated zero-TCC pinned-SHA-256 fetchers like `owo-fetch` with air-gap import); **Encrypt Sensitive Local Data at Rest** (`AES-256-GCM` / `ChaCha20-Poly1305` + Keychain/Secure Enclave `WhenUnlockedThisDeviceOnly`, RAM zeroization, cross-product access only via `getpeereid()` `0600` `control.sock`); `0700`/`0600` permissions; Unix domain sockets or `127.0.0.1` only; zero shell/`eval` injection; strict input/path/symlink validation; atomic `mktemp` writes; explicit secrets/env allowlists; zero `.unwrap()`/`.expect()` on untrusted input; CodeQL + dependency audits + strict web CSP; `ADR-0002` zero personal/machine leaks.
 3. **Apple Silicon M-Series Macs Only (`aarch64-apple-darwin`) + Max Performance:** Native macOS Apple Silicon (`M1`-`M4+`) host tooling only (no Intel `x86_64`, no Linux/Windows host shims). Built directly on Metal/GPUI, Unified Memory, CoreML/ANE, IOKit/Mach/`IOReport`/AppleSMC, and benchmark-gated `aarch64` NEON/AMX/inline assembly. *(Onboard desk hardware MCUs remain `ESP32-S3` for OwO Terminal and `RP2040`/QMK for OwO Pad.)*
 4. **Dogfooding via `OwO Harness`:** Every repository in The OwO Line is built using `OwO-Workshop/owo-harness` (Layer 0).
 
@@ -20,20 +20,24 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 2. [`OwO-Workshop/owo-mux`](https://github.com/OwO-Workshop/owo-mux) (**OwO Mux** + **OwO Buddy**) - Layer 1 native Apple Silicon macOS Rust/GPUI cockpit for running parallel agents locally and over SSH.
    - CLI: `owo-mux` · App: `OwO Mux.app` · Bundle ID: `dev.constdecimalserrno.owo-mux`
    - Config: `~/.config/owo/mux.toml` · Socket: `~/Library/Application Support/owo-mux/control.sock` · Repo hook: `.owo-mux/setup.sh` · Env: `OWO_MUX_*` · License: **Apache-2.0**
-3. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio** + **OwO Helper**) - Layer 2 open-source CNC aluminum/brass desktop hardware companion (`ESP32-S3`), snap-on 3-key hot-swap pad (`RP2040`/QMK), static browser configurator, MCP server, and native Apple Silicon macOS menu-bar helper.
+3. [`OwO-Workshop/owo-speak`](https://github.com/OwO-Workshop/owo-speak) (**OwO Speak**) - Layer 1 native Apple Silicon (macOS 15/26+) zero-network 3-fabric local dictation and encrypted raw meeting transcription app.
+   - CLI: `owo-speak` · App: `OwO Speak.app` (`dev.constdecimalserrno.owo-speak`) · Sandboxed Core XPC: `owo-core.xpc` (`dev.constdecimalserrno.owo-speak.core`, zero network entitlements) · Ephemeral Fetcher: `owo-fetch` (zero TCC, pinned SHA-256, air-gap import)
+   - Config: `~/.config/owo/speak.toml` (`speak/{dictionary,snippets}.toml`) · Encrypted Store: `~/Library/Application Support/owo-speak/transcripts/` · Optional Socket: `~/Library/Application Support/owo-speak/control.sock` (`0600`, `getpeereid()`) · Env: `OWO_SPEAK_*` · License: **Apache-2.0**
+4. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio** + **OwO Helper**) - Layer 2 open-source CNC aluminum/brass desktop hardware companion (`ESP32-S3`), snap-on 3-key hot-swap pad (`RP2040`/QMK), static browser configurator, MCP server, and native Apple Silicon macOS menu-bar helper.
    - MCP: `@owo-workshop/mcp` (`owo-terminal-mcp`) · Helper: `OwO Helper.app` (`OwOHelper`, Bundle ID `dev.constdecimalserrno.owo-helper`)
    - Actions: `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) · Env: `OWO_SERIAL_PORT`
    - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
-4. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks.
+5. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks.
 
 ## Master Spec & Product Design Index
 
 | Path | What it holds | Synced to `.owo-spec/`? |
 |------|---------------|-------------------------|
 | [CHARTER.md](CHARTER.md) | Enforceable master charter (4 pillars, target matrix, propagation contract) | Yes |
-| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 9 products, trust boundaries, ownership) | Yes |
+| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 10 products, trust boundaries, ownership) | Yes |
 | [products/owo-harness.md](products/owo-harness.md) | Product design doc: **OwO Harness** + **OwO Monitor** (Layer 0) | Yes |
 | [products/owo-mux.md](products/owo-mux.md) | Product design doc: **OwO Mux** + **OwO Buddy** (Layer 1) | Yes |
+| [products/owo-speak.md](products/owo-speak.md) | Product design doc: **OwO Speak** (Layer 1 zero-network dictation & encrypted meeting transcription) | Yes |
 | [products/owo-hardware.md](products/owo-hardware.md) | Product design doc: **OwO Terminal**, **OwO Pad**, **OwO Studio**, **OwO Helper** (Layer 2) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |

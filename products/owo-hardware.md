@@ -123,6 +123,7 @@ Per [`policies/security.md`](../policies/security.md):
 - **With OwO Mux:**
   - **OwO Helper -> OwO Mux:** On `F13` Hop, probes `~/Library/Application Support/owo-mux/control.sock` (`<= 500 ms`) and calls `owo-mux ctl sessions next-attention` / `sessions cycle next` first, falling back to iTerm2/Ghostty AppleScript if Mux is absent. Example `new-agent-session.sh` uses `owo-mux ctl sessions create` when Mux is live.
   - **OwO Mux -> OwO Terminal (`MUX-06`):** Optional opt-in bridge sends aggregate session state to OwO Terminal over USB CDC Wire Protocol v1 (`avatar.set`, `foley.play`, `rgb.set`).
+- **With OwO Speak:** OwO Pad's Key 0 (`KC_RCTL`, unwrapped zero-lag Talk modifier) pairs directly with **OwO Speak** (and system dictation) for push-to-talk / hands-free local voice prompting with zero dependency on OwO Helper.
 - **With OwO Harness:** OwO Helper's `~/.config/owo/actions.json` can bind any OwO Harness macro (`new-ticket.sh`, `new-chat.sh`) directly to OwO Pad `F16`-`F18` macro keys.
 - **With Any External Agent:** `@owo-workshop/mcp` (`owo-terminal-mcp`) gives Claude Code, Antigravity, Codex, OpenCode, Cursor, Windsurf, Zed, or Goose direct control over OwO Terminal with zero dependency on OwO Mux or OwO Harness.
 
