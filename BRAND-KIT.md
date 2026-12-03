@@ -1,0 +1,254 @@
+# The OwO Line - Brand Kit
+
+**The OwO Line** is an open-source, local-first, agent-agnostic developer toolset by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`). Three repositories, one visual language, zero lock-in.
+
+Everything in The OwO Line is free and open source forever. It runs on your machine, sends zero telemetry, and works with whatever coding agent you use - Claude Code, Codex, Antigravity, OpenCode, or plain shell tools.
+
+---
+
+## 1. Portfolio Position (`constdecimalserrno.dev`)
+
+On [`constdecimalserrno.dev`](https://constdecimalserrno.dev/), public work sits under **three flagship product lines**:
+
+| Product Line | Category | What it is |
+|---|---|---|
+| **Fitness Frenzy** | Personal health & finance harness | Agent-first nutrition, body composition, and spending tracker on iOS and web |
+| **Lego Legacy** | Classic game preservation | Clean-room Rust x86/Win32/DirectX runtime for original late-90s Windows discs |
+| **The OwO Line** | Open-source AI developer tooling | Desk hardware, native cockpit, and workflow harness for running parallel coding agents |
+
+**Consolidation rule:** On `constdecimalserrno.dev`, **The OwO Line** replaces and unifies the older `/ai-toolkit/` and `/3kc/` standalone pages into one cohesive `/owo/` pillar (with permanent redirects from `/ai-toolkit/` and `/3kc/` so old links never break).
+
+---
+
+## 2. Product Architecture & Naming
+
+Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `OwO` with its product noun.
+
+### The Three Repositories
+
+| Layer | Repo | Public Product Name(s) | Role | License |
+|---|---|---|---|---|
+| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux** | Native macOS Rust/GPUI desktop multiplexer for local and remote SSH agent sessions | Apache-2.0 |
+| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion, snap-on 3-key hot-swap keypad, browser configurator, MCP server, and macOS menu-bar hotkey helper | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
+| **3. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and Rust TUI dashboard that keeps the machine awake | MIT |
+
+### Canonical Naming Rules
+
+- **Casing:** Always `OwO` (capital O, lowercase w, capital O) in prose, UI titles, and app names. Always lowercase `owo` in CLI commands, repo slugs, npm scopes, config paths, and bundle IDs. Always uppercase `OWO_` in environment variables.
+- **Collection name:** `The OwO Line` (capitalize `The` at the start of a title or sentence; `the OwO Line` mid-sentence is fine).
+- **Sub-products:**
+  - `OwO Mux` - never "Code Buddy", "OwO-Mux", or "owomux" in prose.
+  - `OwO Terminal` (hardware revision `S1-Audio`, `V3`) - the desk cyberdeck wedge with 2.41" AMOLED and rear speaker.
+  - `OwO Pad` - the detachable magnetic 3-key hot-swap companion keypad.
+  - `OwO Studio` - the zero-install static web configurator (WebSerial + Vial WebHID + 3D digital twin).
+  - `OwO Helper` - the macOS menu-bar companion app (`OwO Helper.app`) that turns an OwO Pad or Wooting UwU into a one-hand remote for any agent (replaces `3-key Claude`).
+  - `OwO Harness` - the rules, guides, skills, and workflow loop repo (replaces `const-decimals-harness` and `ai-toolkit`).
+  - `OwO Monitor` - the Rust TUI system/session dashboard + status line inside `owo-harness/tools/monitor/` (replaces `system-tui`).
+  - `OwO Buddy` - the inline pixel companion sprite in OwO Mux sidebar rows, powered by the 8-character `IconPackId::OwOStandard` default character kit (replaces Fitness Frenzy sprites).
+
+---
+
+## 3. Technical Identity Contract
+
+Every repo, binary, path, socket, and environment variable follows one predictable contract:
+
+| Surface | OwO Mux | OwO Terminal / Helper | OwO Harness / Monitor |
+|---|---|---|---|
+| **GitHub repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
+| **CLI / Binary** | `owo-mux` (`owo-mux ctl`, `owo-mux mcp`, `owo-mux health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOHelper` | `owo-monitor` |
+| **macOS App** | `OwO Mux.app` | `OwO Helper.app` | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-helper` | - |
+| **Config path** | `~/.config/owo/mux.toml` | `~/.config/owo/actions.json` (auto-migrates `~/.config/uwu/`) | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
+| **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | USB CDC / WebSerial / WebHID | `$OWO_HOME/cache/usage.txt` |
+| **Repo Hook** | `.owo-mux/setup.sh` | - | - |
+| **Env Vars** | `OWO_MUX_*` | `OWO_SERIAL_PORT` | `OWO_HOME`, `OWO_DING_SOUND` |
+
+---
+
+## 4. Visual Identity
+
+The look comes straight from the hardware: **bead-blasted matte-black anodized 6061 aluminum**, **satin-machined brass**, **deep OLED void**, and **crisp telemetry color** that only lights up when a state actually means something.
+
+No gratuitous gradients, no neon slop, no busy cards. Quiet dark machined metal at rest; sharp, legible color when an agent speaks up.
+
+### Color Palette
+
+All hex values are verified against the existing site, studio, and telemetry palettes and mirrored in [tokens/tokens.json](tokens/tokens.json) and [tokens/tokens.css](tokens/tokens.css).
+
+#### Surfaces & Ink
+
+| Token | Name | Hex | RGB | Role |
+|---|---|---|---|---|
+| `surface.void` | Void | `#04050A` | `4, 5, 10` | Deepest OLED / web canvas backdrop |
+| `surface.anodized` | Anodized Black | `#101113` | `16, 17, 19` | Primary app/shell window background |
+| `surface.recessed` | Recessed | `#121417` | `18, 20, 23` | Inputs, wells, telemetry cells, keycap trays |
+| `surface.milled` | Milled Panel | `#17191D` | `23, 25, 29` | Sidebars, inspectors, top bars, modals |
+| `surface.elevated` | Elevated | `#1F2228` | `31, 34, 40` | Active tabs, hover states, raised buttons |
+| `ink.primary` | Warm Ink | `#ECEAE4` | `236, 234, 228` | Primary body copy and headings |
+| `ink.muted` | Muted | `#8C8F96` | `140, 143, 150` | Secondary labels, metadata, inactive controls |
+| `hardware.keycap` | Keycap Gray | `#949494` | `148, 148, 148` | Monochrome icon face and top keycap planes |
+| `hardware.keycapSkirt` | Keycap Skirt | `#5E5E5E` | `94, 94, 94` | Keycap side/front shadow planes in app icons |
+
+#### Brand & Link Accents
+
+| Token | Name | Hex | RGB | Role |
+|---|---|---|---|---|
+| `brand.brass` | Satin Brass | `#C8A86B` | `200, 168, 107` | Primary hardware/brand accent, active borders, brass hairline bars, primary Studio CTAs |
+| `brand.brassHighlight` | Brass Highlight | `#DEC084` | `222, 192, 132` | Hover state for Satin Brass, active segmented controls |
+| `brand.starlight` | Starlight Blue | `#8DB4FF` | `141, 180, 255` | Hyperlinks, focus rings on web/docs, `constdecimalserrno.dev` bridge accent |
+
+#### Semantic & Avatar States (All 6 States)
+
+Every layer - AMOLED face, SK6812MINI-E ambient RGB rim, OwO Mux session indicators, OwO Monitor gauges, and web status pills - speaks the same six-state vocabulary:
+
+| State | Token | Name | Hex | RGB (LED / AMOLED) | ANSI (TUI) | Meaning |
+|---|---|---|---|---|---|---|
+| `idle` | `state.idle` | Idle Violet | `#7C5CFF` | `[124, 92, 255]` | `magenta` | Ready, calm, waiting for a task |
+| `thinking` | `state.thinking` | Telemetry Cyan | `#39C5CF` | `[57, 197, 207]` | `cyan` | Reading, planning, reasoning, panel headers |
+| `working` | `state.working` | Working Amber | `#E3B341` | `[227, 179, 65]` | `yellow` | Actively running tools, burning fast, permission prompt |
+| `happy` | `state.happy` | Status Green | `#56D364` | `[86, 211, 100]` | `green` | Turn complete, tests pass, coasting/on pace |
+| `alert` | `state.alert` | Alert Coral | `#FF6A5C` | `[255, 106, 92]` | `red` | Error, blocked, torching budget, urgent attention |
+| `sleeping` | `state.sleeping` | Sleeping Indigo | `#282A5C` | `[40, 42, 92]` | `blue` | Suspended, idle timeout, low-power rest |
+
+*Alignment note:* `owo-terminal/host/protocol/src/constants.ts` currently defines `OWO_AVATAR_ACCENT_HEX` with slightly different bright RGBs (`thinking #00C8FF`, `working #FFA826`, `happy #22C55E`, `alert #FF3B30`). Harmonizing those four to the unified hexes above makes the physical desk lamp, OwO Studio 3D twin, OwO Mux sidebar, and OwO Monitor match 1:1.
+
+#### OwO Mux Default Theme Mapping (`theme.rs`)
+
+When updating `owo-mux`'s default GPUI palette (`ThemePreset::Owo` or updated `Midnight`), map directly to the unified tokens:
+- `bg_window`: `#101113` · `bg_panel`: `#17191D` · `bg_surface`: `#121417` · `bg_surface_active`: `#1F2228`
+- `text_primary`: `#ECEAE4` · `text_secondary`: `#8C8F96`
+- `border_accent`: `#C8A86B` (Satin Brass) · `accent_primary`: `#8DB4FF` (Starlight Blue)
+- `status_running`: `#56D364` · `status_attention`: `#E3B341` · `status_error`: `#FF6A5C` · `status_stopped`: `#8C8F96`
+
+### Typography
+
+Self-hosted, fast, and strict about byte budget (keep total subsetted webfont payload under `30 kB`, matching `constdecimalserrno.dev`):
+
+| Role | Font Family | Weight | Delivery | Usage |
+|---|---|---|---|---|
+| **Display / Headings** | `Space Grotesk` | `700` | Self-hosted subsetted `.woff2` (`sub-SpaceGrotesk-700.woff2`, ~9.6 kB, OFL-1.1) | H1-H3, product wordmarks, primary buttons |
+| **Code / Telemetry** | `JetBrains Mono` | `400` | Self-hosted subsetted `.woff2` (`sub-JetBrainsMono-400.woff2`, ~18.4 kB, OFL-1.1) | CLI blocks, status lines, tabular numbers (`font-variant-numeric: tabular-nums`), hardware tags |
+| **Body / UI Prose** | `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | `400 / 500 / 600` | Zero-byte OS system font | Docs, paragraphs, dense inspector forms |
+
+Always ship `OFL-SpaceGrotesk.txt` and `OFL-JetBrainsMono.txt` alongside any bundled `.woff2` files.
+
+---
+
+## 5. Signature Marks, Icons & Sprites
+
+### 1. The `O w O` Glowing AMOLED Face
+The centerpiece mark of the line. Rendered on true OLED black (`#04050A`) inside the 4:3 `600x450` display and echoed in web/README heroes:
+- **`idle` (`#7C5CFF`):** Rounded vertical pill eyes with subtle dark catchlights, soft `w` mouth, slow 4.4s blink cycle.
+- **`thinking` (`#39C5CF`):** Asymmetric scanning pill eyes shifting horizontally + three orbiting progress dots below.
+- **`working` (`#E3B341`):** Wide focused visor eyes with animated dark scanline sweep + solid horizontal progress bar.
+- **`happy` (`#56D364`):** Joyful upward-arched eyes + double-bowl `w` mouth.
+- **`alert` (`#FF6A5C`):** Sharp angled chevron eyes pulsing rapidly + vertical `!` bar (never blinks).
+- **`sleeping` (`#282A5C`):** Soft downward closed-crescent eyes + drifting `z z Z`, slow low-amplitude breathe.
+
+### 2. macOS Menu-Bar Template Icon (`18x18` pt)
+Used by **OwO Helper** (and optionally OwO Mux):
+- Crisp monochrome vector template image (`isTemplate = true` so macOS tints it automatically for light/dark menu bars).
+- Simple geometric `OwO` face: two round `O` eyes and a clean `w` mouth, aligned to whole pixels at `@1x` (`18x18`) and `@2x` (`36x36`). No color fills, no drop shadows, no tiny keycap details that blur at 18 pt.
+
+### 3. macOS App Icons (`.icns`, Apple `1024x1024` Squircle Grid)
+Drawn procedurally from vectors at every iconset size (`16` to `1024`, with dedicated pixel-snapped geometry at `16 px` and `32 px`):
+- **Shared chassis:** Anodized Black (`#101113`) superellipse squircle (`824/1024`, `n=5`) with a subtle `1 px` Satin Brass (`#C8A86B`) inner hairline rim or bottom brass skirt bar.
+- **`OwO Helper.app`:** Keycap Gray (`#949494`) / Warm Ink `OwO` face above three 3D XDA keycaps (`#949494` top, `#5E5E5E` skirt), honoring the `3-key Claude` heritage while moving from `UwU` to `OwO` and adding the satin brass base accent.
+- **`OwO Mux.app`:** Anodized Black squircle, glowing `O w O` eyes in Idle Violet / Telemetry Cyan over a subtle 2x2 terminal pane grid, anchored by a Satin Brass hairline bar at the base.
+
+### 4. Structural Motifs
+- **Satin Brass Hairline Bar:** A `1 px` or `2 px` `#C8A86B` rule framing top bars, active tabs, or the physical bottom skirt of the hardware. Use sparingly - brass is an accent, not a background.
+- **3-Dot Terminal Divider:** Horizontal hairline interrupted at center by three `7 px` dots in `Alert Coral` (`#FF6A5C`), `Working Amber` (`#E3B341`), and `Status Green` (`#56D364`) - carried over from `/ai-toolkit/` to separate major sections in web docs and landing pages.
+
+### 5. OwO Buddy Pixel Sprites & Default Character Kit (`IconPackId::OwOStandard`, v2 Minimal 2-Color Pincer-Family Spec)
+
+Original, clean-room, Apache-2.0 pixel companions for **OwO Mux**, replacing both the private Fitness Frenzy sprite pack (`IconPackId::FitnessFrenzy`, deleted completely) and the legacy `IconPackId::CodeBuddyStandard` pack.
+
+#### Icon Pack Contract (`owo-mux`)
+
+| Pack Variant | Default | Wire Slug | UI Label | Legacy Parse Aliases | Roster |
+|---|---|---|---|---|---|
+| `IconPackId::OwOStandard` | `#[default]` | `owo_standard` | `OwO` | `codebuddystandard`, `codebuddy`, `standard` | 8 built-in 2-color OwO critters (`StandardBuddy::ALL` 1:1 replacement, `pincer` #1 flagship) |
+| `IconPackId::Agent` | - | `agent` | `Agent (Auto)` | `agentauto`, `auto` | Live auto-detected CLI agent icons (Claude Code, Codex, Gemini/Antigravity, open CLI agents, Shell) |
+
+`IconPackId::FitnessFrenzy` and `assets/fitness-frenzy/*.png` are removed entirely. Unknown legacy Fitness Frenzy pack or species entries in old `sessions.json` / `settings.json` files fall back deterministically to `IconPackId::OwOStandard` rather than failing restore.
+
+#### Strict 2-Color & Grid Rules
+
+- **Strict 2-color rule (enforced by automated test):** Every character frame uses **strictly 2 opaque colors: 1 flat signature color from `tokens/tokens.json` + Pure White (`#FFFFFF`)** for eyes, `w` mouth, and floating pose text (`!`, `?`, `z`). Zero outlines, zero gradients, zero multi-tone shading, zero screen bezels.
+- **Chunky `16x16` logical grid:** Designed on a `16x16` logical pixel grid modeled directly on **Pincer** (Space Invaders / pocket critter simplicity), upscaled `4x` via nearest-neighbor to `64x64` Retina BGRA8/RGBA on a transparent background (zero purple chroma-key hack).
+- **License:** Apache-2.0 (same as `owo-mux`), generated deterministically from clean-room source with zero third-party or closed-source assets.
+
+#### The 8 Default `OwOStandard` Characters (Pincer-Family Roster)
+
+| # | Slug | Label | Signature Color + White | Silhouette (`16x16` Logical) |
+|---|---|---|---|---|
+| 1 | `pincer` | **Pincer** | Alert Coral `#FF6A5C` + `#FFFFFF` | Flagship blocky pixel crab with raised claws & 4 legs |
+| 2 | `owo_bot` | **Owo** | Starlight Blue `#8DB4FF` + `#FFFFFF` | Blocky invader-bot with 2 antenna nubs & 2 feet |
+| 3 | `neko` | **Neko** | Idle Violet `#7C5CFF` + `#FFFFFF` | Blocky pixel cat with 2 triangle ears & tiny tail |
+| 4 | `clack` | **Clack** | Satin Brass `#C8A86B` + `#FFFFFF` | Blocky keycap-critter with top switch stem & 2 feet |
+| 5 | `pip` | **Pip** | Status Green `#56D364` + `#FFFFFF` | Blocky blob/frog-bot with tiny arms & 2 feet |
+| 6 | `hex` | **Hex** | Telemetry Cyan `#39C5CF` + `#FFFFFF` | Blocky hex chip-critter with 2 feelers & 3 pin-feet |
+| 7 | `spark` | **Spark** | Working Amber `#E3B341` + `#FFFFFF` | Blocky axolotl/star-tuft critter with side frills & 2 feet |
+| 8 | `wisp` | **Wisp** | Keycap Gray `#949494` + `#FFFFFF` | Blocky 3-bump wavy pixel ghost |
+
+#### 4-Pose × 8-Frame Animation Contract (`64x64` Retina)
+
+| Pose (`BuddyPose`) | Session Status | Cadence | Motion & Luma | Eye & Face Shift (`#FFFFFF`) | Floating Pose Text (`#FFFFFF`) |
+|---|---|---|---|---|---|
+| `Typing` | `Running` | `125 ms` (8 fps) | 1 px limb/ear/claw wiggle | Eye glance, blink `- w -` on frame 6 | - |
+| `Waving` | `NeedsAttention` | `125 ms` (8 fps) | 1–2 px hop | Happy eyes (`^ w ^`) | Crisp white `!` badge |
+| `Snoozing` | `Stopped` | `500 ms` (2 fps) | Uniformly dimmed ~62% luma (still strictly 2 colors) | Sleepy eyes (`u _ u`) | Drifting white `z` |
+| `Alarmed` | `Error` | `110 ms` (~9 fps) | ±1 px shake | Startled eyes (`! w !` / `> w <`) | Flashing white `?` badge |
+
+#### Brand Kit Asset Layout (`assets/owo-buddies/`)
+
+Ready to copy directly into `crates/owo-mux-app/assets/owo-buddies/` in `owo-mux`:
+- `assets/owo-buddies/owo-buddies-sheet.png` - `512x2048` master atlas (8 characters × 4 poses × 8 frames @ `64x64` Retina, `16x16` logical @4x)
+- `assets/owo-buddies/strips/<slug>.png` - 8 per-character `512x256` strips (`pincer`, `owo_bot`, `neko`, `clack`, `pip`, `hex`, `spark`, `wisp`)
+- `assets/owo-buddies/markers.png` - crisp pure-white (`#FFFFFF`) floating pose text badge strip (`!`, `?`, `z`)
+- `assets/owo-buddies/svg/<slug>.svg` - 8 crisp vector masters (`viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, strictly 2 colors)
+- `assets/owo-buddies/owo-buddies.json` - machine-readable frame, pose, and expression manifest
+- `assets/owo-buddies/generate_owo_buddies.py` - deterministic clean-room Apache-2.0 generator (with automated 2-color invariant check)
+- `assets/owo-buddies/concepts/owo-characters-concept.jpg` - studio concept sheet reference
+- **Live Figma Character Kit:** [The OwO Line — Mux Character Kit](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=12-3) (`fileKey: bzS5pV0RQojAI8gV93vyxj`, `CDE's team` — editable vector kit, color variables, 8 characters, 4-pose matrix, and 260px sidebar mockup)
+
+---
+
+## 6. Voice & Copy Guidelines
+
+Write like an engineer talking to another engineer. Answer first, then the why.
+
+- **Direct and concrete:** Lead with what the tool does and what problem it solves. No "revolutionize", "supercharge", "next-gen", or "seamless synergy".
+- **Plain words and contractions:** Use "we", "you", "it's", "don't". Use spaced hyphens (` - `) for asides.
+- **Name trade-offs plainly:** If a tool is macOS-only today, say "macOS today, Linux next" on line one. If hardware costs $112 at qty 10, put the number right there.
+- **Zero hype, zero telemetry brag:** State "100% local, zero telemetry, no account required" as a plain fact, not a marketing slogan.
+- **No private leakage:** Public copy uses `constdecimalserrno`, `https://constdecimalserrno.dev/`, and `@const_errno` exclusively. Never mention real names or private machine/volume names.
+
+### "Works with Any Agent" Messaging Rules
+
+Every repo in The OwO Line is **agent-agnostic by default**. Never frame an OwO tool as "for Claude Code only" (mention Claude Code as one supported example alongside others).
+
+**Standard copy snippet (READMEs & landing page):**
+> Works with any CLI or MCP coding agent - Claude Code, Codex, Antigravity, OpenCode, or your own scripts. Zero prompt injection, zero vendor lock-in.
+
+**Standard compatibility badge / matrix columns:**
+- `Claude Code` · `Codex` · `Antigravity` · `OpenCode` · `Any CLI / MCP / Shell`
+
+When an optional integration is specific to one agent (for example, a Claude Code status-line hook or Codex `config.toml` snippet), label it as an **adapter** or **example config**, never as a hard requirement.
+
+---
+
+## 7. Packaging, Licensing & Trademark Guardrails
+
+### Open Source Licenses
+- `owo-mux`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
+- `owo-terminal`: **Apache-2.0** for `firmware/`, `host/`, scripts, and docs (`LICENSE-SOFTWARE` / `LICENSE`) + **CERN-OHL-P-2.0** for `hardware/` (`LICENSE-HARDWARE`, full text included, not just a link) + explicit **GPLv2 source offer notice** for any distributed QMK/Vial `.uf2` binaries built from QMK Firmware.
+- `owo-harness`: **MIT** (full text in [templates/LICENSE-MIT](templates/LICENSE-MIT)).
+- **Contributions:** Inbound = Outbound (no CLA). Contributors license PRs under the repo's existing license(s); optional DCO `Signed-off-by` supported.
+
+### Trademark Guardrails
+1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Mux`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
+2. **Third-party agent & hardware marks:** Never imply endorsement by Anthropic (`Claude`), OpenAI (`Codex`), Google (`Antigravity`), or Wooting (`UwU`). Always use third-party product names strictly for nominative compatibility ("works with Claude Code", "compatible with Wooting UwU") and keep the short non-affiliation line in footers/docs.
+3. **CodeBuddy retirement:** `code-buddy` is retired completely in favor of `owo-mux` to avoid collision with third-party "CodeBuddy" IDE/assistant products. No lingering `code-buddy` product branding in docs, app titles, bundle IDs, or sockets.
+4. **Forks welcome, brand protected:** Anyone can fork, modify, and redistribute the code and hardware designs freely under the open licenses, provided forks rename the product and swap out The OwO Line logos and wordmarks (per [templates/TRADEMARK.md](templates/TRADEMARK.md)).
