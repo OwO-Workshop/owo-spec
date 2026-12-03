@@ -6,6 +6,7 @@ on:
     paths:
       - 'CHARTER.md'
       - 'policies/**'
+      - 'products/**'
       - 'tokens/**'
       - 'templates/**'
       - 'scripts/sync-spec.sh'
@@ -69,7 +70,7 @@ jobs:
           set -euo pipefail
 
           SPEC_DIR="$GITHUB_WORKSPACE"
-          SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- CHARTER.md policies tokens templates)"
+          SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- CHARTER.md policies products tokens templates)"
           SPEC_SHORT="${SPEC_SHA:0:7}"
           BRANCH_NAME="chore/sync-owo-spec"
 
@@ -128,7 +129,7 @@ jobs:
             if [ -n "$existing_pr" ]; then
               printf 'Updated existing PR #%s on %s\n' "$existing_pr" "$repo"
             else
-              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `tokens/`, `templates/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
+              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `tokens/`, `templates/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
               gh pr create \
                 --repo "$repo" \
                 --head "$BRANCH_NAME" \

@@ -35,7 +35,7 @@ jobs:
       - name: Validate required spec files and JSON tokens
         run: |
           set -euo pipefail
-          for f in CHARTER.md README.md BRAND-KIT.md policies/security.md policies/apple-silicon-performance.md tokens/tokens.json tokens/tokens.css; do
+          for f in CHARTER.md README.md BRAND-KIT.md policies/security.md policies/apple-silicon-performance.md products/README.md products/owo-harness.md products/owo-mux.md products/owo-hardware.md tokens/tokens.json tokens/tokens.css; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
@@ -60,6 +60,7 @@ jobs:
             CONTRIBUTING.md
             TRADEMARK.md
             policies
+            products
             tokens
             templates
             scripts

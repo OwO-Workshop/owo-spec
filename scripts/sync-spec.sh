@@ -19,7 +19,7 @@ usage() {
   cat <<'EOF'
 Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
 
-Syncs CHARTER.md, policies/, tokens/, templates/, and SPEC_VERSION from
+Syncs CHARTER.md, policies/, products/, tokens/, templates/, and SPEC_VERSION from
 OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
 Options:
@@ -148,7 +148,7 @@ resolve_spec_version() {
   fi
 
   if git -C "$spec_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    version="$(git -C "$spec_root" log -n 1 --format=%H -- CHARTER.md policies tokens templates 2>/dev/null || true)"
+    version="$(git -C "$spec_root" log -n 1 --format=%H -- CHARTER.md policies products tokens templates 2>/dev/null || true)"
     if [ -z "$version" ]; then
       version="$(git -C "$spec_root" rev-parse HEAD 2>/dev/null || true)"
     fi
@@ -226,7 +226,7 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies tokens templates; do
+for required_dir in policies products tokens templates; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
   fi
@@ -258,6 +258,7 @@ chmod 700 "$STAGE_DIR"
 
 write_file_atomic "${SPEC_DIR}/CHARTER.md" "${STAGE_DIR}/CHARTER.md"
 copy_dir_checked "${SPEC_DIR}/policies" "${STAGE_DIR}/policies"
+copy_dir_checked "${SPEC_DIR}/products" "${STAGE_DIR}/products"
 copy_dir_checked "${SPEC_DIR}/tokens" "${STAGE_DIR}/tokens"
 copy_dir_checked "${SPEC_DIR}/templates" "${STAGE_DIR}/templates"
 

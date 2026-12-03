@@ -1,6 +1,6 @@
 # The OwO Line - Master Charter
 
-This charter is the single enforceable specification for every repository under [`OwO-Workshop`](https://github.com/OwO-Workshop) (**The OwO Line**). Product repos inherit this file, `policies/`, `tokens/`, and governance templates into `.owo-spec/` via `scripts/sync-spec.sh`, and verify zero drift in CI.
+This charter is the single enforceable specification for every repository under [`OwO-Workshop`](https://github.com/OwO-Workshop) (**The OwO Line**). All product definitions, system design documents ([`products/`](products/README.md)), security and Apple Silicon policies ([`policies/`](policies/)), design tokens ([`tokens/`](tokens/)), and governance templates ([`templates/`](templates/)) live here in `OwO-Workshop/owo-spec` as the master guiding principles. Product repos inherit these files into `.owo-spec/` via `scripts/sync-spec.sh` and verify zero drift in CI, while we dogfood `OwO-Workshop/owo-harness` to build every repository.
 
 If a local repo doc or convenience shortcut conflicts with this charter, this charter wins.
 
@@ -58,7 +58,7 @@ We build every repository in The OwO Line using [`OwO-Workshop/owo-harness`](htt
 
 | Layer | Repository | Public Product(s) | License |
 |---|---|---|---|
-| **Common Hub** | `OwO-Workshop/owo-spec` | Master charter, policies, Brand Kit, tokens, sprites, governance templates | Apache-2.0 |
+| **Common Hub** | `OwO-Workshop/owo-spec` | **OwO Spec** (master charter, policies, [product catalog & design docs](products/README.md), Brand Kit, tokens, sprites, governance templates) | Apache-2.0 |
 | **Layer 0** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | MIT |
 | **Layer 1** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Apache-2.0 |
 | **Layer 2** | `OwO-Workshop/owo-hardware` | **OwO Terminal**, **OwO Pad**, **OwO Studio**, **OwO Helper** | Apache-2.0 + CERN-OHL-P-2.0 (+ GPLv2 QMK notice) |
@@ -69,8 +69,8 @@ We build every repository in The OwO Line using [`OwO-Workshop/owo-harness`](htt
 
 ## 4. Propagation & Drift Contract
 
-1. **Single source of truth:** Canonical charter, policies, design tokens, and governance templates live exclusively in `OwO-Workshop/owo-spec`. Never edit synced copies under `<repo>/.owo-spec/` by hand.
-2. **Synced payload:** `scripts/sync-spec.sh` mirrors `CHARTER.md`, `policies/`, `tokens/`, `templates/`, and a `SPEC_VERSION` commit pin into `<target-repo>/.owo-spec/`.
+1. **Single source of truth:** Canonical charter, policies, [product catalog & design docs](products/README.md), design tokens, and governance templates live exclusively in `OwO-Workshop/owo-spec`. Never edit synced copies under `<repo>/.owo-spec/` by hand.
+2. **Synced payload:** `scripts/sync-spec.sh` mirrors `CHARTER.md`, `policies/`, `products/`, `tokens/`, `templates/`, and a `SPEC_VERSION` commit pin into `<target-repo>/.owo-spec/`.
 3. **Automated propagation:** Changes to synced paths on `OwO-Workshop/owo-spec` `main` trigger `.github/workflows/propagate-spec.yml`, which opens clean sync PRs across downstream repositories.
 4. **CI drift enforcement:** Every product repository calls the reusable workflow `OwO-Workshop/.github/.github/workflows/check-owo-spec.yml@main` on pull requests and `main` pushes. Any hand-edit or stale pin fails CI with an exact unified diff.
 5. **Local verification:** Contributors and agents can check or refresh a local checkout at any time:

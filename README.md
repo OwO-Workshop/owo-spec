@@ -1,8 +1,8 @@
 # OwO-Workshop / `owo-spec`
 
-Canonical master specification, engineering charter, policies, Brand Kit, design tokens, and governance templates for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`).
+Canonical master specification, **Product Catalog & Design Documents hub**, engineering charter, policies, Brand Kit, design tokens, and governance templates for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`).
 
-This repository is the live single source of truth for every repo under [`OwO-Workshop`](https://github.com/OwO-Workshop). Downstream repositories mirror `CHARTER.md`, `policies/`, `tokens/`, and `templates/` into `.owo-spec/` via `scripts/sync-spec.sh` and enforce zero drift in CI.
+This repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `tokens/`, and `templates/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
 
 ## The Four Locked Pillars
 
@@ -26,11 +26,15 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
    - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
 4. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks.
 
-## Master Spec Index
+## Master Spec & Product Design Index
 
 | Path | What it holds | Synced to `.owo-spec/`? |
 |------|---------------|-------------------------|
 | [CHARTER.md](CHARTER.md) | Enforceable master charter (4 pillars, target matrix, propagation contract) | Yes |
+| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 9 products, trust boundaries, ownership) | Yes |
+| [products/owo-harness.md](products/owo-harness.md) | Product design doc: **OwO Harness** + **OwO Monitor** (Layer 0) | Yes |
+| [products/owo-mux.md](products/owo-mux.md) | Product design doc: **OwO Mux** + **OwO Buddy** (Layer 1) | Yes |
+| [products/owo-hardware.md](products/owo-hardware.md) | Product design doc: **OwO Terminal**, **OwO Pad**, **OwO Studio**, **OwO Helper** (Layer 2) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
@@ -60,11 +64,11 @@ jobs:
 # Check for drift against this checkout of owo-spec
 bash scripts/sync-spec.sh --check --target /path/to/repo
 
-# Sync canonical charter, policies, tokens, templates, and SPEC_VERSION into <repo>/.owo-spec/
+# Sync canonical charter, policies, product docs, tokens, templates, and SPEC_VERSION into <repo>/.owo-spec/
 bash scripts/sync-spec.sh --target /path/to/repo
 
 # Run the sync script unit test suite
 bash scripts/test-sync-spec.sh
 ```
 
-Changes merged to `CHARTER.md`, `policies/`, `tokens/`, `templates/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset).
+Changes merged to `CHARTER.md`, `policies/`, `products/`, `tokens/`, `templates/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset).
