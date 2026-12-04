@@ -32,6 +32,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 | **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI Agent Cockpit (the 1 Native Desktop GUI + generic terminal-space `WKWebView` host over `owo-ui://` -> `0600` `AF_UNIX`, 0 TCP ports) for local and remote SSH agent sessions | Apache-2.0 |
 | **1. Voice & Transcripts** | `OwO-Workshop/owo-speak` | **OwO Speak** | Native Apple Silicon (`aarch64-apple-darwin`, macOS 15/26+) zero-network 3-fabric local dictation (`Fn` floating Metal pill, zero native settings window) & encrypted raw meeting transcription | Apache-2.0 |
 | **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), `owo ui hardware` + static web configurator fallback, and headless `arm64` global-hotkey menu-bar daemon (`OwO Helper.app`, zero settings window) | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
+| **2. Local Fabrication** | `OwO-Workshop/owo-print` | **OwO Print** (`owo-print`, `owo-printd`, `owo ui print`) | 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live bed camera/telemetry WebView, and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode | Apache-2.0 |
 | **0. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
 ### Canonical Naming Rules
@@ -46,6 +47,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
   - `OwO Pad` - the detachable magnetic 3-key hot-swap companion keypad.
   - `OwO Studio` - the zero-install static web configurator (WebSerial + Vial WebHID + 3D digital twin).
   - `OwO Helper` - the macOS menu-bar companion app (`OwO Helper.app`) that turns an OwO Pad or Wooting UwU into a one-hand remote for any agent (replaces `3-key Claude`).
+  - `OwO Print` - the 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) tool targeting Bambu Lab H2C and other LAN printers (`OwO-Workshop/owo-print`).
   - `OwO Harness` - the rules, guides, skills, and workflow loop repo (replaces `const-decimals-harness` and `ai-toolkit`).
   - `OwO Monitor` - the Rust TUI system/session dashboard + status line inside `owo-harness/tools/monitor/` (replaces `system-tui`).
   - `OwO Buddy` - the inline pixel companion sprite in OwO Mux sidebar rows, powered by the 16-character `IconPackId::OwOStandard` default character kit (Wave 1 #1–#8 + Wave 2 #9–#16; replaces Fitness Frenzy sprites).
@@ -263,12 +265,13 @@ When an optional integration is specific to one agent (for example, a Claude Cod
 ### Open Source Licenses
 - `owo-mux`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-speak`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
+- `owo-print`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-terminal`: **Apache-2.0** for `firmware/`, `host/`, scripts, and docs (`LICENSE-SOFTWARE` / `LICENSE`) + **CERN-OHL-P-2.0** for `hardware/` (`LICENSE-HARDWARE`, full text included, not just a link) + explicit **GPLv2 source offer notice** for any distributed QMK/Vial `.uf2` binaries built from QMK Firmware.
 - `owo-harness`: **MIT** (full text in [templates/LICENSE-MIT](templates/LICENSE-MIT)).
 - **Contributions:** Inbound = Outbound (no CLA). Contributors license PRs under the repo's existing license(s); optional DCO `Signed-off-by` supported.
 
 ### Trademark Guardrails
-1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Mux`, `OwO Speak`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
+1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Print`, `OwO Mux`, `OwO Speak`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
 2. **Third-party agent & hardware marks:** Never imply endorsement by Anthropic (`Claude`), OpenAI (`Codex`), Google (`Antigravity`), or Wooting (`UwU`). Always use third-party product names strictly for nominative compatibility ("works with Claude Code", "compatible with Wooting UwU") and keep the short non-affiliation line in footers/docs.
 3. **CodeBuddy retirement:** `code-buddy` is retired completely in favor of `owo-mux` to avoid collision with third-party "CodeBuddy" IDE/assistant products. No lingering `code-buddy` product branding in docs, app titles, bundle IDs, or sockets.
 4. **Forks welcome, brand protected:** Anyone can fork, modify, and redistribute the code and hardware designs freely under the open licenses, provided forks rename the product and swap out The OwO Line logos and wordmarks (per [templates/TRADEMARK.md](templates/TRADEMARK.md)).

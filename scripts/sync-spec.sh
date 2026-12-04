@@ -232,9 +232,19 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies products schemas tokens themes ui-kit ui-kit/fonts templates assets assets/owo-buddies assets/owo-buddies/svg; do
+for required_dir in policies products schemas schemas/v1 tokens themes ui-kit ui-kit/fonts templates assets assets/owo-buddies assets/owo-buddies/svg; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
+  fi
+done
+for required_product in README.md owo-harness.md owo-control.md owo-mux.md owo-speak.md owo-hardware.md owo-print.md; do
+  if [ -L "${SPEC_DIR}/products/${required_product}" ] || [ ! -f "${SPEC_DIR}/products/${required_product}" ]; then
+    die "spec directory missing regular file products/${required_product}: ${SPEC_DIR}"
+  fi
+done
+for required_schema in owo mux speak hardware print harness mcp-policy; do
+  if [ -L "${SPEC_DIR}/schemas/v1/${required_schema}.schema.json" ] || [ ! -f "${SPEC_DIR}/schemas/v1/${required_schema}.schema.json" ]; then
+    die "spec directory missing regular file schemas/v1/${required_schema}.schema.json: ${SPEC_DIR}"
   fi
 done
 for required_asset in owo-buddies-sheet.png markers.png owo-buddies.json; do
