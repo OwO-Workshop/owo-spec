@@ -7,6 +7,7 @@ on:
       - 'CHARTER.md'
       - 'policies/**'
       - 'products/**'
+      - 'schemas/**'
       - 'tokens/**'
       - 'templates/**'
       - 'scripts/sync-spec.sh'
@@ -15,7 +16,7 @@ on:
       repos:
         description: 'Comma-separated OwO-Workshop repos to sync'
         required: false
-        default: 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness'
+        default: 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness,OwO-Workshop/owo-control'
         type: string
       dry_run:
         description: 'Run sync check without pushing branches or opening PRs'
@@ -36,7 +37,7 @@ jobs:
     runs-on: macos-15
     env:
       SYNC_TOKEN: ${{ secrets.OWO_SPEC_SYNC_TOKEN }}
-      INPUT_REPOS: ${{ inputs.repos || 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness' }}
+      INPUT_REPOS: ${{ inputs.repos || 'OwO-Workshop/owo-mux,OwO-Workshop/owo-speak,OwO-Workshop/owo-hardware,OwO-Workshop/owo-harness,OwO-Workshop/owo-control' }}
       DRY_RUN: ${{ inputs.dry_run || false }}
     steps:
       - name: Checkout owo-spec
@@ -70,7 +71,7 @@ jobs:
           set -euo pipefail
 
           SPEC_DIR="$GITHUB_WORKSPACE"
-          SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- CHARTER.md policies products tokens templates)"
+          SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- CHARTER.md policies products schemas tokens templates)"
           SPEC_SHORT="${SPEC_SHA:0:7}"
           BRANCH_NAME="chore/sync-owo-spec"
 
@@ -94,6 +95,11 @@ jobs:
             repo_name="${repo#OwO-Workshop/}"
             target_dir="${WORK_ROOT}/${repo_name}"
             printf '\n=== Processing %s ===\n' "$repo"
+
+            if ! gh repo view "$repo" >/dev/null 2>&1; then
+              printf 'Skipping uninitialized future repository target: %s\n' "$repo"
+              continue
+            fi
 
             gh repo clone "$repo" "$target_dir" -- --depth=1
 
@@ -129,7 +135,7 @@ jobs:
             if [ -n "$existing_pr" ]; then
               printf 'Updated existing PR #%s on %s\n' "$existing_pr" "$repo"
             else
-              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `tokens/`, `templates/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
+              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `templates/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
               gh pr create \
                 --repo "$repo" \
                 --head "$BRANCH_NAME" \

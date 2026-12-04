@@ -79,15 +79,19 @@ assert_fails_matching() {
 
 # Build a deterministic mock owo-spec git repository for isolated tests
 MOCK_SPEC="${TEST_ROOT}/mock-spec"
-mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/products" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
+mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/products" "${MOCK_SPEC}/schemas/v1" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
 printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
 printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
 printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
 printf '# Product Catalog\n' > "${MOCK_SPEC}/products/README.md"
 printf '# OwO Harness\n' > "${MOCK_SPEC}/products/owo-harness.md"
+printf '# OwO Control\n' > "${MOCK_SPEC}/products/owo-control.md"
 printf '# OwO Mux\n' > "${MOCK_SPEC}/products/owo-mux.md"
 printf '# OwO Speak\n' > "${MOCK_SPEC}/products/owo-speak.md"
 printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
+for schema_name in owo mux speak hardware harness mcp-policy; do
+  printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
+done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
 printf ':root { --brand-brass: #C8A86B; }\n' > "${MOCK_SPEC}/tokens/tokens.css"
 printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
@@ -118,9 +122,13 @@ assert_file_exists "${TARGET_1}/.owo-spec/policies/security.md" "sync copies pol
 assert_file_exists "${TARGET_1}/.owo-spec/policies/apple-silicon-performance.md" "sync copies policies/apple-silicon-performance.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/README.md" "sync copies products/README.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-harness.md" "sync copies products/owo-harness.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-control.md" "sync copies products/owo-control.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-mux.md" "sync copies products/owo-mux.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-speak.md" "sync copies products/owo-speak.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies products/owo-hardware.md"
+for schema_name in owo mux speak hardware harness mcp-policy; do
+  assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
+done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.css" "sync copies tokens/tokens.css"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
@@ -159,6 +167,19 @@ bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 assert_eq "$SPEC_SHA_PRODUCTS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on products/ commit"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync clears products/ drift"
+
+# Test 3c: Commit touching schemas/ updates SPEC_VERSION and triggers drift until synced
+printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/owo.schema.json","title":"owo-v2","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' > "${MOCK_SPEC}/schemas/v1/owo.schema.json"
+git -C "$MOCK_SPEC" add schemas/v1/owo.schema.json
+git -C "$MOCK_SPEC" commit -q -m "feat(schemas): update owo schema"
+SPEC_SHA_SCHEMAS="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "schemas/v1/owo\.schema\.json|SPEC_VERSION" \
+  "--check detects schemas/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_SCHEMAS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on schemas/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears schemas/ drift"
 
 # Test 4: Drift detection for modified file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
@@ -277,11 +298,51 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/security.md" "real ow
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/apple-silicon-performance.md" "real owo-spec syncs policies/apple-silicon-performance.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/README.md" "real owo-spec syncs products/README.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-harness.md" "real owo-spec syncs products/owo-harness.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-control.md" "real owo-spec syncs products/owo-control.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-mux.md" "real owo-spec syncs products/owo-mux.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-speak.md" "real owo-spec syncs products/owo-speak.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "real owo-spec syncs products/owo-hardware.md"
+for schema_name in owo mux speak hardware harness mcp-policy; do
+  assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
+done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
+
+# Test 15: Validate all real schemas/v1/*.schema.json files parse cleanly and follow Draft 2020-12 contract
+if python3 - "$REPO_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+expected = ["owo", "mux", "speak", "hardware", "harness", "mcp-policy"]
+schema_dir = repo_root / "schemas" / "v1"
+if not schema_dir.is_dir():
+    raise SystemExit(f"missing schema dir: {schema_dir}")
+
+for name in expected:
+    path = schema_dir / f"{name}.schema.json"
+    if not path.is_file():
+        raise SystemExit(f"missing schema file: {path}")
+    with path.open("r", encoding="utf-8") as fh:
+        doc = json.load(fh)
+    if doc.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+        raise SystemExit(f"{path.name}: unexpected $schema={doc.get('$schema')!r}")
+    if not isinstance(doc.get("$id"), str) or not doc["$id"].endswith(f"/schemas/v1/{name}.schema.json"):
+        raise SystemExit(f"{path.name}: invalid $id={doc.get('$id')!r}")
+    if doc.get("type") != "object":
+        raise SystemExit(f"{path.name}: root type must be object")
+    if doc.get("additionalProperties") is not False:
+        raise SystemExit(f"{path.name}: root additionalProperties must be false (fail-closed)")
+    props = doc.get("properties")
+    if not isinstance(props, dict) or props.get("schema_version", {}).get("const") != 1:
+        raise SystemExit(f"{path.name}: properties.schema_version.const must equal 1")
+PY
+then
+  pass "real schemas/v1/*.schema.json parse cleanly and enforce Draft 2020-12 + fail-closed root"
+else
+  fail "real schemas/v1/*.schema.json validation failed"
+fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 if [ "$FAIL_COUNT" -ne 0 ]; then
