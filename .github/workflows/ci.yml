@@ -40,7 +40,8 @@ jobs:
             policies/security.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
-            tokens/tokens.json tokens/tokens.css; do
+            tokens/tokens.json tokens/tokens.css \
+            assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
@@ -67,6 +68,29 @@ jobs:
             exit 1
           fi
           printf 'Validated required spec docs, verbatim Apache-2.0 license, schemas/v1/*.schema.json, and tokens/tokens.json\n'
+
+      - name: Verify OwO Buddy 16-character determinism & 2-color invariant
+        run: |
+          set -euo pipefail
+          python3 assets/owo-buddies/generate_owo_buddies.py
+          git diff --exit-code -- assets/owo-buddies/
+          UNTRACKED="$(git ls-files --others --exclude-standard -- assets/owo-buddies/)"
+          if [ -n "$UNTRACKED" ]; then
+            printf 'Unexpected untracked files after generate_owo_buddies.py:\n%s\n' "$UNTRACKED" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, pathlib, struct
+          root = pathlib.Path("assets/owo-buddies")
+          sheet = (root / "owo-buddies-sheet.png").read_bytes()
+          assert struct.unpack(">II", sheet[16:24]) == (512, 4096), "expected 512x4096 sheet"
+          doc = json.loads((root / "owo-buddies.json").read_text(encoding="utf-8"))
+          assert doc["schemaVersion"] == "2.1.0", doc["schemaVersion"]
+          assert len(doc["characters"]) == 16, len(doc["characters"])
+          assert len(list((root / "svg").glob("*.svg"))) == 16
+          assert len(list((root / "strips").glob("*.png"))) == 16
+          print("Verified 16 OwO Buddies determinism, 512-frame 2-color invariant, 512x4096 atlas, and 16 SVGs.")
+          PY
 
       - name: Privacy & secret leak gate (ADR-0002)
         run: |

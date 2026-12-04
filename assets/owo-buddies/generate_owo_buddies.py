@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Deterministic 2-color chunky pixel-art sprite generator for The OwO Line.
 
-Generates the 8 canonical OwO Buddy characters (`IconPackId::OwOStandard`) in the
-chunky, ultra-simple Pincer-line pocket-critter aesthetic on a 16x16 logical pixel
-grid, integer-upscaled 4x nearest-neighbor to 64x64 Retina RGBA frames.
+Generates the 16 canonical OwO Buddy characters (`IconPackId::OwOStandard`,
+Wave 1 #1-#8 + Wave 2 #9-#16) in the chunky, ultra-simple Pincer-line
+pocket-critter aesthetic on a 16x16 logical pixel grid, integer-upscaled 4x
+nearest-neighbor to 64x64 Retina RGBA frames.
 
-Color discipline (enforced by assertion on all 256 frames + 6 markers):
+Color discipline (enforced by assertion on all 512 frames + 6 markers):
   - Strictly 2 opaque colors per frame: ONE flat signature token color from
     `../../tokens/tokens.json` + pure `#FFFFFF` (uniformly dimmed to 62% luma in
     `snoozing`). Zero outlines, zero highlights, zero shadows, zero gradients.
@@ -645,6 +646,378 @@ def render_wisp(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
 
 
 # ---------------------------------------------------------------------------
+# Wave 2 Characters (#9-#16, Appended After Wave 1 #1-#8)
+# ---------------------------------------------------------------------------
+
+def render_hoot(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """9. Hoot: Chunky blocky Satin Brass owl with twin ear-tufts, flapping wings & 2 talon-feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Flared twin owl ear-tufts (y=2..4)
+    tuft_drop = 1 if (pose == "snoozing" and frame >= 4) else 0
+    if pose == "typing" and frame in (2, 3):
+        c.bitmap(2, 2, ["#..", "##.", ".##"], {"#": col})
+        c.bitmap(10, 2, ["..#", ".##", "##."], {"#": col})
+    else:
+        c.bitmap(2, 2 + tuft_drop, ["##.", ".##", ".##"], {"#": col})
+        c.bitmap(10, 2 + tuft_drop, [".##", "##.", "##."], {"#": col})
+
+    # Plump rounded owl body (x=2..12, y=4..12)
+    c.hline(4, 10, 4, col)
+    c.rrect(2, 5, 11, 8, col)
+
+    # Tucked / flapping side wings (right wing safely below top-right badge on waving/alarmed)
+    flap = (pose == "typing" and frame in (1, 2, 5, 6)) or (pose == "waving" and frame % 2 == 0)
+    r_safe = 8 if pose == "waving" else (7 if pose == "alarmed" else 6)
+    if pose == "snoozing":
+        c.vline(1, 7, 11, col)
+        c.vline(13, 7, 11, col)
+    elif pose == "alarmed":
+        c.vline(1, 6, 9, col)
+        c.vline(0, 6, 8, col)
+        c.vline(13, r_safe, r_safe + 3, col)
+        c.vline(14, r_safe, r_safe + 2, col)
+    elif flap:
+        c.vline(1, 6, 9, col)
+        c.vline(0, 6, 8, col)
+        c.vline(13, r_safe, min(11, r_safe + 3), col)
+        c.vline(14, r_safe, min(10, r_safe + 2), col)
+    else:
+        c.vline(1, 6, 10, col)
+        c.vline(0, 8, 9, col)
+        c.vline(13, max(r_safe, 6), 10, col)
+        c.vline(14, max(r_safe, 8), 9, col)
+
+    # 2 stubby 2-toed talon-feet (y=13..14)
+    l_lift = 1 if (pose == "typing" and frame in (1, 2)) else 0
+    r_lift = 1 if (pose == "typing" and frame in (5, 6)) else 0
+    if pose == "waving" and frame in (1, 2, 5, 6):
+        l_lift = r_lift = 1
+    c.set(4, 13, col)
+    if not l_lift:
+        c.set(3, 14, col)
+        c.set(5, 14, col)
+    else:
+        c.set(3, 13, col)
+        c.set(5, 13, col)
+    c.set(10, 13, col)
+    if not r_lift:
+        c.set(9, 14, col)
+        c.set(11, 14, col)
+    else:
+        c.set(9, 13, col)
+        c.set(11, 13, col)
+
+    draw_face_16(c, cx=7, ey=6, pose=pose, frame=frame, eye_style="big", mouth_style="u_smile", white=white)
+    return c
+
+
+def render_squid(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """10. Squid: Chunky blocky Telemetry Cyan squid/octo with domed mantle, side fins & 4 tentacles."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Domed squid mantle (y=2..11)
+    c.hline(6, 8, 2, col)
+    c.hline(4, 10, 3, col)
+    c.hline(3, 11, 4, col)
+    c.rect(2, 5, 11, 7, col)
+
+    # Tiny side mantle fins (y=5..8, safely below badges on waving/alarmed)
+    fin_y = 0 if (pose in ("typing", "waving") and frame % 4 < 2) else 1
+    c.vline(1, 5 + fin_y, 6 + fin_y, col)
+    c.set(0, 6 + fin_y, col)
+    r_fin_y = 3 if pose == "waving" else (2 if pose == "alarmed" else fin_y)
+    c.vline(13, 5 + r_fin_y, 6 + r_fin_y, col)
+    c.set(14, 6 + r_fin_y, col)
+
+    # 4 cleanly separated wiggly tentacles (y=12..14)
+    phase = frame % 4
+    if pose == "snoozing":
+        for tx in (3, 6, 8, 11):
+            c.vline(tx, 12, 14, col)
+    elif phase in (0, 1):
+        c.set(3, 12, col)
+        c.set(2, 13, col)
+        c.set(2, 14, col)
+        c.set(6, 12, col)
+        c.set(5, 13, col)
+        c.set(5, 14, col)
+        c.set(8, 12, col)
+        c.set(9, 13, col)
+        c.set(9, 14, col)
+        c.set(11, 12, col)
+        c.set(12, 13, col)
+        c.set(12, 14, col)
+    else:
+        c.set(3, 12, col)
+        c.set(3, 13, col)
+        c.set(2, 14, col)
+        c.set(6, 12, col)
+        c.set(6, 13, col)
+        c.set(6, 14, col)
+        c.set(8, 12, col)
+        c.set(8, 13, col)
+        c.set(8, 14, col)
+        c.set(11, 12, col)
+        c.set(11, 13, col)
+        c.set(12, 14, col)
+
+    draw_face_16(c, cx=7, ey=6, pose=pose, frame=frame, eye_style="pill", mouth_style="w", white=white)
+    return c
+
+
+def render_sprout(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """11. Sprout: Chunky Status Green seedling/radish critter with 2-leaf bouncing sprout & 2 feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # 2-leaf bouncing top sprout (y=2..4; perks wider on bounce)
+    perk = (pose == "typing" and frame in (2, 3, 6)) or (pose == "waving" and frame % 2 == 1)
+    c.vline(7, 3, 4, col)
+    if pose == "snoozing":
+        c.hline(4, 6, 3, col)
+        c.hline(8, 10, 3, col)
+    elif perk:
+        c.hline(3, 4, 2, col)
+        c.hline(5, 6, 3, col)
+        c.hline(10, 11, 2, col)
+        c.hline(8, 9, 3, col)
+    else:
+        c.hline(4, 5, 2, col)
+        c.hline(5, 6, 3, col)
+        c.hline(9, 10, 2, col)
+        c.hline(8, 9, 3, col)
+
+    # Plump radish/seedling bulb body (x=2..12, y=5..12)
+    c.hline(3, 11, 5, col)
+    c.rect(2, 6, 11, 5, col)
+    c.hline(3, 11, 11, col)
+    c.hline(4, 10, 12, col)
+
+    # 2 stubby feet (y=13..14)
+    l_lift = 1 if (pose == "typing" and frame in (1, 2)) else 0
+    r_lift = 1 if (pose == "typing" and frame in (5, 6)) else 0
+    if pose == "waving" and frame in (1, 2, 5, 6):
+        l_lift = r_lift = 1
+    c.rect(4, 13, 2, 2 - l_lift, col)
+    c.rect(9, 13, 2, 2 - r_lift, col)
+
+    draw_face_16(c, cx=7, ey=6, pose=pose, frame=frame, eye_style="dot", mouth_style="smile", white=white)
+    return c
+
+
+def render_byte(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """12. Byte: Chunky Alert Coral mini-dino/chomper with dorsal spikes, tiny tail & 2 stomping feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # 3 crisp dorsal spikes on top (y=2..4; bristle on typing/alarmed)
+    bristle = (pose == "typing" and frame in (2, 3, 6)) or (pose == "alarmed" and frame % 2 == 0)
+    c.rect(3, 4, 2, 1, col)
+    c.set(4, 3, col)
+    if bristle:
+        c.set(4, 2, col)
+    c.hline(6, 8, 4, col)
+    c.set(7, 3, col)
+    c.set(7, 2, col)
+    c.rect(10, 4, 2, 1, col)
+    c.set(10, 3, col)
+    if bristle and pose != "alarmed":
+        c.set(10, 2, col)
+
+    # Chunky blocky dino torso (x=2..12, y=5..12)
+    c.rrect(2, 5, 11, 8, col)
+
+    # Crisp wagging dino tail on bottom-left (x=0..1)
+    tail_y = 9 if (pose in ("typing", "waving") and frame % 4 < 2) else 10
+    c.set(0, tail_y, col)
+    c.hline(0, 1, tail_y + 1, col)
+    c.set(1, tail_y + 2, col)
+
+    # Tiny chomper nub arm on right (x=13)
+    arm_y = 9 if (pose == "waving" and frame % 2 == 0) else 10
+    c.rect(13, arm_y, 1, 2, col)
+
+    # 2 wide stomping dino feet (3px wide each: x=3..5 and x=9..11, y=13..14)
+    l_lift = 1 if (pose == "typing" and frame in (1, 2)) else 0
+    r_lift = 1 if (pose == "typing" and frame in (5, 6)) else 0
+    if pose == "waving" and frame in (1, 2, 5, 6):
+        l_lift = r_lift = 1
+    c.rect(3, 13, 3, 2 - l_lift, col)
+    c.rect(9, 13, 3, 2 - r_lift, col)
+
+    draw_face_16(c, cx=7, ey=6, pose=pose, frame=frame, eye_style="big", mouth_style="w", white=white)
+    return c
+
+
+def render_moth(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """13. Moth: Chunky Idle Violet moth/bat critter with feathery twin antennae & wide flapping wings."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Gentle airborne flutter in typing
+    fy = -1 if (pose == "typing" and frame in (2, 3, 4, 5)) else 0
+
+    # Feathery twin antennae (x=3..5 and x=9..11, y=2..4 + fy)
+    c.hline(3, 4, 2 + fy, col)
+    c.vline(5, 3 + fy, 4 + fy, col)
+    c.hline(10, 11, 2 + fy, col)
+    c.vline(9, 3 + fy, 4 + fy, col)
+
+    # Fuzzy moth torso (x=2..12, y=5..12 + fy)
+    c.rrect(2, 5 + fy, 11, 8, col)
+
+    # Wide scalloped flapping pixel wings (right upper wing drops cleanly below ! / ? badges)
+    wings_down = (pose == "typing" and frame in (2, 3, 6, 7)) or (pose == "waving" and frame % 2 == 1)
+    r_safe_top = 8 if pose == "waving" else (7 if pose == "alarmed" else 5)
+    if pose == "snoozing":
+        c.rect(1, 7, 1, 5, col)
+        c.rect(13, 7, 1, 5, col)
+    elif wings_down:
+        c.rect(0, 6 + fy, 2, 3, col)
+        c.rect(0, 10 + fy, 2, 2, col)
+        rt = max(r_safe_top, 6 + fy)
+        c.rect(13, rt, 2, max(2, 9 + fy - rt), col)
+        c.rect(13, 10 + fy, 2, 2, col)
+    else:
+        c.rect(0, 5 + fy, 2, 3, col)
+        c.set(1, 8 + fy, col)
+        c.rect(0, 10 + fy, 2, 1, col)
+        c.set(1, 11 + fy, col)
+        rt = max(r_safe_top, 5 + fy)
+        c.rect(13, rt, 2, max(2, 8 + fy - rt), col)
+        c.set(13, min(9 + fy, rt + 2), col)
+        c.rect(13, 10 + fy, 2, 1, col)
+        c.set(13, 11 + fy, col)
+
+    # 2 tiny hovering moth feet
+    c.set(5, 13 + fy, col)
+    c.set(9, 13 + fy, col)
+
+    draw_face_16(c, cx=7, ey=6 + fy, pose=pose, frame=frame, eye_style="pill", mouth_style="w", white=white)
+    return c
+
+
+def render_bolt(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """14. Bolt: Chunky Working Amber zap-fox with tall pointed ears, lightning tail & 2 quick feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Tall angled pointed fox ears (y=2..4; crisp alternating twitch)
+    l_tw = 1 if (pose == "typing" and frame == 2) else 0
+    r_tw = 1 if (pose == "typing" and frame == 5) else 0
+    if pose == "snoozing" and frame >= 4:
+        l_tw = r_tw = 1
+    c.set(2, 2 + l_tw, col)
+    c.hline(2, 3, 3 + l_tw, col)
+    c.hline(3, 5, 4, col)
+    c.set(11, 2 + r_tw, col)
+    c.hline(10, 11, 3 + r_tw, col)
+    c.hline(9, 11, 4, col)
+
+    # Tiny electric forehead tuft pixel
+    c.set(7, 4, col)
+
+    # Sleek zap-fox torso (x=2..12, y=5..12)
+    c.rrect(2, 5, 11, 8, col)
+
+    # Crisp diagonal zigzag lightning-bolt tail on left (x=0..1, y=7..11)
+    z_off = 0 if (pose in ("typing", "waving", "alarmed") and frame % 2 == 0) else 1
+    c.set(0, 7 + z_off, col)
+    c.hline(0, 1, 8 + z_off, col)
+    c.set(1, 9 + z_off, col)
+    c.hline(0, 1, 10 + z_off, col)
+    c.set(0, 11 + z_off, col)
+
+    # Tiny crackling spark nub on right cheek (y=9..10, cleanly below badges)
+    if pose != "snoozing" and frame % 2 == 0:
+        c.set(13, 9, col)
+        c.set(14, 9 if pose in ("waving", "alarmed") else 8, col)
+    else:
+        c.set(13, 10, col)
+
+    # 2 quick fox feet (snappy alternating lift)
+    l_lift = 1 if (pose == "typing" and frame % 4 in (0, 1)) else 0
+    r_lift = 1 if (pose == "typing" and frame % 4 in (2, 3)) else 0
+    if pose == "waving" and frame in (1, 2, 5, 6):
+        l_lift = r_lift = 1
+    c.rect(4, 13, 2, 2 - l_lift, col)
+    c.rect(9, 13, 2, 2 - r_lift, col)
+
+    draw_face_16(c, cx=7, ey=6, pose=pose, frame=frame, eye_style="pill", mouth_style="w", white=white)
+    return c
+
+
+def render_shell(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """15. Shell: Chunky Starlight Blue turtle/shell-bot with ridged dome shell & 3 stubby feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Subtle 1px shell-settle on typing frame 4
+    bob = 1 if (pose == "typing" and frame == 4) else 0
+
+    # Chunky 3-ridge armored dome shell (y=3..12)
+    c.hline(4, 5, 3 + bob, col)
+    c.set(7, 2 + bob, col)
+    c.set(7, 3 + bob, col)
+    c.hline(9, 10, 3 + bob, col)
+    c.hline(3, 11, 4 + bob, col)
+    c.rect(2, 5 + bob, 11, 6 - bob, col)
+    # Armored side shell rim plates & wide lower shell overhang lip (y=11)
+    c.vline(1, 8 + bob, 11, col)
+    c.vline(13, 8 + bob, 11, col)
+    c.hline(1, 13, 11, col)
+    c.hline(2, 12, 12, col)
+
+    # 3 stubby turtle feet (x=2..4, x=6..8, x=10..12, y=13..14; retracted in snoozing)
+    for i, fx in enumerate((2, 6, 10)):
+        if pose == "snoozing":
+            c.rect(fx, 13, 3, 1, col)
+        else:
+            lift = 1 if (pose == "typing" and (frame + i) % 3 == 0) else 0
+            if pose == "waving" and frame in (1, 2, 5, 6):
+                lift = 1
+            c.rect(fx, 13, 3, 2 - lift, col)
+
+    draw_face_16(c, cx=7, ey=6 + bob, pose=pose, frame=frame, eye_style="dot", mouth_style="u_smile", white=white)
+    return c
+
+
+def render_cloud(pose: str, frame: int, col: RGBA, white: RGBA) -> Canvas:
+    """16. Cloud: Chunky Keycap Gray cumulus/puff critter with 3-lobe cloud crown & floating raindrop feet."""
+    c = Canvas(LOGICAL_SIZE, LOGICAL_SIZE)
+
+    # Gentle float in typing
+    fy = -1 if (pose == "typing" and frame in (2, 3, 4, 5)) else 0
+
+    # Puffy 3-lobe cumulus cloud crown (distinct left, tall center, and right puffs)
+    c.hline(6, 8, 2 + fy, col)
+    c.set(3, 3 + fy, col)
+    c.hline(5, 9, 3 + fy, col)
+    c.set(11, 3 + fy, col)
+    c.hline(2, 12, 4 + fy, col)
+    c.hline(1, 13, 5 + fy, col)
+
+    # Fluffy billowed cloud torso (y=6..11 + fy; right outer billow stays below ! badge)
+    c.rect(1, 6 + fy, 13, 5, col)
+    c.vline(0, 7 + fy, 9 + fy, col)
+    r_billow_top = 8 if pose == "waving" else 7
+    c.vline(14, r_billow_top + fy, 9 + fy, col)
+    c.hline(2, 12, 11 + fy, col)
+
+    # 3 floating rain-drop feet below cloud (y=13..14, pattering independently)
+    for i, rx in enumerate((4, 7, 10)):
+        if pose == "snoozing":
+            c.set(rx, 13, col)
+        else:
+            phase = (frame + i * 2) % 4
+            if phase in (0, 1):
+                c.vline(rx, 13, 14, col)
+            elif phase == 2:
+                c.set(rx, 14, col)
+            else:
+                c.set(rx, 13, col)
+
+    draw_face_16(c, cx=7, ey=6 + fy, pose=pose, frame=frame, eye_style="pill", mouth_style="smile", white=white)
+    return c
+
+
+# ---------------------------------------------------------------------------
 # Canonical Character Registry (Pincer #1 Flagship)
 # ---------------------------------------------------------------------------
 
@@ -720,6 +1093,78 @@ CHARACTERS: List[Dict[str, object]] = [
         "faceExpression": "o ◡ o",
         "signatureAnimation": "Rippling 3-bump bottom hem and gentle float",
         "renderer": render_wisp,
+    },
+    {
+        "slug": "hoot",
+        "label": "Hoot",
+        "archetype": "Chunky blocky pixel owl with twin ear-tufts, flapping side wings and 2 talon-feet",
+        "colorToken": "brand.brass",
+        "faceExpression": "O ◡ O",
+        "signatureAnimation": "Flapping side wings, ear-tuft perk and alternating 2-toed talon-feet",
+        "renderer": render_hoot,
+    },
+    {
+        "slug": "squid",
+        "label": "Squid",
+        "archetype": "Chunky blocky pixel squid/octo with domed mantle, tiny side fins and 4 wiggly tentacles",
+        "colorToken": "states.thinking",
+        "faceExpression": "o w o",
+        "signatureAnimation": "Wiggling 4-tentacle wave and bobbing side mantle fins",
+        "renderer": render_squid,
+    },
+    {
+        "slug": "sprout",
+        "label": "Sprout",
+        "archetype": "Chunky blocky pixel seedling/radish critter with 2-leaf bouncing top sprout and 2 stubby feet",
+        "colorToken": "states.happy",
+        "faceExpression": "• ᴗ •",
+        "signatureAnimation": "Perking 2-leaf top sprout bounce and alternating stubby feet",
+        "renderer": render_sprout,
+    },
+    {
+        "slug": "byte",
+        "label": "Byte",
+        "archetype": "Chunky blocky pixel mini-dino/chomper with dorsal spikes, tiny tail and 2 stomping feet",
+        "colorToken": "states.alert",
+        "faceExpression": "O w O",
+        "signatureAnimation": "Bristling dorsal spikes, wagging dino tail and 2 wide stomping feet",
+        "renderer": render_byte,
+    },
+    {
+        "slug": "moth",
+        "label": "Moth",
+        "archetype": "Chunky blocky pixel moth/bat critter with feathery twin antennae and wide flapping wings",
+        "colorToken": "states.idle",
+        "faceExpression": "o w o",
+        "signatureAnimation": "Wide scalloped pixel wing beats and gentle airborne flutter",
+        "renderer": render_moth,
+    },
+    {
+        "slug": "bolt",
+        "label": "Bolt",
+        "archetype": "Chunky blocky pixel zap-fox with tall pointed ears, lightning tail and 2 quick feet",
+        "colorToken": "states.working",
+        "faceExpression": "o w o",
+        "signatureAnimation": "Buzzing zigzag lightning tail, ear twitch and snappy alternating fox feet",
+        "renderer": render_bolt,
+    },
+    {
+        "slug": "shell",
+        "label": "Shell",
+        "archetype": "Chunky blocky pixel turtle/shell-bot with ridged dome shell and 3 stubby feet",
+        "colorToken": "brand.starlight",
+        "faceExpression": "• ◡ •",
+        "signatureAnimation": "Marching 3 stubby turtle feet that retract into the ridged dome shell while snoozing",
+        "renderer": render_shell,
+    },
+    {
+        "slug": "cloud",
+        "label": "Cloud",
+        "archetype": "Chunky blocky pixel cumulus/puff critter with puffy 3-lobe cloud crown and floating rain-drop feet",
+        "colorToken": "brand.keycapGray",
+        "faceExpression": "o ᴗ o",
+        "signatureAnimation": "Gentle cumulus float and pattering floating rain-drop feet",
+        "renderer": render_cloud,
     },
 ]
 
@@ -923,7 +1368,7 @@ def main() -> None:
     svg_dir.mkdir(parents=True, exist_ok=True)
 
     atlas_width = FRAMES_PER_POSE * FRAME_SIZE  # 512
-    atlas_height = len(CHARACTERS) * POSE_COUNT * FRAME_SIZE  # 2048
+    atlas_height = len(CHARACTERS) * POSE_COUNT * FRAME_SIZE  # 4096
     master_atlas = Canvas(atlas_width, atlas_height)
 
     manifest_characters: List[Dict[str, object]] = []
@@ -994,10 +1439,10 @@ def main() -> None:
             }
         )
 
-    assert verified_frames == len(CHARACTERS) * POSE_COUNT * FRAMES_PER_POSE == 256
+    assert verified_frames == len(CHARACTERS) * POSE_COUNT * FRAMES_PER_POSE == 512
     assert max_observed_colors <= MAX_COLORS_PER_FRAME
 
-    # Write combined master atlas PNG (512x2048)
+    # Write combined master atlas PNG (512x4096)
     atlas_path = out_dir / "owo-buddies-sheet.png"
     atlas_path.write_bytes(encode_rgba_png(master_atlas))
 
@@ -1008,7 +1453,7 @@ def main() -> None:
 
     # Write machine-readable manifest (owo-buddies.json)
     manifest = {
-        "schemaVersion": "2.0.0",
+        "schemaVersion": "2.1.0",
         "brand": "The OwO Line",
         "packSlug": "owo_standard",
         "iconPackId": "OwOStandard",

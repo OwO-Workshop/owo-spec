@@ -48,7 +48,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
   - `OwO Helper` - the macOS menu-bar companion app (`OwO Helper.app`) that turns an OwO Pad or Wooting UwU into a one-hand remote for any agent (replaces `3-key Claude`).
   - `OwO Harness` - the rules, guides, skills, and workflow loop repo (replaces `const-decimals-harness` and `ai-toolkit`).
   - `OwO Monitor` - the Rust TUI system/session dashboard + status line inside `owo-harness/tools/monitor/` (replaces `system-tui`).
-  - `OwO Buddy` - the inline pixel companion sprite in OwO Mux sidebar rows, powered by the 8-character `IconPackId::OwOStandard` default character kit (replaces Fitness Frenzy sprites).
+  - `OwO Buddy` - the inline pixel companion sprite in OwO Mux sidebar rows, powered by the 16-character `IconPackId::OwOStandard` default character kit (Wave 1 #1–#8 + Wave 2 #9–#16; replaces Fitness Frenzy sprites).
 
 ---
 
@@ -164,7 +164,7 @@ Drawn procedurally from vectors at every iconset size (`16` to `1024`, with dedi
 - **Satin Brass Hairline Bar:** A `1 px` or `2 px` `#C8A86B` rule framing top bars, active tabs, or the physical bottom skirt of the hardware. Use sparingly - brass is an accent, not a background.
 - **3-Dot Terminal Divider:** Horizontal hairline interrupted at center by three `7 px` dots in `Alert Coral` (`#FF6A5C`), `Working Amber` (`#E3B341`), and `Status Green` (`#56D364`) - carried over from `/ai-toolkit/` to separate major sections in web docs and landing pages.
 
-### 5. OwO Buddy Pixel Sprites & Default Character Kit (`IconPackId::OwOStandard`, v2 Minimal 2-Color Pincer-Family Spec)
+### 5. OwO Buddy Pixel Sprites & Default Character Kit (`IconPackId::OwOStandard`, v2.1 Minimal 2-Color Pincer-Family Spec)
 
 Original, clean-room, Apache-2.0 pixel companions for **OwO Mux**, replacing both the private Fitness Frenzy sprite pack (`IconPackId::FitnessFrenzy`, deleted completely) and the legacy `IconPackId::CodeBuddyStandard` pack.
 
@@ -172,7 +172,7 @@ Original, clean-room, Apache-2.0 pixel companions for **OwO Mux**, replacing bot
 
 | Pack Variant | Default | Wire Slug | UI Label | Legacy Parse Aliases | Roster |
 |---|---|---|---|---|---|
-| `IconPackId::OwOStandard` | `#[default]` | `owo_standard` | `OwO` | `codebuddystandard`, `codebuddy`, `standard` | 8 built-in 2-color OwO critters (`StandardBuddy::ALL` 1:1 replacement, `pincer` #1 flagship) |
+| `IconPackId::OwOStandard` | `#[default]` | `owo_standard` | `OwO` | `codebuddystandard`, `codebuddy`, `standard` | 16 built-in 2-color OwO critters (Wave 1 #1–#8 + Wave 2 #9–#16, `pincer` #1 flagship) |
 | `IconPackId::Agent` | - | `agent` | `Agent (Auto)` | `agentauto`, `auto` | Live auto-detected CLI agent icons (Claude Code, Codex, Gemini/Antigravity, open CLI agents, Shell) |
 
 `IconPackId::FitnessFrenzy` and `assets/fitness-frenzy/*.png` are removed entirely. Unknown legacy Fitness Frenzy pack or species entries in old `sessions.json` / `settings.json` files fall back deterministically to `IconPackId::OwOStandard` rather than failing restore.
@@ -183,7 +183,9 @@ Original, clean-room, Apache-2.0 pixel companions for **OwO Mux**, replacing bot
 - **Chunky `16x16` logical grid:** Designed on a `16x16` logical pixel grid modeled directly on **Pincer** (Space Invaders / pocket critter simplicity), upscaled `4x` via nearest-neighbor to `64x64` Retina BGRA8/RGBA on a transparent background (zero purple chroma-key hack).
 - **License:** Apache-2.0 (same as `owo-mux`), generated deterministically from clean-room source with zero third-party or closed-source assets.
 
-#### The 8 Default `OwOStandard` Characters (Pincer-Family Roster)
+#### The 16 Default `OwOStandard` Characters (Pincer-Family Roster)
+
+**Wave 1 (#1–#8):**
 
 | # | Slug | Label | Signature Color + White | Silhouette (`16x16` Logical) |
 |---|---|---|---|---|
@@ -196,26 +198,41 @@ Original, clean-room, Apache-2.0 pixel companions for **OwO Mux**, replacing bot
 | 7 | `spark` | **Spark** | Working Amber `#E3B341` + `#FFFFFF` | Blocky axolotl/star-tuft critter with side frills & 2 feet |
 | 8 | `wisp` | **Wisp** | Keycap Gray `#949494` + `#FFFFFF` | Blocky 3-bump wavy pixel ghost |
 
+**Wave 2 (#9–#16):**
+
+| # | Slug | Label | Signature Color + White | Silhouette (`16x16` Logical) |
+|---|---|---|---|---|
+| 9 | `hoot` | **Hoot** | Satin Brass `#C8A86B` + `#FFFFFF` | Blocky pixel owl with twin ear-tufts, flapping side wings & 2 talon-feet |
+| 10 | `squid` | **Squid** | Telemetry Cyan `#39C5CF` + `#FFFFFF` | Blocky pixel squid/octo with domed mantle, tiny side fins & 4 wiggly tentacles |
+| 11 | `sprout` | **Sprout** | Status Green `#56D364` + `#FFFFFF` | Blocky pixel seedling/radish critter with 2-leaf bouncing top sprout & 2 stubby feet |
+| 12 | `byte` | **Byte** | Alert Coral `#FF6A5C` + `#FFFFFF` | Blocky pixel mini-dino/chomper with dorsal spikes, tiny tail & 2 stomping feet |
+| 13 | `moth` | **Moth** | Idle Violet `#7C5CFF` + `#FFFFFF` | Blocky pixel moth/bat critter with feathery twin antennae & wide flapping wings |
+| 14 | `bolt` | **Bolt** | Working Amber `#E3B341` + `#FFFFFF` | Blocky pixel zap-fox with tall pointed ears, lightning tail & 2 quick feet |
+| 15 | `shell` | **Shell** | Starlight Blue `#8DB4FF` + `#FFFFFF` | Blocky pixel turtle/shell-bot with chunky ridged dome shell & 3 stubby feet |
+| 16 | `cloud` | **Cloud** | Keycap Gray `#949494` + `#FFFFFF` | Blocky pixel cumulus/puff critter with puffy 3-lobe cloud crown & floating rain-drop feet |
+
 #### 4-Pose × 8-Frame Animation Contract (`64x64` Retina)
 
 | Pose (`BuddyPose`) | Session Status | Cadence | Motion & Luma | Eye & Face Shift (`#FFFFFF`) | Floating Pose Text (`#FFFFFF`) |
 |---|---|---|---|---|---|
-| `Typing` | `Running` | `125 ms` (8 fps) | 1 px limb/ear/claw wiggle | Eye glance, blink `- w -` on frame 6 | - |
+| `Typing` | `Running` | `125 ms` (8 fps) | 1 px limb/ear/claw/wing/tentacle wiggle | Eye glance, blink `- w -` on frame 6 | - |
 | `Waving` | `NeedsAttention` | `125 ms` (8 fps) | 1–2 px hop | Happy eyes (`^ w ^`) | Crisp white `!` badge |
 | `Snoozing` | `Stopped` | `500 ms` (2 fps) | Uniformly dimmed ~62% luma (still strictly 2 colors) | Sleepy eyes (`u _ u`) | Drifting white `z` |
 | `Alarmed` | `Error` | `110 ms` (~9 fps) | ±1 px shake | Startled eyes (`! w !` / `> w <`) | Flashing white `?` badge |
 
 #### Brand Kit Asset Layout (`assets/owo-buddies/`)
 
-Ready to copy directly into `crates/owo-mux-app/assets/owo-buddies/` in `owo-mux`:
-- `assets/owo-buddies/owo-buddies-sheet.png` - `512x2048` master atlas (8 characters × 4 poses × 8 frames @ `64x64` Retina, `16x16` logical @4x)
-- `assets/owo-buddies/strips/<slug>.png` - 8 per-character `512x256` strips (`pincer`, `owo_bot`, `neko`, `clack`, `pip`, `hex`, `spark`, `wisp`)
-- `assets/owo-buddies/markers.png` - crisp pure-white (`#FFFFFF`) floating pose text badge strip (`!`, `?`, `z`)
-- `assets/owo-buddies/svg/<slug>.svg` - 8 crisp vector masters (`viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, strictly 2 colors)
-- `assets/owo-buddies/owo-buddies.json` - machine-readable frame, pose, and expression manifest
-- `assets/owo-buddies/generate_owo_buddies.py` - deterministic clean-room Apache-2.0 generator (with automated 2-color invariant check)
-- `assets/owo-buddies/concepts/owo-characters-concept.jpg` - studio concept sheet reference
-- **Live Figma Character Kit:** [The OwO Line — Mux Character Kit](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=12-3) (`fileKey: bzS5pV0RQojAI8gV93vyxj`, `CDE's team` — editable vector kit, color variables, 8 characters, 4-pose matrix, and 260px sidebar mockup)
+Downstream packages (`OwO Mux`, etc.) depend directly on `.owo-spec/assets/owo-buddies/` synced via `scripts/sync-spec.sh` (with zero duplicated sprites). Hub-only build/reference artifacts (`strips/`, `concepts/`, `generate_owo_buddies.py`) stay in `owo-spec` so downstream mirrors stay lightweight:
+- `assets/owo-buddies/owo-buddies-sheet.png` *(synced)* - `512x4096` master atlas (16 characters × 4 poses × 8 frames = 512 frames @ `64x64` Retina, `16x16` logical @4x)
+- `assets/owo-buddies/markers.png` *(synced)* - crisp 2-color floating pose text badge strip (`!`, `?`, `zZ`, `...`, `ok!`, `★`)
+- `assets/owo-buddies/svg/<slug>.svg` *(synced)* - 16 crisp vector masters (`viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, strictly 2 colors)
+- `assets/owo-buddies/owo-buddies.json` *(synced)* - machine-readable `schemaVersion: 2.1.0` frame, pose, and expression manifest
+- `assets/owo-buddies/strips/<slug>.png` *(hub only)* - 16 per-character `512x256` strips
+- `assets/owo-buddies/generate_owo_buddies.py` *(hub only)* - deterministic clean-room Apache-2.0 generator (enforces 512-frame 2-color invariant)
+- `assets/owo-buddies/concepts/owo-characters-concept.jpg` *(hub only)* - studio concept sheet reference
+- **Live Figma Character Kit (`fileKey: bzS5pV0RQojAI8gV93vyxj`):**
+  - Wave 1 (#1–#8): [v2 — Minimal 2-Color Pincer Family](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=12-3)
+  - Wave 2 (#9–#16): [v2.1 — Wave 2 Roster (#9–#16)](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=22-2)
 
 ---
 
