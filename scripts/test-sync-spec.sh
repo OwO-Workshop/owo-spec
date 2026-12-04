@@ -99,7 +99,8 @@ printf '# OwO Control\n' > "${MOCK_SPEC}/products/owo-control.md"
 printf '# OwO Mux\n' > "${MOCK_SPEC}/products/owo-mux.md"
 printf '# OwO Speak\n' > "${MOCK_SPEC}/products/owo-speak.md"
 printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
-for schema_name in owo mux speak hardware harness mcp-policy; do
+printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
+for schema_name in owo mux speak hardware print harness mcp-policy; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -153,7 +154,8 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-control.md" "sync copies 
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-mux.md" "sync copies products/owo-mux.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-speak.md" "sync copies products/owo-speak.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies products/owo-hardware.md"
-for schema_name in owo mux speak hardware harness mcp-policy; do
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
+for schema_name in owo mux speak hardware print harness mcp-policy; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -399,7 +401,8 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-control.md" "real
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-mux.md" "real owo-spec syncs products/owo-mux.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-speak.md" "real owo-spec syncs products/owo-speak.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "real owo-spec syncs products/owo-hardware.md"
-for schema_name in owo mux speak hardware harness mcp-policy; do
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
+for schema_name in owo mux speak hardware print harness mcp-policy; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -455,7 +458,7 @@ import pathlib
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "harness", "mcp-policy"]
+expected = ["owo", "mux", "speak", "hardware", "print", "harness", "mcp-policy"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -477,6 +480,29 @@ for name in expected:
     props = doc.get("properties")
     if not isinstance(props, dict) or props.get("schema_version", {}).get("const") != 1:
         raise SystemExit(f"{path.name}: properties.schema_version.const must equal 1")
+
+# Verify print.schema.json forbids access_code / secrets in TOML and enforces LAN-only + physical approval invariants
+print_doc = json.loads((schema_dir / "print.schema.json").read_text(encoding="utf-8"))
+printer_def = print_doc.get("$defs", {}).get("printerProfile", {})
+if printer_def.get("additionalProperties") is not False:
+    raise SystemExit("print.schema.json: $defs.printerProfile must set additionalProperties=false")
+printer_props = printer_def.get("properties", {})
+for forbidden_secret in ("access_code", "password", "secret", "token", "api_key"):
+    if forbidden_secret in printer_props:
+        raise SystemExit(f"print.schema.json: forbidden secret key {forbidden_secret!r} found in printerProfile")
+if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("lan_only", {}).get("const") is not True:
+    raise SystemExit("print.schema.json: safety.lan_only must be const true")
+if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("require_approval_for_physical_actions", {}).get("const") is not True:
+    raise SystemExit("print.schema.json: safety.require_approval_for_physical_actions must be const true")
+
+# Verify mcp-policy.schema.json registers services.print and profiles.*.services.print
+mcp_doc = json.loads((schema_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
+print_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("print", {})
+if print_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
+    raise SystemExit("mcp-policy.schema.json: services.print.mode must default to 'prompt-user' or 'read-only'")
+profile_svcs = mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get("^[a-z0-9][a-z0-9_-]{0,31}$", {}).get("properties", {}).get("services", {}).get("properties", {})
+if "print" not in profile_svcs:
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'print'")
 PY
 then
   pass "real schemas/v1/*.schema.json parse cleanly and enforce Draft 2020-12 + fail-closed root"

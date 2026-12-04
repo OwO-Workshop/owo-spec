@@ -30,20 +30,23 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 5. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio** + **OwO Helper**) - Layer 2 `ADR-0014` 100% FOSS (`build123d` + `KiCad 10` + `Blender 5.2.1 LTS`) CNC aluminum/brass desktop hardware companion (`ESP32-S3`), snap-on 3-key hot-swap pad (`RP2040`/QMK), `owo ui hardware` Hardware Studio (backed by `owo-hw-broker`) + static web demo fallback, and headless Developer-ID-notarized macOS global-hotkey daemon (`OwO Helper.app`, zero settings window).
    - Config: `~/.config/owo/hardware.toml` (migrates `actions.json` & `~/.config/uwu/`) · Helper: `OwO Helper.app` (`OwOHelper`, Bundle ID `dev.constdecimalserrno.owo-helper`) · Env: `OWO_SERIAL_PORT`
    - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
-6. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - À-la-carte Homebrew tap (`brew tap OwO-Workshop/tap`) distributing standalone Apple Silicon (`aarch64-apple-darwin`) bottles and casks with zero forced transitive installs.
+6. [`OwO-Workshop/owo-print`](https://github.com/OwO-Workshop/owo-print) (**OwO Print**) - Layer 2 100% local, LAN-only 3D printer control (`owo-print`, `owo-printd`), headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI via `SlicerBackend`), live bed camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode — pinned RFC 1918 / link-local IPs only (zero internet, zero Bambu Cloud) with 1-click Micro-Approval Cards for all physical actions.
+   - CLI / Daemon: `owo-print`, `owo-printd` · Config (non-secret): `~/.config/owo/print.toml` (Access Codes strictly in macOS Keychain `WhenUnlockedThisDeviceOnly`) · Socket: `~/Library/Application Support/owo/print/control.sock` (`0600`, `getpeereid()`) · Env: `OWO_PRINT_*` · License: **Apache-2.0**
+7. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - À-la-carte Homebrew tap (`brew tap OwO-Workshop/tap`) distributing standalone Apple Silicon (`aarch64-apple-darwin`) bottles and casks with zero forced transitive installs.
 
 ## Master Spec & Product Design Index
 
 | Path | What it holds | Synced to `.owo-spec/`? |
 |------|---------------|-------------------------|
 | [CHARTER.md](CHARTER.md) | Enforceable master charter (5 pillars incl. Mandatory Per-Product MCP & Agent-User Parity, target matrix, propagation contract) | Yes |
-| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 11 product families, trust boundaries, ownership) | Yes |
+| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 12 product families, trust boundaries, ownership) | Yes |
 | [products/owo-harness.md](products/owo-harness.md) | Product design doc: **OwO Harness** + **OwO Monitor** (Layer 0) | Yes |
 | [products/owo-control.md](products/owo-control.md) | Product design doc: **OwO Control**, **`owo` CLI**, **`owo ui`** local WebView server, standalone **`owo mcp`**, **`owo-hw-broker`**, **`owo-fetch`** (Layer 1 Control Plane) | Yes |
 | [products/owo-mux.md](products/owo-mux.md) | Product design doc: **OwO Mux** + **OwO Buddy** (Layer 1 Agent Cockpit) | Yes |
 | [products/owo-speak.md](products/owo-speak.md) | Product design doc: **OwO Speak** (Layer 1 zero-network dictation & `.owoe` encrypted vaults) | Yes |
 | [products/owo-hardware.md](products/owo-hardware.md) | Product design doc: **OwO Terminal**, **OwO Pad**, **OwO Studio**, **OwO Helper** (Layer 2 + `ADR-0014` FOSS toolchain) | Yes |
-| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `harness`, `mcp-policy`) | Yes |
+| [products/owo-print.md](products/owo-print.md) | Product design doc: **OwO Print** (Layer 2 LAN-only 3D printer control, headless slicing, `owo ui print`, `owo_print_*` MCP) | Yes |
+| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `print`, `harness`, `mcp-policy`) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
