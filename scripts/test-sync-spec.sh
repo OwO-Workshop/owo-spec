@@ -84,6 +84,8 @@ mkdir -p -- \
   "${MOCK_SPEC}/products" \
   "${MOCK_SPEC}/schemas/v1" \
   "${MOCK_SPEC}/tokens" \
+  "${MOCK_SPEC}/themes" \
+  "${MOCK_SPEC}/ui-kit/fonts" \
   "${MOCK_SPEC}/templates" \
   "${MOCK_SPEC}/assets/owo-buddies/svg" \
   "${MOCK_SPEC}/assets/owo-buddies/strips" \
@@ -102,6 +104,15 @@ for schema_name in owo mux speak hardware harness mcp-policy; do
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
 printf ':root { --brand-brass: #C8A86B; }\n' > "${MOCK_SPEC}/tokens/tokens.css"
+printf '{"schemaVersion":"1.0.0","defaultPreset":"owo_brass","presets":[{"id":"owo_brass"}]}\n' > "${MOCK_SPEC}/themes/themes.json"
+printf ':root, [data-owo-theme="owo_brass"] { --owo-bg-window: #101113; }\n' > "${MOCK_SPEC}/themes/themes.css"
+printf 'body { background: var(--owo-bg-window, #101113); }\n' > "${MOCK_SPEC}/ui-kit/owo-ui.css"
+printf '(function(){ globalThis.OwOUI = { applyTheme: function(p){ return p; } }; })();\n' > "${MOCK_SPEC}/ui-kit/owo-ui.js"
+printf '# Mock UI Kit\n' > "${MOCK_SPEC}/ui-kit/README.md"
+printf 'wOF2-mock-space-grotesk' > "${MOCK_SPEC}/ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
+printf 'wOF2-mock-jetbrains-mono' > "${MOCK_SPEC}/ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-SpaceGrotesk.txt"
+printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-JetBrainsMono.txt"
 printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
 printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
 printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
@@ -147,6 +158,15 @@ for schema_name in owo mux speak hardware harness mcp-policy; do
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.css" "sync copies tokens/tokens.css"
+assert_file_exists "${TARGET_1}/.owo-spec/themes/themes.json" "sync copies themes/themes.json"
+assert_file_exists "${TARGET_1}/.owo-spec/themes/themes.css" "sync copies themes/themes.css"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/owo-ui.css" "sync copies ui-kit/owo-ui.css"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/owo-ui.js" "sync copies ui-kit/owo-ui.js"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/README.md" "sync copies ui-kit/README.md"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-SpaceGrotesk-700.woff2" "sync copies ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.woff2" "sync copies ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "sync copies ui-kit/fonts/OFL-SpaceGrotesk.txt"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "sync copies ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "sync copies assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/markers.png" "sync copies assets/owo-buddies/markers.png"
@@ -224,6 +244,31 @@ bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 assert_eq "$SPEC_SHA_BUDDIES" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on synced assets/owo-buddies/ commit"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync clears assets/owo-buddies/ drift"
+
+# Test 3e: Commit touching themes/ or ui-kit/ updates SPEC_VERSION and triggers drift until synced
+printf ':root, [data-owo-theme="owo_brass"] { --owo-bg-window: #101113; --owo-accent-primary: #c8a86b; }\n' > "${MOCK_SPEC}/themes/themes.css"
+git -C "$MOCK_SPEC" add themes/themes.css
+git -C "$MOCK_SPEC" commit -q -m "feat(themes): update themes css"
+SPEC_SHA_THEMES="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "themes/themes\.css|SPEC_VERSION" \
+  "--check detects themes/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_THEMES" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on themes/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears themes/ drift"
+
+printf 'body { background: var(--owo-bg-window, #101113); color: var(--owo-text-primary, #eceae4); }\n' > "${MOCK_SPEC}/ui-kit/owo-ui.css"
+git -C "$MOCK_SPEC" add ui-kit/owo-ui.css
+git -C "$MOCK_SPEC" commit -q -m "feat(ui-kit): update owo-ui css"
+SPEC_SHA_UIKIT="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "ui-kit/owo-ui\.css|SPEC_VERSION" \
+  "--check detects ui-kit/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_UIKIT" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on ui-kit/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears ui-kit/ drift"
 
 # Test 4: Drift detection for modified text file and modified binary PNG file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
@@ -358,6 +403,15 @@ for schema_name in owo mux speak hardware harness mcp-policy; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/themes/themes.json" "real owo-spec syncs themes/themes.json"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/themes/themes.css" "real owo-spec syncs themes/themes.css"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.css" "real owo-spec syncs ui-kit/owo-ui.css"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.js" "real owo-spec syncs ui-kit/owo-ui.js"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/README.md" "real owo-spec syncs ui-kit/README.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-SpaceGrotesk-700.woff2" "real owo-spec syncs ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.woff2" "real owo-spec syncs ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "real owo-spec syncs ui-kit/fonts/OFL-SpaceGrotesk.txt"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "real owo-spec syncs ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "real owo-spec syncs assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/markers.png" "real owo-spec syncs assets/owo-buddies/markers.png"
@@ -428,6 +482,43 @@ then
   pass "real schemas/v1/*.schema.json parse cleanly and enforce Draft 2020-12 + fail-closed root"
 else
   fail "real schemas/v1/*.schema.json validation failed"
+fi
+
+if python3 - "$REPO_ROOT" <<'PY'
+import json
+import pathlib
+import re
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+fonts_dir = repo_root / "ui-kit" / "fonts"
+woff2_files = sorted(fonts_dir.glob("*.woff2"))
+if [p.name for p in woff2_files] != ["sub-JetBrainsMono-400.woff2", "sub-SpaceGrotesk-700.woff2"]:
+    raise SystemExit(f"unexpected woff2 files: {[p.name for p in woff2_files]}")
+total_woff2 = sum(p.stat().st_size for p in woff2_files)
+if total_woff2 >= 30720:
+    raise SystemExit(f"ui-kit woff2 payload exceeds 30 KiB budget: {total_woff2} B")
+
+for license_name in ("OFL-SpaceGrotesk.txt", "OFL-JetBrainsMono.txt"):
+    if not (fonts_dir / license_name).is_file():
+        raise SystemExit(f"missing font license: {license_name}")
+
+# Zero external CDN or HTTP(S) URLs in themes/ or ui-kit/ runtime files
+for rel in ("themes/themes.json", "themes/themes.css", "ui-kit/owo-ui.css", "ui-kit/owo-ui.js"):
+    text = (repo_root / rel).read_text(encoding="utf-8")
+    if re.search(r"https?://|url\(\s*['\"]?//|@import\s+['\"]?//", text, re.IGNORECASE):
+        raise SystemExit(f"disallowed external URL found in {rel}")
+PY
+then
+  pass "real ui-kit/fonts/*.woff2 stay <30 KiB with OFL notices and zero external URLs in themes/ or ui-kit/"
+else
+  fail "real ui-kit/ & themes/ budget / zero-external-URL validation failed"
+fi
+
+if python3 "${REPO_ROOT}/scripts/check-themes.py" --repo-root "$REPO_ROOT" --check; then
+  pass "scripts/check-themes.py verifies all 9 themes, themes.css parity, and owo.schema.json enum parity"
+else
+  fail "scripts/check-themes.py validation failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"

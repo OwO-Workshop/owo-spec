@@ -41,6 +41,11 @@ jobs:
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
             tokens/tokens.json tokens/tokens.css \
+            themes/themes.json themes/themes.css \
+            ui-kit/owo-ui.css ui-kit/owo-ui.js ui-kit/README.md \
+            ui-kit/fonts/sub-SpaceGrotesk-700.woff2 ui-kit/fonts/sub-JetBrainsMono-400.woff2 \
+            ui-kit/fonts/OFL-SpaceGrotesk.txt ui-kit/fonts/OFL-JetBrainsMono.txt \
+            scripts/check-themes.py \
             assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
@@ -48,6 +53,20 @@ jobs:
             fi
           done
           python3 -m json.tool tokens/tokens.json > /dev/null
+          python3 -m json.tool themes/themes.json > /dev/null
+          python3 scripts/check-themes.py --check
+          node --check ui-kit/owo-ui.js
+          python3 - <<'PY'
+          import pathlib, re
+          woff2_files = sorted(pathlib.Path("ui-kit/fonts").glob("*.woff2"))
+          total_bytes = sum(p.stat().st_size for p in woff2_files)
+          assert len(woff2_files) == 2, f"expected 2 woff2 files, got {len(woff2_files)}"
+          assert total_bytes < 30720, f"ui-kit fonts exceed 30 KiB budget: {total_bytes} B"
+          for rel in ("themes/themes.json", "themes/themes.css", "ui-kit/owo-ui.css", "ui-kit/owo-ui.js"):
+              text = pathlib.Path(rel).read_text(encoding="utf-8")
+              assert not re.search(r"https?://|url\(\s*['\"]?//|@import\s+['\"]?//", text, re.IGNORECASE), f"external URL in {rel}"
+          print(f"Verified ui-kit fonts ({total_bytes} B < 30720 B) and zero external URLs across themes/ + ui-kit/.")
+          PY
           python3 - <<'PY'
           import json
           import pathlib
@@ -106,6 +125,8 @@ jobs:
             products
             schemas
             tokens
+            themes
+            ui-kit
             templates
             scripts
             .github

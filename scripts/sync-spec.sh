@@ -19,9 +19,9 @@ usage() {
   cat <<'EOF'
 Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
 
-Syncs CHARTER.md, policies/, products/, schemas/, tokens/, templates/, runtime
-assets/owo-buddies/ (sheet, markers, manifest, SVGs), and SPEC_VERSION from
-OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
+Syncs CHARTER.md, policies/, products/, schemas/, tokens/, themes/, ui-kit/,
+templates/, runtime assets/owo-buddies/ (sheet, markers, manifest, SVGs), and
+SPEC_VERSION from OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
 Options:
   --target <dir>          Target repository directory (required)
@@ -150,7 +150,7 @@ resolve_spec_version() {
 
   if git -C "$spec_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     version="$(git -C "$spec_root" log -n 1 --format=%H -- \
-      CHARTER.md policies products schemas tokens templates \
+      CHARTER.md policies products schemas tokens themes ui-kit templates \
       assets/owo-buddies/owo-buddies-sheet.png \
       assets/owo-buddies/markers.png \
       assets/owo-buddies/owo-buddies.json \
@@ -232,7 +232,7 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies products schemas tokens templates assets assets/owo-buddies assets/owo-buddies/svg; do
+for required_dir in policies products schemas tokens themes ui-kit ui-kit/fonts templates assets assets/owo-buddies assets/owo-buddies/svg; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
   fi
@@ -240,6 +240,16 @@ done
 for required_asset in owo-buddies-sheet.png markers.png owo-buddies.json; do
   if [ -L "${SPEC_DIR}/assets/owo-buddies/${required_asset}" ] || [ ! -f "${SPEC_DIR}/assets/owo-buddies/${required_asset}" ]; then
     die "spec directory missing regular file assets/owo-buddies/${required_asset}: ${SPEC_DIR}"
+  fi
+done
+for required_theme in themes.json themes.css; do
+  if [ -L "${SPEC_DIR}/themes/${required_theme}" ] || [ ! -f "${SPEC_DIR}/themes/${required_theme}" ]; then
+    die "spec directory missing regular file themes/${required_theme}: ${SPEC_DIR}"
+  fi
+done
+for required_uikit in owo-ui.css owo-ui.js README.md fonts/sub-SpaceGrotesk-700.woff2 fonts/sub-JetBrainsMono-400.woff2 fonts/OFL-SpaceGrotesk.txt fonts/OFL-JetBrainsMono.txt; do
+  if [ -L "${SPEC_DIR}/ui-kit/${required_uikit}" ] || [ ! -f "${SPEC_DIR}/ui-kit/${required_uikit}" ]; then
+    die "spec directory missing regular file ui-kit/${required_uikit}: ${SPEC_DIR}"
   fi
 done
 
@@ -272,6 +282,8 @@ copy_dir_checked "${SPEC_DIR}/policies" "${STAGE_DIR}/policies"
 copy_dir_checked "${SPEC_DIR}/products" "${STAGE_DIR}/products"
 copy_dir_checked "${SPEC_DIR}/schemas" "${STAGE_DIR}/schemas"
 copy_dir_checked "${SPEC_DIR}/tokens" "${STAGE_DIR}/tokens"
+copy_dir_checked "${SPEC_DIR}/themes" "${STAGE_DIR}/themes"
+copy_dir_checked "${SPEC_DIR}/ui-kit" "${STAGE_DIR}/ui-kit"
 copy_dir_checked "${SPEC_DIR}/templates" "${STAGE_DIR}/templates"
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies-sheet.png" "${STAGE_DIR}/assets/owo-buddies/owo-buddies-sheet.png"
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/markers.png" "${STAGE_DIR}/assets/owo-buddies/markers.png"

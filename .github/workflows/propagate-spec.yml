@@ -9,6 +9,8 @@ on:
       - 'products/**'
       - 'schemas/**'
       - 'tokens/**'
+      - 'themes/**'
+      - 'ui-kit/**'
       - 'templates/**'
       - 'assets/owo-buddies/**'
       - 'scripts/sync-spec.sh'
@@ -73,7 +75,7 @@ jobs:
 
           SPEC_DIR="$GITHUB_WORKSPACE"
           SPEC_SHA="$(git -C "$SPEC_DIR" log -n 1 --format=%H -- \
-            CHARTER.md policies products schemas tokens templates \
+            CHARTER.md policies products schemas tokens themes ui-kit templates \
             assets/owo-buddies/owo-buddies-sheet.png \
             assets/owo-buddies/markers.png \
             assets/owo-buddies/owo-buddies.json \
@@ -141,7 +143,7 @@ jobs:
             if [ -n "$existing_pr" ]; then
               printf 'Updated existing PR #%s on %s\n' "$existing_pr" "$repo"
             else
-              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `templates/`, `assets/owo-buddies/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
+              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `assets/owo-buddies/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
               gh pr create \
                 --repo "$repo" \
                 --head "$BRANCH_NAME" \

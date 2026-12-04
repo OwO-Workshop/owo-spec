@@ -28,10 +28,10 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 
 | Layer | Repo | Public Product Name(s) | Role | License |
 |---|---|---|---|---|
-| **1. Control Plane** | `OwO-Workshop/owo-control` *(future target)* | **OwO Control**, **`owo` CLI/TUI**, standalone **`owo mcp`** | Optional native Apple Silicon SwiftUI/AppKit/Metal configuration hub & Hardware Studio, pure-Rust `owo-config-core`, standalone `owo mcp` router, `owo-hw-broker`, and 3-zone verified installer | Apache-2.0 (`owo-config-core`: `MIT OR Apache-2.0`) |
-| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI Agent Cockpit (anti-everything-app boundary) for local and remote SSH agent sessions | Apache-2.0 |
-| **1. Voice & Transcripts** | `OwO-Workshop/owo-speak` | **OwO Speak** | Native Apple Silicon (`aarch64-apple-darwin`, macOS 15/26+) zero-network 3-fabric local dictation & encrypted raw meeting transcription app | Apache-2.0 |
-| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), browser configurator, MCP server, and native Apple Silicon macOS menu-bar hotkey helper | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
+| **1. Control Plane** | `OwO-Workshop/owo-control` *(future target)* | **OwO Control**, **`owo` CLI**, **`owo ui`**, standalone **`owo mcp`** | Unified `owo` CLI + on-demand local WebView server (`owo ui <product>` styled by `.owo-spec/ui-kit/` + `.owo-spec/themes/`), pure-Rust `owo-config-core`, standalone `owo mcp` router, `owo-hw-broker`, and 3-zone verified installer (`Formula/owo.rb`, zero separate SwiftUI `.app`) | Apache-2.0 (`owo-config-core`: `MIT OR Apache-2.0`) |
+| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI Agent Cockpit (the 1 Native Desktop GUI + generic terminal-space `WKWebView` host over `owo-ui://` -> `0600` `AF_UNIX`, 0 TCP ports) for local and remote SSH agent sessions | Apache-2.0 |
+| **1. Voice & Transcripts** | `OwO-Workshop/owo-speak` | **OwO Speak** | Native Apple Silicon (`aarch64-apple-darwin`, macOS 15/26+) zero-network 3-fabric local dictation (`Fn` floating Metal pill, zero native settings window) & encrypted raw meeting transcription | Apache-2.0 |
+| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), `owo ui hardware` + static web configurator fallback, and headless `arm64` global-hotkey menu-bar daemon (`OwO Helper.app`, zero settings window) | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
 | **0. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
 ### Canonical Naming Rules
@@ -39,7 +39,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 - **Casing:** Always `OwO` (capital O, lowercase w, capital O) in prose, UI titles, and app names. Always lowercase `owo` in CLI commands, repo slugs, npm scopes, config paths, and bundle IDs. Always uppercase `OWO_` in environment variables.
 - **Collection name:** `The OwO Line` (capitalize `The` at the start of a title or sentence; `the OwO Line` mid-sentence is fine).
 - **Sub-products:**
-  - `OwO Control` - optional native Apple Silicon configuration hub, Hardware Studio, and `owo` CLI/TUI + standalone `owo mcp` control plane (`OwO-Workshop/owo-control`).
+  - `OwO Control` - unified `owo` CLI, `owo ui <product>` on-demand local WebView server, standalone `owo mcp` control plane, `owo-hw-broker`, and `owo-fetch` (`OwO-Workshop/owo-control`, `Formula/owo.rb`; standalone SwiftUI `OwO Control.app` retired).
   - `OwO Mux` - never "Code Buddy", "OwO-Mux", or "owomux" in prose.
   - `OwO Speak` - the zero-network local Apple Silicon dictation and encrypted raw meeting transcription app (Layer 1 sibling to `OwO Mux`).
   - `OwO Terminal` (hardware revision `S1-Audio`, `V3`) - the desk cyberdeck wedge with 2.41" AMOLED and rear speaker.
@@ -59,9 +59,9 @@ Every repo, binary, path, socket, and environment variable follows one predictab
 | Surface | OwO Control / `owo` | OwO Mux | OwO Speak | OwO Terminal / Helper | OwO Harness / Monitor |
 |---|---|---|---|---|---|
 | **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
-| **CLI / Binary** | `owo`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `OwOHelper` (`owo-hw-broker` on macOS) | `owo-monitor` |
-| **macOS App** | `OwO Control.app` | `OwO Mux.app` | `OwO Speak.app` | `OwO Helper.app` | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-control` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-helper` | - |
+| **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `OwOHelper` (`owo-hw-broker` on macOS) | `owo-monitor` |
+| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the 1 Native Desktop GUI)* | `OwO Speak.app` *(tiny floating Metal pill)* | `OwO Helper.app` *(tiny headless hotkey daemon)* | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-helper` | - |
 | **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` (migrates `actions.json`) | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
 | **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `$OWO_HOME/cache/usage.txt` |
 | **Repo Hook** | - | `.owo-mux/setup.sh` | - | - | - |
@@ -116,13 +116,11 @@ Every layer - AMOLED face, SK6812MINI-E ambient RGB rim, OwO Mux session indicat
 
 *Alignment note:* `owo-terminal/host/protocol/src/constants.ts` currently defines `OWO_AVATAR_ACCENT_HEX` with slightly different bright RGBs (`thinking #00C8FF`, `working #FFA826`, `happy #22C55E`, `alert #FF3B30`). Harmonizing those four to the unified hexes above makes the physical desk lamp, OwO Studio 3D twin, OwO Mux sidebar, and OwO Monitor match 1:1.
 
-#### OwO Mux Default Theme Mapping (`theme.rs`)
+#### Shared Theme Library (`themes/themes.json` & `themes/themes.css`) & Local WebView UI Kit (`ui-kit/`)
 
-When updating `owo-mux`'s default GPUI palette (`ThemePreset::Owo` or updated `Midnight`), map directly to the unified tokens:
-- `bg_window`: `#101113` · `bg_panel`: `#17191D` · `bg_surface`: `#121417` · `bg_surface_active`: `#1F2228`
-- `text_primary`: `#ECEAE4` · `text_secondary`: `#8C8F96`
-- `border_accent`: `#C8A86B` (Satin Brass) · `accent_primary`: `#8DB4FF` (Starlight Blue)
-- `status_running`: `#56D364` · `status_attention`: `#E3B341` · `status_error`: `#FF6A5C` · `status_stopped`: `#8C8F96`
+All 9 built-in color palettes lifted from `OwO Mux` live once in [themes/themes.json](themes/themes.json) and [themes/themes.css](themes/themes.css) (`owo_brass` default + `midnight`, `nord`, `gruvbox`, `catppuccin`, `tokyo_night`, `monochrome_dark`, `slate_light`, `monochrome_light`), verified bit-for-bit by `scripts/check-themes.py`. `OwO Mux`, `OwO Control` (`owo ui <product>`), `OwO Speak`'s Metal pill, `OwO Studio`, and `OwO Monitor` consume this single source of truth instead of maintaining separate palettes.
+
+Every on-demand local WebView (`owo ui <product>` or the `owo-ui` agent skill) styles itself with [ui-kit/owo-ui.css](ui-kit/owo-ui.css) and [ui-kit/owo-ui.js](ui-kit/owo-ui.js) (machined-metal shell, recessed inputs, Satin Brass CTAs, 6-state pills, diff blocks, Micro-Approval Cards, `< 30 kB` self-hosted OFL fonts, zero external URLs) and switches themes in one attribute (`document.documentElement.dataset.owoTheme = preset`).
 
 ### Typography
 
