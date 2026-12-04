@@ -2,7 +2,7 @@
 
 Canonical master specification, **Product Catalog & Design Documents hub**, engineering charter, policies, Brand Kit, design tokens, and governance templates for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`).
 
-This repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, and `templates/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
+This repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `templates/`, and runtime `assets/owo-buddies/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
 
 ## The Four Locked Pillars
 
@@ -49,7 +49,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` | Yes |
 | [templates/](templates/) | Canonical `LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md` | Yes |
 | [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, portfolio, and trademark brand bible | Hub only |
-| [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 2-color Pincer-family sprite atlas, SVGs, strips, and generator | Hub only |
+| [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 16-character 2-color Pincer-family sprite atlas (`512x4096`), markers, manifest (`2.1.0`), 16 SVGs, strips, and generator | Yes (runtime sheet, markers, manifest & SVGs; `concepts/`, `strips/` & generator stay hub-only) |
 | [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
 | [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
 | [tickets/README.md](tickets/README.md) | Historical migration ticket index (`BK-*`, `MUX-*`, `TERM-*`, `HARN-*`) | Hub only |
@@ -72,11 +72,11 @@ jobs:
 # Check for drift against this checkout of owo-spec
 bash scripts/sync-spec.sh --check --target /path/to/repo
 
-# Sync canonical charter, policies, product docs, JSON schemas, tokens, templates, and SPEC_VERSION into <repo>/.owo-spec/
+# Sync canonical charter, policies, product docs, JSON schemas, tokens, templates, runtime assets/owo-buddies/, and SPEC_VERSION into <repo>/.owo-spec/
 bash scripts/sync-spec.sh --target /path/to/repo
 
 # Run the sync script & JSON schema validation test suite
 bash scripts/test-sync-spec.sh
 ```
 
-Changes merged to `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `templates/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset).
+Changes merged to `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `templates/`, `assets/owo-buddies/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset). Downstream packages (`OwO Mux`, etc.) read `.owo-spec/assets/owo-buddies/` directly with zero duplicated branding assets.

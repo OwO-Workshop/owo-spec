@@ -79,7 +79,15 @@ assert_fails_matching() {
 
 # Build a deterministic mock owo-spec git repository for isolated tests
 MOCK_SPEC="${TEST_ROOT}/mock-spec"
-mkdir -p -- "${MOCK_SPEC}/policies" "${MOCK_SPEC}/products" "${MOCK_SPEC}/schemas/v1" "${MOCK_SPEC}/tokens" "${MOCK_SPEC}/templates"
+mkdir -p -- \
+  "${MOCK_SPEC}/policies" \
+  "${MOCK_SPEC}/products" \
+  "${MOCK_SPEC}/schemas/v1" \
+  "${MOCK_SPEC}/tokens" \
+  "${MOCK_SPEC}/templates" \
+  "${MOCK_SPEC}/assets/owo-buddies/svg" \
+  "${MOCK_SPEC}/assets/owo-buddies/strips" \
+  "${MOCK_SPEC}/assets/owo-buddies/concepts"
 printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
 printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
 printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
@@ -99,6 +107,14 @@ printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
 printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
 printf 'Apache-2.0\n' > "${MOCK_SPEC}/templates/LICENSE-APACHE-2.0"
 printf 'MIT\n' > "${MOCK_SPEC}/templates/LICENSE-MIT"
+printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-sheet-v1' > "${MOCK_SPEC}/assets/owo-buddies/owo-buddies-sheet.png"
+printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-markers-v1' > "${MOCK_SPEC}/assets/owo-buddies/markers.png"
+printf '{"schemaVersion":"2.1.0","characters":[{"slug":"pincer"},{"slug":"cloud"}]}\n' > "${MOCK_SPEC}/assets/owo-buddies/owo-buddies.json"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"/>\n' > "${MOCK_SPEC}/assets/owo-buddies/svg/pincer.svg"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"/>\n' > "${MOCK_SPEC}/assets/owo-buddies/svg/cloud.svg"
+printf 'hub-only-strip-bytes' > "${MOCK_SPEC}/assets/owo-buddies/strips/pincer.png"
+printf 'hub-only-concept-jpg-bytes' > "${MOCK_SPEC}/assets/owo-buddies/concepts/raw-concept.jpg"
+printf '#!/usr/bin/env python3\n' > "${MOCK_SPEC}/assets/owo-buddies/generate_owo_buddies.py"
 printf '# Hub-only README\n' > "${MOCK_SPEC}/README.md"
 
 git -C "$MOCK_SPEC" init -q
@@ -132,6 +148,14 @@ done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.css" "sync copies tokens/tokens.css"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "sync copies assets/owo-buddies/owo-buddies-sheet.png"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/markers.png" "sync copies assets/owo-buddies/markers.png"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies.json" "sync copies assets/owo-buddies/owo-buddies.json"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/svg/pincer.svg" "sync copies assets/owo-buddies/svg/pincer.svg"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/svg/cloud.svg" "sync copies assets/owo-buddies/svg/cloud.svg"
+assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/concepts" "sync skips hub-only assets/owo-buddies/concepts/"
+assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/strips" "sync skips hub-only assets/owo-buddies/strips/"
+assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "sync skips hub-only generate_owo_buddies.py"
 assert_file_exists "${TARGET_1}/.owo-spec/SPEC_VERSION" "sync writes SPEC_VERSION"
 assert_not_exists "${TARGET_1}/.owo-spec/README.md" "sync excludes hub-only README.md"
 assert_eq "$SPEC_SHA" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION matches synced spec commit"
@@ -181,7 +205,27 @@ assert_eq "$SPEC_SHA_SCHEMAS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync clears schemas/ drift"
 
-# Test 4: Drift detection for modified file
+# Test 3d: Commit touching hub-only assets/owo-buddies/concepts/ does NOT trigger SPEC_VERSION drift,
+# while commit touching synced assets/owo-buddies/owo-buddies.json DOES update SPEC_VERSION
+printf 'hub-only-concept-v2' > "${MOCK_SPEC}/assets/owo-buddies/concepts/raw-concept.jpg"
+git -C "$MOCK_SPEC" add assets/owo-buddies/concepts/raw-concept.jpg
+git -C "$MOCK_SPEC" commit -q -m "docs(assets): update hub-only concept jpg"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "hub-only concepts/ commit does not cause SPEC_VERSION drift"
+
+printf '{"schemaVersion":"2.1.0","characters":[{"slug":"pincer"},{"slug":"cloud"}],"rev":2}\n' > "${MOCK_SPEC}/assets/owo-buddies/owo-buddies.json"
+git -C "$MOCK_SPEC" add assets/owo-buddies/owo-buddies.json
+git -C "$MOCK_SPEC" commit -q -m "feat(assets): update owo-buddies manifest"
+SPEC_SHA_BUDDIES="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "owo-buddies\.json|SPEC_VERSION" \
+  "--check detects assets/owo-buddies/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_BUDDIES" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on synced assets/owo-buddies/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears assets/owo-buddies/ drift"
+
+# Test 4: Drift detection for modified text file and modified binary PNG file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
 assert_fails_matching "Tampered Charter|CHARTER\.md" \
   "--check detects modified file with diff" \
@@ -191,6 +235,14 @@ assert_fails_matching "Tampered Charter|CHARTER\.md" \
 bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync repairs drifted file"
+
+printf '\211PNG\r\n\032\n\000\000\000\rIHDR-tampered-png' > "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png"
+assert_fails_matching "owo-buddies-sheet\.png|Binary files" \
+  "--check detects binary PNG drift on owo-buddies-sheet.png" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync repairs drifted binary PNG"
 
 # Test 5: Drift detection for missing file
 rm -f -- "${TARGET_1}/.owo-spec/policies/security.md"
@@ -307,6 +359,40 @@ for schema_name in owo mux speak hardware harness mcp-policy; do
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "real owo-spec syncs assets/owo-buddies/owo-buddies-sheet.png"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/markers.png" "real owo-spec syncs assets/owo-buddies/markers.png"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies.json" "real owo-spec syncs assets/owo-buddies/owo-buddies.json"
+for buddy_slug in pincer owo_bot neko clack pip hex spark wisp hoot squid sprout byte moth bolt shell cloud; do
+  assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/svg/${buddy_slug}.svg" "real owo-spec syncs assets/owo-buddies/svg/${buddy_slug}.svg"
+done
+assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/concepts" "real owo-spec skips hub-only concepts/"
+assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/strips" "real owo-spec skips hub-only strips/"
+assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "real owo-spec skips hub-only generate_owo_buddies.py"
+
+if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies" <<'PY'
+import json, pathlib, struct, sys
+
+buddies_dir = pathlib.Path(sys.argv[1])
+sheet_bytes = (buddies_dir / "owo-buddies-sheet.png").read_bytes()
+w, h = struct.unpack(">II", sheet_bytes[16:24])
+if (w, h) != (512, 4096):
+    raise SystemExit(f"unexpected sheet dimensions: {w}x{h}")
+
+doc = json.loads((buddies_dir / "owo-buddies.json").read_text(encoding="utf-8"))
+if doc.get("schemaVersion") != "2.1.0":
+    raise SystemExit(f"unexpected schemaVersion: {doc.get('schemaVersion')!r}")
+if len(doc.get("characters", [])) != 16:
+    raise SystemExit(f"expected 16 characters, got {len(doc.get('characters', []))}")
+
+total_bytes = sum(p.stat().st_size for p in buddies_dir.rglob("*") if p.is_file())
+if total_bytes >= 131072:
+    raise SystemExit(f"synced assets/owo-buddies footprint too large: {total_bytes} bytes")
+PY
+then
+  pass "real synced assets/owo-buddies/ has 16 characters, 512x4096 atlas, and tiny footprint (<128 KiB)"
+else
+  fail "real synced assets/owo-buddies/ validation failed"
+fi
 
 # Test 15: Validate all real schemas/v1/*.schema.json files parse cleanly and follow Draft 2020-12 contract
 if python3 - "$REPO_ROOT" <<'PY'

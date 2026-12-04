@@ -19,7 +19,8 @@ usage() {
   cat <<'EOF'
 Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
 
-Syncs CHARTER.md, policies/, products/, schemas/, tokens/, templates/, and SPEC_VERSION from
+Syncs CHARTER.md, policies/, products/, schemas/, tokens/, templates/, runtime
+assets/owo-buddies/ (sheet, markers, manifest, SVGs), and SPEC_VERSION from
 OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
 Options:
@@ -148,7 +149,12 @@ resolve_spec_version() {
   fi
 
   if git -C "$spec_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    version="$(git -C "$spec_root" log -n 1 --format=%H -- CHARTER.md policies products schemas tokens templates 2>/dev/null || true)"
+    version="$(git -C "$spec_root" log -n 1 --format=%H -- \
+      CHARTER.md policies products schemas tokens templates \
+      assets/owo-buddies/owo-buddies-sheet.png \
+      assets/owo-buddies/markers.png \
+      assets/owo-buddies/owo-buddies.json \
+      assets/owo-buddies/svg 2>/dev/null || true)"
     if [ -z "$version" ]; then
       version="$(git -C "$spec_root" rev-parse HEAD 2>/dev/null || true)"
     fi
@@ -226,9 +232,14 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies products schemas tokens templates; do
+for required_dir in policies products schemas tokens templates assets assets/owo-buddies assets/owo-buddies/svg; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
+  fi
+done
+for required_asset in owo-buddies-sheet.png markers.png owo-buddies.json; do
+  if [ -L "${SPEC_DIR}/assets/owo-buddies/${required_asset}" ] || [ ! -f "${SPEC_DIR}/assets/owo-buddies/${required_asset}" ]; then
+    die "spec directory missing regular file assets/owo-buddies/${required_asset}: ${SPEC_DIR}"
   fi
 done
 
@@ -262,6 +273,10 @@ copy_dir_checked "${SPEC_DIR}/products" "${STAGE_DIR}/products"
 copy_dir_checked "${SPEC_DIR}/schemas" "${STAGE_DIR}/schemas"
 copy_dir_checked "${SPEC_DIR}/tokens" "${STAGE_DIR}/tokens"
 copy_dir_checked "${SPEC_DIR}/templates" "${STAGE_DIR}/templates"
+write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies-sheet.png" "${STAGE_DIR}/assets/owo-buddies/owo-buddies-sheet.png"
+write_file_atomic "${SPEC_DIR}/assets/owo-buddies/markers.png" "${STAGE_DIR}/assets/owo-buddies/markers.png"
+write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies.json" "${STAGE_DIR}/assets/owo-buddies/owo-buddies.json"
+copy_dir_checked "${SPEC_DIR}/assets/owo-buddies/svg" "${STAGE_DIR}/assets/owo-buddies/svg"
 
 SPEC_VERSION="$(resolve_spec_version "$SPEC_DIR")"
 write_string_atomic "$SPEC_VERSION" "${STAGE_DIR}/SPEC_VERSION"
