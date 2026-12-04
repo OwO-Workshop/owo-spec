@@ -32,22 +32,41 @@ jobs:
         run: |
           /bin/bash scripts/test-sync-spec.sh
 
-      - name: Validate required spec files and JSON tokens
+      - name: Validate required spec files, JSON schemas, and tokens
         run: |
           set -euo pipefail
-          for f in CHARTER.md README.md BRAND-KIT.md policies/security.md policies/apple-silicon-performance.md products/README.md products/owo-harness.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md tokens/tokens.json tokens/tokens.css; do
+          for f in \
+            CHARTER.md README.md BRAND-KIT.md \
+            policies/security.md policies/apple-silicon-performance.md \
+            products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
+            tokens/tokens.json tokens/tokens.css; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
             fi
           done
           python3 -m json.tool tokens/tokens.json > /dev/null
+          python3 - <<'PY'
+          import json
+          import pathlib
+
+          schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
+          assert len(schema_files) == 6, f"expected 6 v1 schemas, got {len(schema_files)}"
+          for path in schema_files:
+              doc = json.loads(path.read_text(encoding="utf-8"))
+              assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
+              assert doc.get("type") == "object", path
+              assert doc.get("additionalProperties") is False, path
+              assert doc.get("properties", {}).get("schema_version", {}).get("const") == 1, path
+          print(f"Validated {len(schema_files)} JSON Schema Draft 2020-12 files.")
+          PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           if grep -q "certain conditions" LICENSE templates/LICENSE-APACHE-2.0; then
             printf 'Mutated Apache-2.0 text detected.\n' >&2
             exit 1
           fi
-          printf 'Validated required spec docs, verbatim Apache-2.0 license, and tokens/tokens.json\n'
+          printf 'Validated required spec docs, verbatim Apache-2.0 license, schemas/v1/*.schema.json, and tokens/tokens.json\n'
 
       - name: Privacy & secret leak gate (ADR-0002)
         run: |
@@ -61,6 +80,7 @@ jobs:
             TRADEMARK.md
             policies
             products
+            schemas
             tokens
             templates
             scripts
