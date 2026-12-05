@@ -99,7 +99,7 @@ Zero-rework 5-step migration (runs cleanly without blocking Gate 1 `#22`): (0) i
 ### Part 4: OwO Helper
 - **Pure Functional Core + Thin AppKit Shell (`host/helper-macos/`):**
   - `core.swift`: Pure, side-effect-free `decide(_ key: Key, _ world: World) -> Effect` covering `Hop` (OwO Mux first, then iTerm2/Ghostty cycle) and `Macro 1-3` (`type`, `run`, `script`), fully unit-tested by `tests.swift` without spawning windows or sockets.
-  - `main.swift`, `setup.swift`, `icon.swift`: Zero external dependencies (AppKit, `Carbon.HIToolbox`, `SMAppService` login item), procedural squircle `.icns`, keypad profiles for **OwO Pad (3-key)**, **Wooting UwU (6-key)**, and **Custom Keypad**, plus configurable hotkey overrides, all edited in `owo ui hardware` (e.g. `owo ui hardware/setup`). The legacy `menubar.swift` menu-bar status item and `setup.swift`'s native Setup window are out of spec and are being removed.
+  - `main.swift`, `icon.swift` (+ legacy `setup.swift`, `menubar.swift`): Zero external dependencies (AppKit, `Carbon.HIToolbox`, `SMAppService` login item), procedural squircle `.icns`, keypad profiles for **OwO Pad (3-key)**, **Wooting UwU (6-key)**, and **Custom Keypad**, plus configurable hotkey overrides, all edited in `owo ui hardware` (e.g. `owo ui hardware/setup`). The `menubar.swift` menu-bar status item and `setup.swift`'s native Setup window are out of spec and are being removed.
 
 ---
 

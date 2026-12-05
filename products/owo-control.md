@@ -109,10 +109,10 @@ An à-la-carte package manager and add-on installer backed by `OwO-Workshop/home
 The OwO Line is **headless**: `OwO Mux.app` is the one app window (keeping its standard macOS app menu bar), `OwO Speak`'s dictation pill is the one runtime overlay (never settings), and no product ships a native settings window or a menu-bar status item/menu. Every product's settings, inspector, and approval UI opens through this one trusted path. Product docs link here instead of restating it.
 
 ### Launcher Contract
-- **Command:** `owo ui <surface>[/<path>] [--detach] [--json] [--browser] [--no-open] [--idle-timeout-secs <n>]` is the only way any OwO product opens UI.
+- **Command:** `owo ui <surface>[/<path>] [--detach] [--json] [--browser] [--no-open] [--idle-timeout-secs <n>]` is the only way any OwO product opens its settings, inspector, or approval UI (`owo ui serve-socket` is the internal `owo-ui://` backend Mux talks to, not a launcher).
 - **Routing:** If `OwO Mux` is running, the surface opens as a [Mux webview session](#mux-webview-sessions) over `owo-ui://` (`0600` `AF_UNIX`, 0 TCP ports). Otherwise (or with `--browser`) it opens a hardened loopback browser tab: `127.0.0.1` + 32-hex `X-OwO-Token`, guarded by `owo-control`'s `crates/owo-cli/src/ui_guard.rs` (`Origin`/`Host` loopback allowlist, `64 KiB` body / `64` JSON depth caps, auto-exit on tab close or idle). `--no-open` prints the URL instead of launching a browser.
 - **`--detach`:** Returns as soon as the surface is open instead of blocking for the browser-tab server's lifetime. Daemons always pass `--detach`.
-- **`--json`:** Prints one object `{"opened_in": "mux" | "browser", "url"?: "<loopback url>"}`; `url` is present only when `opened_in` is `"browser"`.
+- **`--json`:** Prints one object `{"opened_in": "mux" | "browser" | "none", "url"?: "<loopback url>"}`; `"none"` means `--no-open` (nothing launched); `url` is present for `"browser"` and `"none"`.
 - **One transport owner:** Only `owo-control` serves product UI (`owo-ui://` into Mux, loopback in a browser). Product-private UI transports are forbidden ([`policies/security.md` §9](../policies/security.md#9-web-on-demand-local-webview-owo-ui--artifact-hardening)).
 
 ### Canonical Surfaces
@@ -125,12 +125,12 @@ The OwO Line is **headless**: `OwO Mux.app` is the one app window (keeping its s
 - **Three tools per daemon:** Every daemon that needs a grant exposes a **status** tool (per-permission state), a **request** tool (raises the TCC prompt in-process), and an **open-settings** tool (opens the matching System Settings pane).
 
 ### Headless Daemon Lifecycle
-- **Relaunch opens settings:** On first run and on every relaunch, a headless daemon (`OwO Helper`, `OwO Speak`) opens its settings with `owo ui <surface> --detach` (`hardware` / `speak`).
+- **Relaunch opens settings:** On first run, and whenever the user relaunches an already-running headless daemon (`OwO Helper`, `OwO Speak`; e.g. opening the app again from Finder or Spotlight), the daemon opens its settings with `owo ui <surface> --detach` (`hardware/setup` / `speak`). Login-item autostart opens nothing.
 - **`owo` absent:** The daemon posts a macOS notification with the install command `brew install OwO-Workshop/tap/owo`. No fallback window, UI, or transport.
 
 ### Mux Webview Sessions
 - **Sessions, not overlays:** Inside `OwO Mux`, each opened surface is a **webview session**: a sidebar session like any other (folders, title, Buddy), several open at once, persisted in `sessions.json`.
-- **Never takes over:** Opening a surface adds (or focuses the existing) webview session for that `<surface>[/<path>]`; it never replaces the active session or renders into its Center Stage.
+- **Never takes over:** Opening a surface creates the webview session for that `<surface>[/<path>]`, or focuses it if it already exists. A surface is never rendered as a Center Stage override on top of another session.
 - **`Cmd+,` is Mux-only:** `Cmd+,` inside `OwO Mux` opens `owo ui mux` as a webview session. It is not a line-wide shortcut (other products are headless).
 
 ---
