@@ -29,9 +29,9 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 | Layer | Repo | Public Product Name(s) | Role | License |
 |---|---|---|---|---|
 | **1. Control Plane** | `OwO-Workshop/owo-control` *(future target)* | **OwO Control**, **`owo` CLI**, **`owo ui`**, standalone **`owo mcp`** | Unified `owo` CLI + on-demand local WebView server (`owo ui <product>` styled by `.owo-spec/ui-kit/` + `.owo-spec/themes/`), pure-Rust `owo-config-core`, standalone `owo mcp` router, `owo-hw-broker`, and 3-zone verified installer (`Formula/owo.rb`, zero separate SwiftUI `.app`) | Apache-2.0 (`owo-config-core`: `MIT OR Apache-2.0`) |
-| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI Agent Cockpit (the 1 Native Desktop GUI + generic terminal-space `WKWebView` host over `owo-ui://` -> `0600` `AF_UNIX`, 0 TCP ports) for local and remote SSH agent sessions | Apache-2.0 |
+| **1. Cockpit** | `OwO-Workshop/owo-mux` | **OwO Mux**, **OwO Buddy** | Native Apple Silicon (`aarch64-apple-darwin`) macOS Rust/GPUI Agent Cockpit (the one app window of the headless line + generic `WKWebView` webview sessions over `owo-ui://` -> `0600` `AF_UNIX`, 0 TCP ports) for local and remote SSH agent sessions | Apache-2.0 |
 | **1. Voice & Transcripts** | `OwO-Workshop/owo-speak` | **OwO Speak** | Native Apple Silicon (`aarch64-apple-darwin`, macOS 15/26+) zero-network 3-fabric local dictation (`Fn` floating Metal pill, zero native settings window) & encrypted raw meeting transcription | Apache-2.0 |
-| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), `owo ui hardware` + static web configurator fallback, and headless `arm64` global-hotkey menu-bar daemon (`OwO Helper.app`, zero settings window) | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
+| **2. Desk Hardware & Input** | `OwO-Workshop/owo-hardware` | **OwO Terminal** (S1-Audio), **OwO Pad**, **OwO Studio**, **OwO Helper** | CNC aluminum + brass AMOLED/audio desk companion (`ESP32-S3`), snap-on 3-key hot-swap keypad (`RP2040`/QMK), `owo ui hardware` + static web configurator fallback, and headless `arm64` global-hotkey daemon (`OwO Helper.app`, zero settings window, zero menu-bar status item) | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice |
 | **2. Local Fabrication** | `OwO-Workshop/owo-print` | **OwO Print** (`owo-print`, `owo-printd`, `owo ui print`) | 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live bed camera/telemetry WebView, and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode | Apache-2.0 |
 | **0. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
@@ -46,7 +46,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
   - `OwO Terminal` (hardware revision `S1-Audio`, `V3`) - the desk cyberdeck wedge with 2.41" AMOLED and rear speaker.
   - `OwO Pad` - the detachable magnetic 3-key hot-swap companion keypad.
   - `OwO Studio` - the zero-install static web configurator (WebSerial + Vial WebHID + 3D digital twin).
-  - `OwO Helper` - the macOS menu-bar companion app (`OwO Helper.app`) that turns an OwO Pad or Wooting UwU into a one-hand remote for any agent (replaces `3-key Claude`).
+  - `OwO Helper` - the headless macOS hotkey daemon (`OwO Helper.app`) that turns an OwO Pad or Wooting UwU into a one-hand remote for any agent (replaces `3-key Claude`).
   - `OwO Print` - the 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) tool targeting Bambu Lab H2C and other LAN printers (`OwO-Workshop/owo-print`).
   - `OwO Harness` - the rules, guides, skills, and workflow loop repo (replaces `const-decimals-harness` and `ai-toolkit`).
   - `OwO Monitor` - the Rust TUI system/session dashboard + status line inside `owo-harness/tools/monitor/` (replaces `system-tui`).
@@ -62,7 +62,7 @@ Every repo, binary, path, socket, and environment variable follows one predictab
 |---|---|---|---|---|---|
 | **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
 | **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `OwOHelper` (`owo-hw-broker` on macOS) | `owo-monitor` |
-| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the 1 Native Desktop GUI)* | `OwO Speak.app` *(tiny floating Metal pill)* | `OwO Helper.app` *(tiny headless hotkey daemon)* | CLI / TUI only |
+| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the one app window)* | `OwO Speak.app` *(tiny floating Metal pill)* | `OwO Helper.app` *(tiny headless hotkey daemon)* | CLI / TUI only |
 | **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-helper` | - |
 | **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` (migrates `actions.json`) | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
 | **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `$OWO_HOME/cache/usage.txt` |
@@ -150,7 +150,7 @@ The centerpiece mark of the line. Rendered on true OLED black (`#04050A`) inside
 - **`sleeping` (`#282A5C`):** Soft downward closed-crescent eyes + drifting `z z Z`, slow low-amplitude breathe.
 
 ### 2. macOS Menu-Bar Template Icon (`18x18` pt)
-Used by **OwO Helper** (and optionally OwO Mux):
+Retired: the headless OwO Line ships no menu-bar status items, so this mark has no shipping surface (kept for reference):
 - Crisp monochrome vector template image (`isTemplate = true` so macOS tints it automatically for light/dark menu bars).
 - Simple geometric `OwO` face: two round `O` eyes and a clean `w` mouth, aligned to whole pixels at `@1x` (`18x18`) and `@2x` (`36x36`). No color fills, no drop shadows, no tiny keycap details that blur at 18 pt.
 

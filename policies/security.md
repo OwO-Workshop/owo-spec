@@ -112,9 +112,11 @@ Configuration, sensitive vaults, and mutable harness workspaces are strictly sep
 
 ## 9. Web, On-Demand Local WebView (`owo ui`) & Artifact Hardening
 
-- **Unified Local-WebView Transports (`owo ui <product>` & `owo-ui` agent skill):**
-  - **Inside `OwO Mux.app` (primary):** Terminal-space `WKWebView` loads assets exclusively through custom scheme **`owo-ui://`** bridged via `WKURLSchemeHandler` to a `0600` `AF_UNIX` socket verified by `getpeereid()` + `LOCAL_PEERTOKEN` — **0 TCP ports**.
-  - **Standalone browser (outside `OwO Mux`):** Ephemeral `127.0.0.1` loopback server protected by `guard.rs` (`Origin`/`Host` loopback allowlist, 32-hex `X-OwO-Token` header on every mutating/API call, JSON nesting depth cap `64`, body cap `64 KiB`, auto-exit on tab close/idle; never binds `0.0.0.0`).
+- **Unified Local-WebView Transports (`owo ui <surface>` & `owo-ui` agent skill, [launcher contract](../products/owo-control.md#3a-owo-ui-launcher-contract-normative)):**
+  - **Inside `OwO Mux.app` (primary):** Webview-session `WKWebView` loads assets exclusively through custom scheme **`owo-ui://`** bridged via `WKURLSchemeHandler` to a `0600` `AF_UNIX` socket verified by `getpeereid()` + `LOCAL_PEERTOKEN` — **0 TCP ports**.
+  - **Standalone browser (outside `OwO Mux`):** Ephemeral `127.0.0.1` loopback server protected by `owo-control`'s `crates/owo-cli/src/ui_guard.rs` (`Origin`/`Host` loopback allowlist, 32-hex `X-OwO-Token` header on every mutating/API call, JSON nesting depth cap `64`, body cap `64 KiB`, auto-exit on tab close/idle; never binds `0.0.0.0`).
+  - **Product-private UI transports are forbidden:** These two `owo-control`-owned transports are the only ones. No product may ship its own UI transport: no product custom URL scheme (e.g. `owo-speak://`), no `file://` settings pages, no product-owned loopback/HTTP server, and no product write-back channel from a page. `owo-ui://` is the shared `owo-control` transport into Mux, not product-private. `owo-speak` PR #84 (`owo-speak://` + `file://` settings transport, merged) is out of spec and is removed by `owo-speak#98` (K1).
+  - **Native permission prompts stay in the daemon:** Pages never raise TCC prompts; they ask the owning daemon through `/api/svc/<service>/<tool>` ([permission-request contract](../products/owo-control.md#permission-request-contract)).
   - **Trust-boundary Micro-Approval Cards:** Sensitive mutations (MCP policy edits, package installs, firmware flashes, Touch ID leases) render an explicit `ui-kit` Micro-Approval Card that fails closed on cancel/`Escape`.
 - **Strict Content-Security-Policy:**
   - Static web surfaces (`OwO Studio` and offline HTML artifacts):
