@@ -24,7 +24,7 @@
         "lan_only": {
           "const": true,
           "default": true,
-          "description": "Hard invariant: connections are restricted strictly to pinned RFC 1918 / link-local LAN IPv4 addresses. Zero internet, zero Bambu Cloud, public IPs rejected fail-closed."
+          "description": "Hard invariant: connections are restricted strictly to pinned RFC 1918 / link-local LAN IPv4 addresses (excluding cloud metadata endpoints 169.254.169.254 and 169.254.170.2). Zero internet, zero Bambu Cloud, public IPs rejected fail-closed."
         },
         "allow_public_ips": {
           "const": false,
@@ -168,7 +168,10 @@
         "lan_ip": {
           "type": "string",
           "pattern": "^(10\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|172\\.(1[6-9]|2[0-9]|3[0-1])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|192\\.168\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|169\\.254\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$",
-          "description": "Pinned RFC 1918 (10/8, 172.16/12, 192.168/16) or link-local (169.254/16) IPv4 literal. Public IPs, loopback, CGNAT, and DNS hostnames fail closed."
+          "not": {
+            "enum": ["169.254.169.254", "169.254.170.2"]
+          },
+          "description": "Pinned RFC 1918 (10/8, 172.16/12, 192.168/16) or link-local (169.254/16, excluding cloud metadata endpoints 169.254.169.254 IMDS and 169.254.170.2 AWS ECS task metadata) IPv4 literal. Public IPs, cloud metadata endpoints, loopback, CGNAT, and DNS hostnames fail closed."
         },
         "serial": {
           "type": "string",
