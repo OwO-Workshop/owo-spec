@@ -494,6 +494,16 @@ if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("
     raise SystemExit("print.schema.json: safety.lan_only must be const true")
 if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("require_approval_for_physical_actions", {}).get("const") is not True:
     raise SystemExit("print.schema.json: safety.require_approval_for_physical_actions must be const true")
+camera_port = printer_props.get("camera_port", {})
+if "default" in camera_port:
+    raise SystemExit(f"print.schema.json: camera_port must not hardcode a static default (got {camera_port['default']!r})")
+camera_desc = camera_port.get("description", "")
+for expected_port in ("322", "6000", "443"):
+    if expected_port not in camera_desc:
+        raise SystemExit(f"print.schema.json: camera_port description must document backend/model default port {expected_port}")
+keychain_desc = printer_props.get("keychain_account", {}).get("description", "").lower()
+if "serial" not in keychain_desc or "printer id" in keychain_desc:
+    raise SystemExit(f"print.schema.json: keychain_account description must default to serial, not printer ID (got {keychain_desc!r})")
 
 # Verify mcp-policy.schema.json registers services.print and profiles.*.services.print
 mcp_doc = json.loads((schema_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
