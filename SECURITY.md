@@ -8,7 +8,7 @@ Every project in **The OwO Line** runs locally on your machine with zero telemet
 
 Report it privately using **GitHub Security Advisories**:
 
-1. Open the affected repository's **Security** tab on GitHub (`OwO-Workshop/owo-control`, `OwO-Workshop/owo-mux`, `OwO-Workshop/owo-speak`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-macros`, `OwO-Workshop/owo-print`, or `OwO-Workshop/owo-harness`).
+1. Open the affected repository's **Security** tab on GitHub (`OwO-Workshop/owo-mux`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-macros`, or `OwO-Workshop/owo-harness`).
 2. Click **Report a vulnerability** to open a private advisory.
 3. Include:
    - Affected repo, version / commit SHA, and OS or hardware revision.

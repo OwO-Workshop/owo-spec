@@ -60,7 +60,7 @@ Every symbol, config path, bundle ID, socket, and environment variable across th
 | **macOS App** | `OwO Mux.app` | `owo ui hardware` (zero `.app`) | `OwO Macros.app` | CLI / TUI only |
 | **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - |
 | **Config Path** | `~/.config/owo/mux.toml` | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `actions.json`) | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
-| **Runtime / Cache** | `~/Library/Application Support/owo/mux/control.sock` | USB CDC / WebSerial / WebHID | `~/Library/Application Support/owo/macros/control.sock` | `$OWO_HOME/cache/usage.txt` |
+| **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | USB CDC / WebSerial / WebHID | `~/Library/Application Support/owo/macros/control.sock` | `$OWO_HOME/cache/usage.txt` |
 | **Repo Hook** | `.owo-mux/setup.sh` | - | - | - |
 | **Env Vars** | `OWO_MUX_*` | `OWO_SERIAL_PORT` | - | `OWO_HOME`, `OWO_PROJECTS_DIR`, `OWO_DING_SOUND` |
 | **License** | Apache-2.0 | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice | Apache-2.0 | MIT |
@@ -82,7 +82,7 @@ Every symbol, config path, bundle ID, socket, and environment variable across th
 Never hardcode ad-hoc hex or RGB values. Source every color and font from `tokens/tokens.json`:
 
 - **OwO Mux (Rust / GPUI):** Map `surfaces.*`, `ink.*`, `brand.brass` (`#C8A86B`), `brand.starlight` (`#8DB4FF`), and `states.*` directly into the default theme palette (`theme.rs`).
-- **OwO Terminal (Firmware / Protocol / Studio Web / Macros):**
+- **OwO Hardware (Firmware / Protocol / Studio Web):**
   - Import CSS custom properties from `tokens/tokens.css` for OwO Studio and web docs.
   - Harmonize avatar state RGBs in `host/protocol/src/constants.ts` and firmware to match `tokens.json` (`idle #7C5CFF`, `thinking #39C5CF`, `working #E3B341`, `happy #56D364`, `alert #FF6A5C`, `sleeping #282A5C`).
   - Keep self-hosted subsetted webfonts (`Space Grotesk 700` + `JetBrains Mono 400`, OFL-1.1) under `30 kB` total and ship `OFL-SpaceGrotesk.txt` + `OFL-JetBrainsMono.txt` beside them.
@@ -139,8 +139,8 @@ Live users already run `code-buddy`, `3-key-claude`, `owo-terminal` (`~/.config/
    - Never delete or overwrite `~/context/machine.env`, `~/context/credentials/`, or `~/context/extensions/`.
    - Remote `artifact pull <host>` tries `.owo/artifacts/latest.html` first and falls back to `context/artifacts/latest.html` so updated laptops still pull from un-migrated remote boxes.
    - Keep `tools/aliases/aliases.zsh` as a thin wrapper sourcing `tools/aliases/aliases.sh` so existing `~/.zshrc` lines keep working.
-2. **`owo-terminal` / `OwO Macros`:**
-   - Primary config `~/.config/owo/actions.json`. If missing and `~/.config/uwu/actions.json` exists, auto-migrate/copy on startup without deleting the legacy file until confirmed.
+2. **`owo-macros` (`OwO Macros`):**
+   - Primary config `~/.config/owo/macros.toml`. If missing and legacy `~/.config/owo/hardware.toml` (`[macros]`), `~/.config/owo/actions.json`, or `~/.config/uwu/actions.json` exists, auto-migrate/copy on startup without deleting the legacy file until confirmed.
 3. **`owo-mux`:**
    - Primary config `~/.config/owo/mux.toml` and socket `~/Library/Application Support/owo-mux/control.sock`. Document clean migration from `code-buddy` config/hooks (`.owo-mux/setup.sh`).
 4. **Archived legacy repos (`system-tui`, `3-key-claude`, `code-buddy`, `const-decimals-harness`):**
@@ -193,8 +193,10 @@ Every migration ticket follows the OwO Harness golden rules:
 - **`owo-mux`:**
   - `cargo test --locked`
   - `cargo clippy --all-targets -- -D warnings`
-- **`owo-terminal`:**
-  - Workspace build/tests per `migration-guides/owo-terminal.md` (TypeScript protocol/MCP/Studio + Swift/macOS `OwO Macros` build + firmware checks).
+- **`owo-hardware`:**
+  - Workspace build/tests per `migration-guides/owo-terminal.md` (TypeScript protocol/MCP/Studio + firmware checks).
+- **`owo-macros`:**
+  - Swift/macOS `OwO Macros` unit tests (`tests.swift`) and `arm64-apple-macos` build checks.
 
 ---
 
