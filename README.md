@@ -27,29 +27,40 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 4. [`OwO-Workshop/owo-speak`](https://github.com/OwO-Workshop/owo-speak) (**OwO Speak**) - Layer 1 native Apple Silicon (macOS 15/26+) zero-network 3-fabric local dictation (`Fn` floating Metal pill, zero native settings window — settings open via `owo ui speak`) and encrypted raw meeting transcription app.
    - CLI: `owo-speak` · App: `OwO Speak.app` (`dev.constdecimalserrno.owo-speak`) · Sandboxed Core XPC: `owo-core.xpc` (`dev.constdecimalserrno.owo-speak.core`, zero network entitlements) · Ephemeral Fetcher: `owo-fetch` (zero TCC, pinned SHA-256, air-gap import)
    - Config (non-secret): `~/.config/owo/speak.toml` (`public_glossary` only) · Encrypted `.owoe` Vault: `~/Library/Application Support/owo/speak/vault/{dictionary.owoe,snippets.owoe,transcripts/}` (`AES-256-GCM` + Keychain `WhenUnlockedThisDeviceOnly`) · Optional Socket: `~/Library/Application Support/owo/speak/control.sock` (`0600`, `getpeereid()`) · Env: `OWO_SPEAK_*` · License: **Apache-2.0**
-5. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** S1-Audio + **OwO Pad** + **OwO Studio**) - Layer 2 `ADR-0014` 100% FOSS (`build123d` + `KiCad 10` + `Blender 5.2.1 LTS`) CNC aluminum/brass desktop hardware companion (`ESP32-S3`), snap-on 3-key hot-swap pad (`RP2040`/QMK), and `owo ui hardware` Hardware Studio (backed by `owo-hw-broker`) + static web demo fallback.
+5. [`OwO-Workshop/owo-hardware`](https://github.com/OwO-Workshop/owo-hardware) (**OwO Terminal** `owo-hardware-terminal` + **OwO Pad** `owo-hardware-pad`) - Layer 2 physical desk products umbrella: CNC aluminum/brass desktop hardware companion (`ESP32-S3`) and snap-on 3-key hot-swap pad (`RP2040`/QMK), built with `owo-maker` + `owo-print` and configured via `owo ui hardware` (backed by `owo-hw-broker`) + static web demo/recovery fallback ("OwO Studio" retired as a separate product).
    - Config: `~/.config/owo/hardware.toml` · Env: `OWO_SERIAL_PORT`
    - Licenses: **Apache-2.0** (software/firmware) + **CERN-OHL-P-2.0** (hardware) + GPLv2 QMK `.uf2` source notice
 6. [`OwO-Workshop/owo-macros`](https://github.com/OwO-Workshop/owo-macros) (**OwO Macros**) - Layer 2 standalone headless Developer-ID-notarized Apple Silicon global-hotkey and macro daemon (`OwO Macros.app`, zero settings window, zero menu-bar status item; `F13` Hop into `OwO Mux` / Ghostty / iTerm2, `F16`–`F18` & `macro_1`–`macro_8` actions, keypad profiles `owo-pad` / `wooting-uwu` / `custom`, 3-surface config via `owo_macros_*` MCP, `owo ui macros`, and `OwO Mux` `--surface macros`).
    - App / Cask: `OwO Macros.app` (`OwOMacros`, `brew install --cask owo-macros`, Bundle ID `dev.constdecimalserrno.owo-macros`) · Config: `~/.config/owo/macros.toml` (migrates `hardware.toml` `[macros]`, `actions.json`, and `~/.config/uwu/`) · Socket: `~/Library/Application Support/owo/macros/control.sock` (`0600`, `getpeereid()`) · License: **Apache-2.0**
-7. [`OwO-Workshop/owo-print`](https://github.com/OwO-Workshop/owo-print) (**OwO Print**) - Layer 2 100% local, LAN-only 3D printer control (`owo-print`, `owo-printd`), headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI via `SlicerBackend`), live bed camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode — pinned RFC 1918 / link-local IPs only (zero internet, zero Bambu Cloud) with 1-click Micro-Approval Cards for all physical actions.
+7. `OwO-Workshop/owo-maker` *(future target)* (**OwO Maker**) - Layer 2 standalone local-only `ADR-0014` CAD/ECAD/Blender/DFM toolkit (`build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` Metal GPU visuals/GLB, offline PCBWay/DFM checks) extracted from `owo-hardware`, with 3-surface UI (`owo ui maker`, `OwO Mux` `--surface maker`, `owo_maker_*` MCP).
+   - CLI: `owo-maker` · Config: `~/.config/owo/maker.toml` (`schemas/v1/maker.schema.json`) · Socket: `~/Library/Application Support/owo/maker/control.sock` (`0600`, `getpeereid()`) · License: **Apache-2.0**
+8. [`OwO-Workshop/owo-print`](https://github.com/OwO-Workshop/owo-print) (**OwO Print**) - Layer 2 lean standalone 100% local, LAN-only 3D printer control (`owo-print`, `owo-printd`), headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI via `SlicerBackend`), live bed camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode — pinned RFC 1918 / link-local IPs only (zero internet, zero Bambu Cloud) with 1-click Micro-Approval Cards for all physical actions.
    - CLI / Daemon: `owo-print`, `owo-printd` · Config (non-secret): `~/.config/owo/print.toml` (Access Codes strictly in macOS Keychain `WhenUnlockedThisDeviceOnly`) · Socket: `~/Library/Application Support/owo/print/control.sock` (`0600`, `getpeereid()`) · Env: `OWO_PRINT_*` · License: **Apache-2.0**
-8. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - À-la-carte Homebrew tap (`brew tap OwO-Workshop/tap`) distributing standalone Apple Silicon (`aarch64-apple-darwin`) bottles and casks with zero forced transitive installs.
+9. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - À-la-carte Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks under the **Mandatory Shared Runtime Core Rule** (`owo-spec` is build-time only; `owo-control` / `Formula/owo.rb` is the one lightweight shared runtime core via `depends_on "owo"`; all other products are 100% optional/à-la-carte with zero forced sibling installs) plus 3 Persona Suite meta-formulae (**OwO Dev**, **OwO Maker**, **OwO Hardware**).
+
+### 3 Persona Suites (Option D)
+
+| Persona Suite | Included Products | MCP Profile |
+|---|---|---|
+| **OwO Dev** | `owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros` | `owo mcp --profile dev` |
+| **OwO Maker** | `owo-maker`, `owo-print`, + official Figma MCP (used directly, no wrapper) | `owo mcp --profile maker` |
+| **OwO Hardware** | `owo-hardware-terminal`, `owo-hardware-pad` (`owo ui hardware` / `owo-hw-broker`) | `owo mcp --profile hardware` |
 
 ## Master Spec & Product Design Index
 
 | Path | What it holds | Synced to `.owo-spec/`? |
 |------|---------------|-------------------------|
 | [CHARTER.md](CHARTER.md) | Enforceable master charter (5 pillars incl. Mandatory Per-Product MCP & Agent-User Parity, target matrix, propagation contract) | Yes |
-| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (all 12 product families, trust boundaries, ownership) | Yes |
+| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (Option A+D: 5 Clean Seams, 3 Persona Suites, trust boundaries, ownership) | Yes |
 | [products/owo-harness.md](products/owo-harness.md) | Product design doc: **OwO Harness** + **OwO Monitor** (Layer 0) | Yes |
 | [products/owo-control.md](products/owo-control.md) | Product design doc: **OwO Control**, **`owo` CLI**, **`owo ui`** local WebView server, standalone **`owo mcp`**, **`owo-hw-broker`**, **`owo-fetch`** (Layer 1 Control Plane) | Yes |
 | [products/owo-mux.md](products/owo-mux.md) | Product design doc: **OwO Mux** + **OwO Buddy** (Layer 1 Agent Cockpit) | Yes |
 | [products/owo-speak.md](products/owo-speak.md) | Product design doc: **OwO Speak** (Layer 1 zero-network dictation & `.owoe` encrypted vaults) | Yes |
-| [products/owo-hardware.md](products/owo-hardware.md) | Product design doc: **OwO Terminal**, **OwO Pad**, **OwO Studio** (Layer 2 + `ADR-0014` FOSS toolchain) | Yes |
+| [products/owo-hardware.md](products/owo-hardware.md) | Product design doc: **OwO Hardware** — **OwO Terminal** (`owo-hardware-terminal`) & **OwO Pad** (`owo-hardware-pad`) (Layer 2 physical desk products) | Yes |
 | [products/owo-macros.md](products/owo-macros.md) | Product design doc: **OwO Macros** (Layer 2 headless global-hotkey & macro daemon, `owo ui macros`, `owo_macros_*` MCP) | Yes |
-| [products/owo-print.md](products/owo-print.md) | Product design doc: **OwO Print** (Layer 2 LAN-only 3D printer control, headless slicing, `owo ui print`, `owo_print_*` MCP) | Yes |
-| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `harness`, `mcp-policy`) | Yes |
+| [products/owo-maker.md](products/owo-maker.md) | Product design doc: **OwO Maker** (Layer 2 local-only `ADR-0014` `build123d` MCAD, `KiCad 10` ECAD, `Blender` & offline PCBWay/DFM, `owo ui maker`, `owo_maker_*` MCP) | Yes |
+| [products/owo-print.md](products/owo-print.md) | Product design doc: **OwO Print** (Layer 2 lean standalone LAN-only 3D printer control, headless slicing, `owo ui print`, `owo_print_*` MCP) | Yes |
+| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `maker`, `harness`, `mcp-policy`) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |

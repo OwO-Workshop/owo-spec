@@ -103,7 +103,8 @@ printf '# OwO Speak\n' > "${MOCK_SPEC}/products/owo-speak.md"
 printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
 printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
-for schema_name in owo mux speak hardware macros print harness mcp-policy; do
+printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -166,7 +167,8 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-speak.md" "sync copies pr
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies products/owo-hardware.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies products/owo-macros.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
-for schema_name in owo mux speak hardware macros print harness mcp-policy; do
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -442,7 +444,8 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-speak.md" "real o
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "real owo-spec syncs products/owo-hardware.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real owo-spec syncs products/owo-macros.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
-for schema_name in owo mux speak hardware macros print harness mcp-policy; do
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -591,7 +594,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "macros", "print", "harness", "mcp-policy"]
+expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -666,6 +669,19 @@ if macros_svc.get("properties", {}).get("allow_unapproved_exec", {}).get("const"
     raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_exec must be const false")
 if "macros" not in profile_svcs:
     raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'macros'")
+maker_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("maker", {})
+if maker_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
+    raise SystemExit("mcp-policy.schema.json: services.maker.mode must default to 'prompt-user' or 'read-only'")
+if maker_svc.get("properties", {}).get("allow_cloud_upload", {}).get("const") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.maker.allow_cloud_upload must be const false")
+if maker_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.maker.allow_unapproved_writes must be const false")
+if "maker" not in profile_svcs:
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'maker'")
+profiles_desc = mcp_doc.get("properties", {}).get("profiles", {}).get("description", "")
+for persona in ("dev", "maker", "hardware"):
+    if persona not in profiles_desc:
+        raise SystemExit(f"mcp-policy.schema.json: profiles description must document persona profile {persona!r}")
 PY
 then
   pass "real schemas/v1/*.schema.json parse cleanly and enforce Draft 2020-12 + fail-closed root"
@@ -673,7 +689,7 @@ else
   fail "real schemas/v1/*.schema.json validation failed"
 fi
 
-# Shared Draft 2020-12 subset validator used by Tests 16, 17, and 18
+# Shared Draft 2020-12 subset validator used by Tests 16, 17, 18, and 19
 cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
 import json
 import re
@@ -1236,6 +1252,129 @@ then
   pass "macros.schema.json validates [macros] / [macros.actions] and hardware.schema.json no longer owns [macros]"
 else
   fail "macros.schema.json / hardware.schema.json split validation test failed"
+fi
+
+# Test 19: Validate maker.schema.json (local-only ADR-0014 MCAD/ECAD/Blender/DFM) fail-closed
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "maker.schema.json").read_text(encoding="utf-8"))
+
+root_props = schema.get("properties", {})
+if root_props.get("local_only", {}).get("const") is not True:
+    raise SystemExit("maker.schema.json: properties.local_only must be const true")
+if root_props.get("dfm", {}).get("properties", {}).get("allow_cloud_upload", {}).get("const") is not False:
+    raise SystemExit("maker.schema.json: properties.dfm.properties.allow_cloud_upload must be const false")
+
+valid_cases = [
+    ("minimal maker config", {"schema_version": 1}),
+    (
+        "full local-only ADR-0014 maker config",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "workspace_root": "~/Projects/owo-hardware",
+            "control_socket_path": "~/Library/Application Support/owo/maker/control.sock",
+            "mcad": {
+                "enabled": True,
+                "engine": "build123d",
+                "uv_bin": "uv",
+                "tolerance_mm": 0.001,
+                "freecad_enabled": False,
+            },
+            "ecad": {
+                "enabled": True,
+                "engine": "kicad",
+                "kicad_cli_bin": "kicad-cli",
+                "run_erc": True,
+                "run_drc": True,
+            },
+            "blender": {
+                "enabled": True,
+                "blender_bin": "blender",
+                "metal_gpu": True,
+                "export_glb": True,
+            },
+            "dfm": {
+                "enabled": True,
+                "target_fab": "pcbway",
+                "min_wall_mm": 1.2,
+                "min_clearance_mm": 0.2,
+                "allow_cloud_upload": False,
+            },
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    toml_doc = tomllib.loads(
+        """
+schema_version = 1
+local_only = true
+
+[mcad]
+enabled = true
+engine = "build123d"
+tolerance_mm = 0.001
+
+[ecad]
+enabled = true
+engine = "kicad"
+run_erc = true
+run_drc = true
+
+[blender]
+enabled = true
+metal_gpu = true
+
+[dfm]
+enabled = true
+target_fab = "pcbway"
+allow_cloud_upload = false
+"""
+    )
+    errs = validate(schema, schema, toml_doc)
+    if errs:
+        raise SystemExit(f"expected parsed TOML maker config to pass, got: {errs}")
+
+invalid_cases = [
+    ("local_only=false rejected", {"schema_version": 1, "local_only": False}),
+    ("dfm.allow_cloud_upload=true rejected", {"schema_version": 1, "dfm": {"allow_cloud_upload": True}}),
+    ("proprietary mcad engine fusion360 rejected", {"schema_version": 1, "mcad": {"engine": "fusion360"}}),
+    ("proprietary ecad engine eagle rejected", {"schema_version": 1, "ecad": {"engine": "eagle"}}),
+    ("unknown target_fab rejected", {"schema_version": 1, "dfm": {"target_fab": "cloud-fab"}}),
+    ("unknown top-level key rejected", {"schema_version": 1, "cloud_api_key": "nope"}),
+    ("unknown mcad key rejected", {"schema_version": 1, "mcad": {"extra": True}}),
+    ("tolerance_mm too small rejected", {"schema_version": 1, "mcad": {"tolerance_mm": 0.00001}}),
+    ("min_wall_mm too small rejected", {"schema_version": 1, "dfm": {"min_wall_mm": 0.05}}),
+    ("path traversal in workspace_root rejected", {"schema_version": 1, "workspace_root": "~/Projects/../etc"}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid case {label!r} to fail, but it passed!")
+PY
+then
+  pass "maker.schema.json validates local-only ADR-0014 MCAD/ECAD/Blender/DFM configs fail-closed"
+else
+  fail "maker.schema.json validation test failed"
 fi
 
 if python3 - "$REPO_ROOT" <<'PY'
