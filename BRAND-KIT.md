@@ -155,11 +155,27 @@ Retired: the headless OwO Line ships no menu-bar status items, so this mark has 
 - Crisp monochrome vector template image (`isTemplate = true` so macOS tints it automatically for light/dark menu bars).
 - Simple geometric `OwO` face: two round `O` eyes and a clean `w` mouth, aligned to whole pixels at `@1x` (`18x18`) and `@2x` (`36x36`). No color fills, no drop shadows, no tiny keycap details that blur at 18 pt.
 
-### 3. macOS App Icons (`.icns`, Apple `1024x1024` Squircle Grid)
-Drawn procedurally from vectors at every iconset size (`16` to `1024`, with dedicated pixel-snapped geometry at `16 px` and `32 px`):
+### 3. Canonical Product Icons & macOS App Icons (`assets/product-icons/`)
+Master vector and macOS app icon sources live in the [The OwO Line — Product Icons](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons) Figma file (`fileKey: QxpkEf3wXU7xgzUz5RWovq`) and are mirrored into every downstream repository's `.owo-spec/assets/product-icons/` via `scripts/sync-spec.sh`:
+
 - **Shared chassis:** Anodized Black (`#101113`) superellipse squircle (`824/1024`, `n=5`) with a subtle `1 px` Satin Brass (`#C8A86B`) inner hairline rim or bottom brass skirt bar.
-- **`OwO Macros.app`:** Keycap Gray (`#949494`) / Warm Ink `OwO` face above three 3D XDA keycaps (`#949494` top, `#5E5E5E` skirt), honoring the `3-key Claude` heritage while moving from `UwU` to `OwO` and adding the satin brass base accent.
-- **`OwO Mux.app`:** Anodized Black squircle, glowing `O w O` eyes in Idle Violet / Telemetry Cyan over a subtle 2x2 terminal pane grid, anchored by a Satin Brass hairline bar at the base.
+- **`assets/product-icons/manifest.json` *(synced)*:** Machine-readable registry mapping all 11 product slugs to Figma `fileKey`, `nodeId`, SVG path, and `1024x1024` PNG path (where applicable).
+- **`assets/product-icons/svg/<slug>.svg` *(synced)*:** All 11 zero-network `256x256` vector product icons for WebView headers (`owo ui`), `OwO Mux` session chrome, docs, and landing pages.
+- **`assets/product-icons/png/<slug>.png` *(synced)*:** `1024x1024` RGBA PNG masters for the 3 shipping macOS `.app` bundles (`OwO Mux.app`, `OwO Speak.app`, `OwO Macros.app`) used to build `.icns` iconsets.
+
+| Product | Slug | Figma `nodeId` | SVG (`.owo-spec/assets/product-icons/`) | `1024x1024` `.app` PNG |
+|---|---|---|---|---|
+| **The OwO Line** | `owo-line` | `4:109` | `svg/owo-line.svg` | - |
+| **OwO Mux** | `owo-mux` | `4:119` | `svg/owo-mux.svg` | `png/owo-mux.png` |
+| **OwO Control** | `owo-control` | `4:134` | `svg/owo-control.svg` | - |
+| **OwO Speak** | `owo-speak` | `4:146` | `svg/owo-speak.svg` | `png/owo-speak.png` |
+| **OwO Terminal** | `owo-terminal` | `4:163` | `svg/owo-terminal.svg` | - |
+| **OwO Pad** | `owo-pad` | `4:180` | `svg/owo-pad.svg` | - |
+| **OwO Studio** | `owo-studio` | `4:198` | `svg/owo-studio.svg` | - |
+| **OwO Macros** | `owo-macros` | `4:210` | `svg/owo-macros.svg` | `png/owo-macros.png` |
+| **OwO Print** | `owo-print` | `4:225` | `svg/owo-print.svg` | - |
+| **OwO Harness** | `owo-harness` | `4:240` | `svg/owo-harness.svg` | - |
+| **OwO Monitor** | `owo-monitor` | `4:251` | `svg/owo-monitor.svg` | - |
 
 ### 4. Structural Motifs
 - **Satin Brass Hairline Bar:** A `1 px` or `2 px` `#C8A86B` rule framing top bars, active tabs, or the physical bottom skirt of the hardware. Use sparingly - brass is an accent, not a background.

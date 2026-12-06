@@ -89,7 +89,9 @@ mkdir -p -- \
   "${MOCK_SPEC}/templates" \
   "${MOCK_SPEC}/assets/owo-buddies/svg" \
   "${MOCK_SPEC}/assets/owo-buddies/strips" \
-  "${MOCK_SPEC}/assets/owo-buddies/concepts"
+  "${MOCK_SPEC}/assets/owo-buddies/concepts" \
+  "${MOCK_SPEC}/assets/product-icons/svg" \
+  "${MOCK_SPEC}/assets/product-icons/png"
 printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
 printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
 printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
@@ -128,6 +130,13 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"/>\n' > "${MO
 printf 'hub-only-strip-bytes' > "${MOCK_SPEC}/assets/owo-buddies/strips/pincer.png"
 printf 'hub-only-concept-jpg-bytes' > "${MOCK_SPEC}/assets/owo-buddies/concepts/raw-concept.jpg"
 printf '#!/usr/bin/env python3\n' > "${MOCK_SPEC}/assets/owo-buddies/generate_owo_buddies.py"
+printf '{"schemaVersion":"1.0.0","figma":{"fileKey":"QxpkEf3wXU7xgzUz5RWovq"},"icons":[{"slug":"owo-mux","nodeId":"4:119","svg":"svg/owo-mux.svg","png":"png/owo-mux.png"}]}\n' > "${MOCK_SPEC}/assets/product-icons/manifest.json"
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+  printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>\n' > "${MOCK_SPEC}/assets/product-icons/svg/${icon_slug}.svg"
+done
+for app_slug in owo-mux owo-speak owo-macros; do
+  printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-%s-v1' "$app_slug" > "${MOCK_SPEC}/assets/product-icons/png/${app_slug}.png"
+done
 printf '# Hub-only README\n' > "${MOCK_SPEC}/README.md"
 
 git -C "$MOCK_SPEC" init -q
@@ -180,6 +189,13 @@ assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/svg/cloud.svg" "syn
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/concepts" "sync skips hub-only assets/owo-buddies/concepts/"
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/strips" "sync skips hub-only assets/owo-buddies/strips/"
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "sync skips hub-only generate_owo_buddies.py"
+assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/manifest.json" "sync copies assets/product-icons/manifest.json"
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+  assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "sync copies assets/product-icons/svg/${icon_slug}.svg"
+done
+for app_slug in owo-mux owo-speak owo-macros; do
+  assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/png/${app_slug}.png" "sync copies assets/product-icons/png/${app_slug}.png"
+done
 assert_file_exists "${TARGET_1}/.owo-spec/SPEC_VERSION" "sync writes SPEC_VERSION"
 assert_not_exists "${TARGET_1}/.owo-spec/README.md" "sync excludes hub-only README.md"
 assert_eq "$SPEC_SHA" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION matches synced spec commit"
@@ -274,6 +290,19 @@ assert_eq "$SPEC_SHA_UIKIT" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SP
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync clears ui-kit/ drift"
 
+# Test 3f: Commit touching assets/product-icons/ updates SPEC_VERSION and triggers drift until synced
+printf '{"schemaVersion":"1.0.0","figma":{"fileKey":"QxpkEf3wXU7xgzUz5RWovq"},"icons":[{"slug":"owo-mux","nodeId":"4:119","svg":"svg/owo-mux.svg","png":"png/owo-mux.png"}],"rev":2}\n' > "${MOCK_SPEC}/assets/product-icons/manifest.json"
+git -C "$MOCK_SPEC" add assets/product-icons/manifest.json
+git -C "$MOCK_SPEC" commit -q -m "feat(assets): update product-icons manifest"
+SPEC_SHA_ICONS="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "product-icons/manifest\.json|SPEC_VERSION" \
+  "--check detects assets/product-icons/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_ICONS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on assets/product-icons/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears assets/product-icons/ drift"
+
 # Test 4: Drift detection for modified text file and modified binary PNG file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
 assert_fails_matching "Tampered Charter|CHARTER\.md" \
@@ -292,6 +321,14 @@ assert_fails_matching "owo-buddies-sheet\.png|Binary files" \
 bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync repairs drifted binary PNG"
+
+printf '\211PNG\r\n\032\n\000\000\000\rIHDR-tampered-icon-png' > "${TARGET_1}/.owo-spec/assets/product-icons/png/owo-mux.png"
+assert_fails_matching "owo-mux\.png|Binary files" \
+  "--check detects binary PNG drift on assets/product-icons/png/owo-mux.png" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync repairs drifted product-icons binary PNG"
 
 # Test 5: Drift detection for missing file
 rm -f -- "${TARGET_1}/.owo-spec/policies/security.md"
@@ -428,6 +465,98 @@ done
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/concepts" "real owo-spec skips hub-only concepts/"
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/strips" "real owo-spec skips hub-only strips/"
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "real owo-spec skips hub-only generate_owo_buddies.py"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/manifest.json" "real owo-spec syncs assets/product-icons/manifest.json"
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+  assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "real owo-spec syncs assets/product-icons/svg/${icon_slug}.svg"
+done
+for app_slug in owo-mux owo-speak owo-macros; do
+  assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/png/${app_slug}.png" "real owo-spec syncs assets/product-icons/png/${app_slug}.png"
+done
+
+if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons" <<'PY'
+import json, pathlib, re, struct, sys
+
+icons_dir = pathlib.Path(sys.argv[1])
+manifest = json.loads((icons_dir / "manifest.json").read_text(encoding="utf-8"))
+expected_file_key = "QxpkEf3wXU7xgzUz5RWovq"
+expected_nodes = {
+    "owo-line": "4:109",
+    "owo-mux": "4:119",
+    "owo-control": "4:134",
+    "owo-speak": "4:146",
+    "owo-terminal": "4:163",
+    "owo-pad": "4:180",
+    "owo-studio": "4:198",
+    "owo-macros": "4:210",
+    "owo-print": "4:225",
+    "owo-harness": "4:240",
+    "owo-monitor": "4:251",
+}
+expected_png_slugs = {"owo-mux", "owo-speak", "owo-macros"}
+
+if manifest.get("figma", {}).get("fileKey") != expected_file_key:
+    raise SystemExit(f"unexpected figma.fileKey: {manifest.get('figma')}")
+
+entries = manifest.get("icons")
+if not isinstance(entries, list) or len(entries) != len(expected_nodes):
+    raise SystemExit(f"expected {len(expected_nodes)} icon entries, got {len(entries) if isinstance(entries, list) else type(entries).__name__}")
+
+seen = set()
+for entry in entries:
+    slug = entry.get("slug")
+    if slug not in expected_nodes:
+        raise SystemExit(f"unexpected icon slug: {slug!r}")
+    if slug in seen:
+        raise SystemExit(f"duplicate icon slug: {slug!r}")
+    seen.add(slug)
+    if entry.get("fileKey") != expected_file_key:
+        raise SystemExit(f"{slug}: unexpected fileKey {entry.get('fileKey')!r}")
+    if entry.get("nodeId") != expected_nodes[slug]:
+        raise SystemExit(f"{slug}: expected nodeId {expected_nodes[slug]!r}, got {entry.get('nodeId')!r}")
+    expected_svg = f"svg/{slug}.svg"
+    if entry.get("svg") != expected_svg:
+        raise SystemExit(f"{slug}: expected svg {expected_svg!r}, got {entry.get('svg')!r}")
+    expected_png = f"png/{slug}.png" if slug in expected_png_slugs else None
+    if entry.get("png") != expected_png:
+        raise SystemExit(f"{slug}: expected png {expected_png!r}, got {entry.get('png')!r}")
+
+if seen != set(expected_nodes):
+    raise SystemExit(f"missing slugs: {set(expected_nodes) - seen}")
+
+svg_files = sorted((icons_dir / "svg").glob("*.svg"))
+if {p.stem for p in svg_files} != set(expected_nodes):
+    raise SystemExit(f"svg file set mismatch: {[p.name for p in svg_files]}")
+
+allowed_ns = {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}
+for svg_path in svg_files:
+    text = svg_path.read_text(encoding="utf-8")
+    stripped = text.lstrip()
+    if not stripped.startswith("<svg") or "</svg>" not in text:
+        raise SystemExit(f"{svg_path.name}: not a valid <svg> document")
+    urls = re.findall(r"https?://[^\s\"'<>]+", text, re.IGNORECASE)
+    disallowed = [u for u in urls if u not in allowed_ns]
+    if disallowed:
+        raise SystemExit(f"{svg_path.name}: disallowed external URLs {disallowed}")
+    if re.search(r"url\(\s*['\"]?//|@import\s+['\"]?//", text, re.IGNORECASE):
+        raise SystemExit(f"{svg_path.name}: disallowed protocol-relative URL")
+
+png_files = sorted((icons_dir / "png").glob("*.png"))
+if {p.stem for p in png_files} != expected_png_slugs:
+    raise SystemExit(f"png file set mismatch: {[p.name for p in png_files]}")
+
+for png_path in png_files:
+    raw = png_path.read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR":
+        raise SystemExit(f"{png_path.name}: invalid PNG header")
+    w, h = struct.unpack(">II", raw[16:24])
+    if (w, h) != (1024, 1024):
+        raise SystemExit(f"{png_path.name}: expected 1024x1024, got {w}x{h}")
+PY
+then
+  pass "real synced assets/product-icons/ has valid manifest, 11 clean SVGs (zero external URLs), and 3 1024x1024 PNGs"
+else
+  fail "real synced assets/product-icons/ validation failed"
+fi
 
 if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies" <<'PY'
 import json, pathlib, struct, sys
