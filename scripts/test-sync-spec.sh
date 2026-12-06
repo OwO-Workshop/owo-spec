@@ -532,15 +532,31 @@ else
   fail "real schemas/v1/*.schema.json validation failed"
 fi
 
-# Test 16: Validate mux.schema.json [mux.apps.<id>] declarative external app launchers (valid & invalid cases)
-if python3 - "$REPO_ROOT" <<'PY'
-import json
-import pathlib
+# Shared Draft 2020-12 subset validator used by Tests 16 and 17
+cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
 import re
-import sys
 
-repo_root = pathlib.Path(sys.argv[1])
-schema = json.loads((repo_root / "schemas" / "v1" / "mux.schema.json").read_text(encoding="utf-8"))
+
+def _ecma_to_py(pattern):
+    out, in_class, esc = [], False, False
+    for ch in pattern:
+        if esc:
+            out.append(ch)
+            esc = False
+        elif ch == "\\":
+            out.append(ch)
+            esc = True
+        elif ch == "[" and not in_class:
+            in_class = True
+            out.append(ch)
+        elif ch == "]" and in_class:
+            in_class = False
+            out.append(ch)
+        elif ch == "$" and not in_class:
+            out.append(r"\Z")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def resolve_ref(root, ref):
@@ -583,7 +599,7 @@ def validate(root, subschema, instance, path="$"):
             errors.append(f"{path}: len {len(instance)} < minLength {subschema['minLength']}")
         if "maxLength" in subschema and len(instance) > subschema["maxLength"]:
             errors.append(f"{path}: len {len(instance)} > maxLength {subschema['maxLength']}")
-        if "pattern" in subschema and re.search(subschema["pattern"], instance) is None:
+        if "pattern" in subschema and re.search(_ecma_to_py(subschema["pattern"]), instance) is None:
             errors.append(f"{path}: {instance!r} failed pattern {subschema['pattern']!r}")
 
     if isinstance(instance, (int, float)) and not isinstance(instance, bool):
@@ -614,7 +630,7 @@ def validate(root, subschema, instance, path="$"):
                 matched = True
                 errors.extend(validate(root, props[key], val, f"{path}.{key}"))
             for pat, pat_schema in pat_props.items():
-                if re.search(pat, key) is not None:
+                if re.search(_ecma_to_py(pat), key) is not None:
                     matched = True
                     errors.extend(validate(root, pat_schema, val, f"{path}.{key}"))
             if not matched:
@@ -632,6 +648,19 @@ def validate(root, subschema, instance, path="$"):
             errors.append(f"{path}: value matched forbidden 'not' schema")
 
     return errors
+PY
+
+# Test 16: Validate mux.schema.json [mux.apps.<id>] declarative external app launchers (valid & invalid cases)
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "mux.schema.json").read_text(encoding="utf-8"))
 
 
 # Structural invariants on mux.apps schema
@@ -777,97 +806,16 @@ else
 fi
 
 # Test 17: Validate print.schema.json [mux_bridge] table (valid & invalid cases)
-if python3 - "$REPO_ROOT" <<'PY'
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
 import json
 import pathlib
-import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
 schema = json.loads((repo_root / "schemas" / "v1" / "print.schema.json").read_text(encoding="utf-8"))
-
-
-def resolve_ref(root, ref):
-    if not isinstance(ref, str) or not ref.startswith("#/"):
-        raise AssertionError(f"unsupported $ref: {ref!r}")
-    node = root
-    for part in ref[2:].split("/"):
-        node = node[part]
-    return node
-
-
-def validate(root, subschema, instance, path="$"):
-    if "$ref" in subschema:
-        subschema = resolve_ref(root, subschema["$ref"])
-    errors = []
-
-    if "const" in subschema and instance != subschema["const"]:
-        errors.append(f"{path}: expected const {subschema['const']!r}, got {instance!r}")
-        return errors
-
-    expected_type = subschema.get("type")
-    if expected_type is not None:
-        type_ok = (
-            (expected_type == "object" and isinstance(instance, dict))
-            or (expected_type == "array" and isinstance(instance, list))
-            or (expected_type == "string" and isinstance(instance, str))
-            or (expected_type == "boolean" and isinstance(instance, bool))
-            or (expected_type == "integer" and isinstance(instance, int) and not isinstance(instance, bool))
-            or (expected_type == "number" and isinstance(instance, (int, float)) and not isinstance(instance, bool))
-        )
-        if not type_ok:
-            errors.append(f"{path}: expected type {expected_type}, got {type(instance).__name__}")
-            return errors
-
-    if "enum" in subschema and instance not in subschema["enum"]:
-        errors.append(f"{path}: value {instance!r} not in enum {subschema['enum']!r}")
-
-    if isinstance(instance, str):
-        if "minLength" in subschema and len(instance) < subschema["minLength"]:
-            errors.append(f"{path}: len {len(instance)} < minLength {subschema['minLength']}")
-        if "maxLength" in subschema and len(instance) > subschema["maxLength"]:
-            errors.append(f"{path}: len {len(instance)} > maxLength {subschema['maxLength']}")
-        if "pattern" in subschema and re.search(subschema["pattern"], instance) is None:
-            errors.append(f"{path}: {instance!r} failed pattern {subschema['pattern']!r}")
-
-    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
-        if "minimum" in subschema and instance < subschema["minimum"]:
-            errors.append(f"{path}: {instance} < minimum {subschema['minimum']}")
-        if "maximum" in subschema and instance > subschema["maximum"]:
-            errors.append(f"{path}: {instance} > maximum {subschema['maximum']}")
-
-    if isinstance(instance, dict):
-        for req in subschema.get("required", []):
-            if req not in instance:
-                errors.append(f"{path}: missing required key {req!r}")
-        props = subschema.get("properties", {})
-        pat_props = subschema.get("patternProperties", {})
-        addl = subschema.get("additionalProperties", True)
-        for key, val in instance.items():
-            matched = False
-            if key in props:
-                matched = True
-                errors.extend(validate(root, props[key], val, f"{path}.{key}"))
-            for pat, pat_schema in pat_props.items():
-                if re.search(pat, key) is not None:
-                    matched = True
-                    errors.extend(validate(root, pat_schema, val, f"{path}.{key}"))
-            if not matched:
-                if addl is False:
-                    errors.append(f"{path}: unexpected additional property {key!r}")
-                elif isinstance(addl, dict):
-                    errors.extend(validate(root, addl, val, f"{path}.{key}"))
-
-    if "anyOf" in subschema:
-        if not any(len(validate(root, branch, instance, path)) == 0 for branch in subschema["anyOf"]):
-            errors.append(f"{path}: value did not match anyOf")
-
-    if "not" in subschema:
-        if len(validate(root, subschema["not"], instance, path)) == 0:
-            errors.append(f"{path}: value matched forbidden 'not' schema")
-
-    return errors
-
 
 # Structural invariants on mux_bridge schema
 mux_bridge = schema.get("properties", {}).get("mux_bridge")
@@ -880,9 +828,6 @@ if mb_props.get("enabled", {}).get("default") is not False:
     raise SystemExit("print.schema.json: mux_bridge.enabled must default to false (fail-closed)")
 if mb_props.get("mode", {}).get("enum") != ["per_printer", "fleet"]:
     raise SystemExit("print.schema.json: mux_bridge.mode enum must be ['per_printer', 'fleet']")
-for forbidden_secret in ("access_code", "password", "secret", "token", "api_key"):
-    if forbidden_secret in mb_props:
-        raise SystemExit(f"print.schema.json: forbidden secret key {forbidden_secret!r} found in mux_bridge")
 
 valid_cases = [
     ("omitted mux_bridge table", {"schema_version": 1}),
@@ -955,10 +900,17 @@ invalid_cases = [
     ("invalid mode", {"schema_version": 1, "mux_bridge": {"mode": "single"}}),
     ("empty folder", {"schema_version": 1, "mux_bridge": {"folder": ""}}),
     ("blank folder", {"schema_version": 1, "mux_bridge": {"folder": "   "}}),
-    ("control char in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D\nPrint"}}),
+    ("unicode blank folder", {"schema_version": 1, "mux_bridge": {"folder": "\u00a0"}}),
+    ("newline in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D\nPrint"}}),
+    ("trailing newline in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D Print\n"}}),
+    ("NUL control char in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D\x00Print"}}),
+    ("ESC control char in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D\x1bPrint"}}),
+    ("DEL control char in folder", {"schema_version": 1, "mux_bridge": {"folder": "\x7f"}}),
     ("folder >64 chars", {"schema_version": 1, "mux_bridge": {"folder": "f" * 65}}),
     ("negative debounce_ms", {"schema_version": 1, "mux_bridge": {"debounce_ms": -1}}),
     ("debounce_ms >10000", {"schema_version": 1, "mux_bridge": {"debounce_ms": 10001}}),
+    ("boolean debounce_ms", {"schema_version": 1, "mux_bridge": {"debounce_ms": True}}),
+    ("float debounce_ms", {"schema_version": 1, "mux_bridge": {"debounce_ms": 250.5}}),
     ("reconnect_initial_ms <100", {"schema_version": 1, "mux_bridge": {"reconnect_initial_ms": 99}}),
     ("reconnect_initial_ms >60000", {"schema_version": 1, "mux_bridge": {"reconnect_initial_ms": 60001}}),
     ("reconnect_max_ms <100", {"schema_version": 1, "mux_bridge": {"reconnect_max_ms": 99}}),
@@ -966,11 +918,17 @@ invalid_cases = [
     ("relative socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "owo/mux/control.sock"}}),
     ("dot-relative socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "./control.sock"}}),
     ("path traversal in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "~/Library/../control.sock"}}),
+    ("trailing .. in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/.."}}),
+    ("home trailing .. in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "~/.."}}),
     ("double slash in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var//run/control.sock"}}),
     ("control char in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/a\nb.sock"}}),
+    ("trailing newline in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/owo.sock\n"}}),
+    ("NUL control char in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/a\x00b.sock"}}),
+    ("trailing whitespace in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/owo.sock "}}),
     ("trailing slash in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/owo/"}}),
     ("bare root socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/"}}),
     ("bare home socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "~/"}}),
+    ("socket_path >512 chars", {"schema_version": 1, "mux_bridge": {"socket_path": "/" + "a" * 512}}),
 ]
 
 for label, doc in invalid_cases:

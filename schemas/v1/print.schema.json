@@ -161,7 +161,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "pattern": "^[^\\x00-\\x1f\\x7f]*\\S[^\\x00-\\x1f\\x7f]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "not": {
+            "pattern": "^\\s+$"
+          },
           "default": "3D Print",
           "description": "OwO Mux Left Sidebar folder display name (1..=64 non-control chars, non-blank)."
         },
