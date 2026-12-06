@@ -141,6 +141,67 @@
         }
       }
     },
+    "mux_bridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-in, fail-closed OwO Mux External App Session status bridge (disabled by default; omitted table or enabled=false spawns zero threads/tasks, zero AF_UNIX probes, and zero idle wakeups). Registers active printers in OwO Mux's Left Sidebar via register-app --surface print so clicking opens owo ui print as a Mux webview session.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Fail-closed default: false. When omitted or false, owo-printd spawns zero bridge threads/tasks and performs zero AF_UNIX or CLI probes."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["per_printer", "fleet"],
+          "default": "per_printer",
+          "description": "Sidebar session granularity: one session per configured printer ('per_printer') or a single aggregate session ('fleet', highest severity wins)."
+        },
+        "folder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f\\x7f]*\\S[^\\x00-\\x1f\\x7f]*$",
+          "default": "3D Print",
+          "description": "OwO Mux Left Sidebar folder display name (1..=64 non-control chars, non-blank)."
+        },
+        "debounce_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 250,
+          "description": "Steady-state telemetry coalesce window in milliseconds (0..=10000). High-priority transitions ('error' and 'needs_attention') bypass debounce immediately."
+        },
+        "reconnect_initial_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000,
+          "default": 1000,
+          "description": "Initial exponential backoff delay in milliseconds when OwO Mux is absent or disconnects (100..=60000)."
+        },
+        "reconnect_max_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 300000,
+          "default": 30000,
+          "description": "Maximum exponential backoff ceiling in milliseconds (100..=300000). Runtime validation enforces reconnect_max_ms >= reconnect_initial_ms."
+        },
+        "socket_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(~/|/)[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f/]$",
+          "not": {
+            "anyOf": [
+              { "pattern": "(^|/)\\.\\.(/|$)" },
+              { "pattern": "//" }
+            ]
+          },
+          "default": "~/Library/Application Support/owo/mux/control.sock",
+          "description": "Optional explicit absolute (/...) or home-relative (~/...) path to OwO Mux's 0600 AF_UNIX control socket. Rejects relative paths, '..' traversal, '//', control characters, and trailing slashes; runtime additionally rejects symlinks (O_NOFOLLOW) and enforces getpeereid() ownership."
+        }
+      }
+    },
     "printers": {
       "type": "object",
       "description": "Map of named local LAN printer profiles keyed by printer ID. Contains non-secret metadata ONLY; printer Access Codes are stored strictly in macOS Keychain (WhenUnlockedThisDeviceOnly) and are prohibited here.",

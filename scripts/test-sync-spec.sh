@@ -776,6 +776,214 @@ else
   fail "mux.schema.json [mux.apps.<id>] validation test failed"
 fi
 
+# Test 17: Validate print.schema.json [mux_bridge] table (valid & invalid cases)
+if python3 - "$REPO_ROOT" <<'PY'
+import json
+import pathlib
+import re
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+schema = json.loads((repo_root / "schemas" / "v1" / "print.schema.json").read_text(encoding="utf-8"))
+
+
+def resolve_ref(root, ref):
+    if not isinstance(ref, str) or not ref.startswith("#/"):
+        raise AssertionError(f"unsupported $ref: {ref!r}")
+    node = root
+    for part in ref[2:].split("/"):
+        node = node[part]
+    return node
+
+
+def validate(root, subschema, instance, path="$"):
+    if "$ref" in subschema:
+        subschema = resolve_ref(root, subschema["$ref"])
+    errors = []
+
+    if "const" in subschema and instance != subschema["const"]:
+        errors.append(f"{path}: expected const {subschema['const']!r}, got {instance!r}")
+        return errors
+
+    expected_type = subschema.get("type")
+    if expected_type is not None:
+        type_ok = (
+            (expected_type == "object" and isinstance(instance, dict))
+            or (expected_type == "array" and isinstance(instance, list))
+            or (expected_type == "string" and isinstance(instance, str))
+            or (expected_type == "boolean" and isinstance(instance, bool))
+            or (expected_type == "integer" and isinstance(instance, int) and not isinstance(instance, bool))
+            or (expected_type == "number" and isinstance(instance, (int, float)) and not isinstance(instance, bool))
+        )
+        if not type_ok:
+            errors.append(f"{path}: expected type {expected_type}, got {type(instance).__name__}")
+            return errors
+
+    if "enum" in subschema and instance not in subschema["enum"]:
+        errors.append(f"{path}: value {instance!r} not in enum {subschema['enum']!r}")
+
+    if isinstance(instance, str):
+        if "minLength" in subschema and len(instance) < subschema["minLength"]:
+            errors.append(f"{path}: len {len(instance)} < minLength {subschema['minLength']}")
+        if "maxLength" in subschema and len(instance) > subschema["maxLength"]:
+            errors.append(f"{path}: len {len(instance)} > maxLength {subschema['maxLength']}")
+        if "pattern" in subschema and re.search(subschema["pattern"], instance) is None:
+            errors.append(f"{path}: {instance!r} failed pattern {subschema['pattern']!r}")
+
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in subschema and instance < subschema["minimum"]:
+            errors.append(f"{path}: {instance} < minimum {subschema['minimum']}")
+        if "maximum" in subschema and instance > subschema["maximum"]:
+            errors.append(f"{path}: {instance} > maximum {subschema['maximum']}")
+
+    if isinstance(instance, dict):
+        for req in subschema.get("required", []):
+            if req not in instance:
+                errors.append(f"{path}: missing required key {req!r}")
+        props = subschema.get("properties", {})
+        pat_props = subschema.get("patternProperties", {})
+        addl = subschema.get("additionalProperties", True)
+        for key, val in instance.items():
+            matched = False
+            if key in props:
+                matched = True
+                errors.extend(validate(root, props[key], val, f"{path}.{key}"))
+            for pat, pat_schema in pat_props.items():
+                if re.search(pat, key) is not None:
+                    matched = True
+                    errors.extend(validate(root, pat_schema, val, f"{path}.{key}"))
+            if not matched:
+                if addl is False:
+                    errors.append(f"{path}: unexpected additional property {key!r}")
+                elif isinstance(addl, dict):
+                    errors.extend(validate(root, addl, val, f"{path}.{key}"))
+
+    if "anyOf" in subschema:
+        if not any(len(validate(root, branch, instance, path)) == 0 for branch in subschema["anyOf"]):
+            errors.append(f"{path}: value did not match anyOf")
+
+    if "not" in subschema:
+        if len(validate(root, subschema["not"], instance, path)) == 0:
+            errors.append(f"{path}: value matched forbidden 'not' schema")
+
+    return errors
+
+
+# Structural invariants on mux_bridge schema
+mux_bridge = schema.get("properties", {}).get("mux_bridge")
+if not isinstance(mux_bridge, dict):
+    raise SystemExit("print.schema.json: properties.mux_bridge is missing")
+if mux_bridge.get("type") != "object" or mux_bridge.get("additionalProperties") is not False:
+    raise SystemExit("print.schema.json: properties.mux_bridge must be an object with additionalProperties=false")
+mb_props = mux_bridge.get("properties", {})
+if mb_props.get("enabled", {}).get("default") is not False:
+    raise SystemExit("print.schema.json: mux_bridge.enabled must default to false (fail-closed)")
+if mb_props.get("mode", {}).get("enum") != ["per_printer", "fleet"]:
+    raise SystemExit("print.schema.json: mux_bridge.mode enum must be ['per_printer', 'fleet']")
+for forbidden_secret in ("access_code", "password", "secret", "token", "api_key"):
+    if forbidden_secret in mb_props:
+        raise SystemExit(f"print.schema.json: forbidden secret key {forbidden_secret!r} found in mux_bridge")
+
+valid_cases = [
+    ("omitted mux_bridge table", {"schema_version": 1}),
+    ("empty mux_bridge table", {"schema_version": 1, "mux_bridge": {}}),
+    (
+        "full per_printer mux_bridge with home-relative socket_path containing spaces",
+        {
+            "schema_version": 1,
+            "mux_bridge": {
+                "enabled": True,
+                "mode": "per_printer",
+                "folder": "3D Print",
+                "debounce_ms": 250,
+                "reconnect_initial_ms": 1000,
+                "reconnect_max_ms": 30000,
+                "socket_path": "~/Library/Application Support/owo/mux/control.sock",
+            },
+        },
+    ),
+    (
+        "fleet mode with absolute socket_path and boundary values",
+        {
+            "schema_version": 1,
+            "mux_bridge": {
+                "enabled": False,
+                "mode": "fleet",
+                "folder": "F" * 64,
+                "debounce_ms": 0,
+                "reconnect_initial_ms": 100,
+                "reconnect_max_ms": 300000,
+                "socket_path": "/var/run/owo/mux-control.sock",
+            },
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    toml_doc = tomllib.loads(
+        """
+schema_version = 1
+
+[mux_bridge]
+enabled = false
+mode = "per_printer"
+folder = "3D Print"
+debounce_ms = 250
+reconnect_initial_ms = 1000
+reconnect_max_ms = 30000
+socket_path = "~/Library/Application Support/owo/mux/control.sock"
+"""
+    )
+    errs = validate(schema, schema, toml_doc)
+    if errs:
+        raise SystemExit(f"expected parsed TOML [mux_bridge] to pass, got: {errs}")
+
+invalid_cases = [
+    ("unknown key under mux_bridge", {"schema_version": 1, "mux_bridge": {"extra": True}}),
+    ("secret key under mux_bridge", {"schema_version": 1, "mux_bridge": {"token": "nope"}}),
+    ("non-boolean enabled", {"schema_version": 1, "mux_bridge": {"enabled": "true"}}),
+    ("invalid mode", {"schema_version": 1, "mux_bridge": {"mode": "single"}}),
+    ("empty folder", {"schema_version": 1, "mux_bridge": {"folder": ""}}),
+    ("blank folder", {"schema_version": 1, "mux_bridge": {"folder": "   "}}),
+    ("control char in folder", {"schema_version": 1, "mux_bridge": {"folder": "3D\nPrint"}}),
+    ("folder >64 chars", {"schema_version": 1, "mux_bridge": {"folder": "f" * 65}}),
+    ("negative debounce_ms", {"schema_version": 1, "mux_bridge": {"debounce_ms": -1}}),
+    ("debounce_ms >10000", {"schema_version": 1, "mux_bridge": {"debounce_ms": 10001}}),
+    ("reconnect_initial_ms <100", {"schema_version": 1, "mux_bridge": {"reconnect_initial_ms": 99}}),
+    ("reconnect_initial_ms >60000", {"schema_version": 1, "mux_bridge": {"reconnect_initial_ms": 60001}}),
+    ("reconnect_max_ms <100", {"schema_version": 1, "mux_bridge": {"reconnect_max_ms": 99}}),
+    ("reconnect_max_ms >300000", {"schema_version": 1, "mux_bridge": {"reconnect_max_ms": 300001}}),
+    ("relative socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "owo/mux/control.sock"}}),
+    ("dot-relative socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "./control.sock"}}),
+    ("path traversal in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "~/Library/../control.sock"}}),
+    ("double slash in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var//run/control.sock"}}),
+    ("control char in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/a\nb.sock"}}),
+    ("trailing slash in socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/var/run/owo/"}}),
+    ("bare root socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "/"}}),
+    ("bare home socket_path", {"schema_version": 1, "mux_bridge": {"socket_path": "~/"}}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid case {label!r} to fail, but it passed!")
+PY
+then
+  pass "print.schema.json validates valid [mux_bridge] configs and rejects all invalid cases fail-closed"
+else
+  fail "print.schema.json [mux_bridge] validation test failed"
+fi
+
 if python3 - "$REPO_ROOT" <<'PY'
 import json
 import pathlib

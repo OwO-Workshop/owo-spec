@@ -108,6 +108,13 @@ An à-la-carte package manager and add-on installer backed by `OwO-Workshop/home
 
 The OwO Line is **headless**: `OwO Mux.app` is the one app window (keeping its standard macOS app menu bar), `OwO Speak`'s dictation pill is the one runtime overlay (never settings), and no product ships a native settings window or a menu-bar status item/menu. Every product's settings, inspector, and approval UI opens through this one trusted path. Product docs link here instead of restating it.
 
+### Three Surfaces for Product Settings & Shared Visual Identity
+- **Three equal surfaces:** All product settings and configuration across The OwO Line can be done through three surfaces backed by the same core command layer and `owo-config-core` (`~/.config/owo/*.toml`):
+  1. **MCP** (`owo_<service>_*` via standalone `<product> mcp` or unified `owo mcp --service <product>`, Pillar 5 100% Agent-User Action Parity),
+  2. **Standalone WebView** (`owo ui <surface>[/<path>]` in a hardened ephemeral `127.0.0.1` + 32-hex `X-OwO-Token` browser tab outside `OwO Mux` or with `--browser`),
+  3. **Mux Session** (`owo ui <surface>[/<path>]` opened as a first-class `OwO Mux` [webview session](#mux-webview-sessions) over `owo-ui://` `0600` `AF_UNIX`, 0 TCP ports — including via click-through from a `--surface`-targeted [External App Session](owo-mux.md#generic-session-kinds-3-kinds)).
+- **Shared visual identity + per-product logo:** Every product surface (both standalone WebView and `OwO Mux` session) shares The OwO Line's visual identity (`.owo-spec/tokens/`, `.owo-spec/themes/` 9 presets, `.owo-spec/ui-kit/`), while displaying **its own product logo** in the surface header and Mux session chrome so products remain unmistakable at a glance.
+
 ### Launcher Contract
 - **Command:** `owo ui <surface>[/<path>] [--detach] [--json] [--browser] [--no-open] [--idle-timeout-secs <n>]` is the only way any OwO product opens its settings, inspector, or approval UI (`owo ui serve-socket` is the internal `owo-ui://` backend Mux talks to, not a launcher).
 - **Routing:** If `OwO Mux` is running, the surface opens as a [Mux webview session](#mux-webview-sessions) over `owo-ui://` (`0600` `AF_UNIX`, 0 TCP ports). Otherwise (or with `--browser`) it opens a hardened loopback browser tab: `127.0.0.1` + 32-hex `X-OwO-Token`, guarded by `owo-control`'s `crates/owo-cli/src/ui_guard.rs` (`Origin`/`Host` loopback allowlist, `64 KiB` body / `64` JSON depth caps, auto-exit on tab close or idle). `--no-open` prints the URL instead of launching a browser.
