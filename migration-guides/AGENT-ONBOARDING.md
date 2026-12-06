@@ -1,6 +1,6 @@
 # Agent Onboarding Playbook - The OwO Line
 
-Read this manual before editing any repository in **The OwO Line** (`OwO-Workshop/owo-mux`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-harness`, `OwO-Workshop/owo-spec`). It applies to every coding agent: Claude Code, Codex, Antigravity (Gemini), OpenCode, Goose, Aider, or any CLI agent.
+Read this manual before editing any repository in **The OwO Line** (`OwO-Workshop/owo-mux`, `OwO-Workshop/owo-hardware`, `OwO-Workshop/owo-macros`, `OwO-Workshop/owo-harness`, `OwO-Workshop/owo-spec`). It applies to every coding agent: Claude Code, Codex, Antigravity (Gemini), OpenCode, Goose, Aider, or any CLI agent.
 
 ---
 
@@ -52,18 +52,18 @@ Before touching code or opening a branch, read these files in order:
 
 Every symbol, config path, bundle ID, socket, and environment variable across the three repositories must match this contract verbatim. Do not invent aliases or alternative spellings.
 
-| Surface | OwO Mux | OwO Terminal / Pad / Studio / Macros | OwO Harness / Monitor |
-|---|---|---|---|
-| **GitHub Repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
-| **Replaces / Absorbs** | `code-buddy` | `owo-terminal` + `3-key-claude` (`host/macros-macos/`) | `const-decimals-harness` + `system-tui` (`tools/monitor/`) |
-| **CLI / Binary** | `owo-mux` (`ctl`, `mcp`, `health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOMacros` | `owo-monitor` (optional aliases `caffeine`, `monitor`) |
-| **macOS App** | `OwO Mux.app` | `OwO Macros.app` | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-macros` | - |
-| **Config Path** | `~/.config/owo/mux.toml` | `~/.config/owo/actions.json` | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
-| **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | USB CDC / WebSerial / WebHID | `$OWO_HOME/cache/usage.txt` |
-| **Repo Hook** | `.owo-mux/setup.sh` | - | - |
-| **Env Vars** | `OWO_MUX_*` | `OWO_SERIAL_PORT` | `OWO_HOME`, `OWO_PROJECTS_DIR`, `OWO_DING_SOUND` |
-| **License** | Apache-2.0 | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice | MIT |
+| Surface | OwO Mux | OwO Hardware (`Terminal` / `Pad` / `Studio`) | OwO Macros | OwO Harness / Monitor |
+|---|---|---|---|---|
+| **GitHub Repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-macros` | `OwO-Workshop/owo-harness` |
+| **Replaces / Absorbs** | `code-buddy` | `owo-terminal` | `3-key-claude` (formerly `host/macros-macos/`) | `const-decimals-harness` + `system-tui` (`tools/monitor/`) |
+| **CLI / Binary** | `owo-mux` (`ctl`, `mcp`, `health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`) / `owo-hw-broker` | `OwOMacros` (`brew install --cask owo-macros`) | `owo-monitor` (optional aliases `caffeine`, `monitor`) |
+| **macOS App** | `OwO Mux.app` | `owo ui hardware` (zero `.app`) | `OwO Macros.app` | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - |
+| **Config Path** | `~/.config/owo/mux.toml` | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `actions.json`) | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
+| **Runtime / Cache** | `~/Library/Application Support/owo/mux/control.sock` | USB CDC / WebSerial / WebHID | `~/Library/Application Support/owo/macros/control.sock` | `$OWO_HOME/cache/usage.txt` |
+| **Repo Hook** | `.owo-mux/setup.sh` | - | - | - |
+| **Env Vars** | `OWO_MUX_*` | `OWO_SERIAL_PORT` | - | `OWO_HOME`, `OWO_PROJECTS_DIR`, `OWO_DING_SOUND` |
+| **License** | Apache-2.0 | Apache-2.0 (sw/fw) + CERN-OHL-P-2.0 (hw) + GPLv2 QMK `.uf2` notice | Apache-2.0 | MIT |
 
 ### Naming & Casing Rules
 
