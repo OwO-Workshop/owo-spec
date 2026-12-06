@@ -532,8 +532,9 @@ else
   fail "real schemas/v1/*.schema.json validation failed"
 fi
 
-# Shared Draft 2020-12 subset validator used by Tests 16 and 17
+# Shared Draft 2020-12 subset validator used by Tests 16, 17, and 18
 cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
+import json
 import re
 
 
@@ -613,6 +614,8 @@ def validate(root, subschema, instance, path="$"):
             errors.append(f"{path}: len {len(instance)} < minItems {subschema['minItems']}")
         if "maxItems" in subschema and len(instance) > subschema["maxItems"]:
             errors.append(f"{path}: len {len(instance)} > maxItems {subschema['maxItems']}")
+        if subschema.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in instance}) != len(instance):
+            errors.append(f"{path}: list contains duplicate items")
         if "items" in subschema:
             for idx, item in enumerate(instance):
                 errors.extend(validate(root, subschema["items"], item, f"{path}[{idx}]"))
@@ -642,6 +645,11 @@ def validate(root, subschema, instance, path="$"):
     if "anyOf" in subschema:
         if not any(len(validate(root, branch, instance, path)) == 0 for branch in subschema["anyOf"]):
             errors.append(f"{path}: value did not match anyOf")
+
+    if "oneOf" in subschema:
+        matches = sum(1 for branch in subschema["oneOf"] if len(validate(root, branch, instance, path)) == 0)
+        if matches != 1:
+            errors.append(f"{path}: value matched {matches} branches of oneOf (expected 1)")
 
     if "not" in subschema:
         if len(validate(root, subschema["not"], instance, path)) == 0:
@@ -940,6 +948,124 @@ then
   pass "print.schema.json validates valid [mux_bridge] configs and rejects all invalid cases fail-closed"
 else
   fail "print.schema.json [mux_bridge] validation test failed"
+fi
+
+# Test 18: Validate hardware.schema.json [macros] and [macros.actions] (rebranded from [helper]/[helper.macros])
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "hardware.schema.json").read_text(encoding="utf-8"))
+
+# Structural invariants on [macros] and [macros.actions] schema
+root_props = schema.get("properties", {})
+if "helper" in root_props:
+    raise SystemExit("hardware.schema.json: legacy top-level 'helper' property must be renamed to 'macros'")
+macros_prop = root_props.get("macros")
+if not isinstance(macros_prop, dict):
+    raise SystemExit("hardware.schema.json: properties.macros is missing")
+if macros_prop.get("type") != "object" or macros_prop.get("additionalProperties") is not False:
+    raise SystemExit("hardware.schema.json: properties.macros must be an object with additionalProperties=false")
+macros_props = macros_prop.get("properties", {})
+if "macros" in macros_props:
+    raise SystemExit("hardware.schema.json: nested macros.macros must not exist (use macros.actions)")
+actions_prop = macros_props.get("actions")
+if not isinstance(actions_prop, dict) or actions_prop.get("additionalProperties") is not False:
+    raise SystemExit("hardware.schema.json: properties.macros.properties.actions must be an object with additionalProperties=false")
+if "OwO Helper" in schema.get("description", ""):
+    raise SystemExit("hardware.schema.json: description still references legacy 'OwO Helper'")
+
+valid_cases = [
+    ("omitted macros table", {"schema_version": 1}),
+    ("empty macros table", {"schema_version": 1, "macros": {}}),
+    (
+        "full macros config with type, run, and script actions",
+        {
+            "schema_version": 1,
+            "macros": {
+                "enabled": True,
+                "keypad_profile": "owo-pad",
+                "hop_hotkey": "F13",
+                "mux_probe_timeout_ms": 500,
+                "fallback_terminals": ["ghostty", "iterm2"],
+                "actions": {
+                    "f16": {"label": "New Session", "script": "examples/new-agent-session.sh"},
+                    "f17": {"label": "Ping", "type": "hello"},
+                    "f18": {"label": "Status", "run": ["owo-mux", "ctl", "health"]},
+                    "macro_1": {"type": "ok"},
+                    "macro_8": {"run": ["true"]},
+                },
+            },
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    toml_doc = tomllib.loads(
+        """
+schema_version = 1
+
+[macros]
+enabled = true
+keypad_profile = "owo-pad"
+hop_hotkey = "F13"
+mux_probe_timeout_ms = 500
+fallback_terminals = ["ghostty", "iterm2"]
+
+[macros.actions.f16]
+label = "New Session"
+script = "examples/new-agent-session.sh"
+
+[macros.actions.f17]
+label = "Ping"
+type = "hello"
+
+[macros.actions.f18]
+label = "Health"
+run = ["owo-mux", "ctl", "health"]
+"""
+    )
+    errs = validate(schema, schema, toml_doc)
+    if errs:
+        raise SystemExit(f"expected parsed TOML [macros] / [macros.actions.*] to pass, got: {errs}")
+
+invalid_cases = [
+    ("legacy top-level [helper] rejected", {"schema_version": 1, "helper": {"enabled": True}}),
+    ("nested [macros.macros] rejected", {"schema_version": 1, "macros": {"macros": {"f16": {"type": "hi"}}}}),
+    ("unknown key under [macros]", {"schema_version": 1, "macros": {"extra": True}}),
+    ("invalid keypad_profile", {"schema_version": 1, "macros": {"keypad_profile": "unknown"}}),
+    ("duplicate fallback_terminals", {"schema_version": 1, "macros": {"fallback_terminals": ["ghostty", "ghostty"]}}),
+    ("invalid action slot f15", {"schema_version": 1, "macros": {"actions": {"f15": {"type": "hi"}}}}),
+    ("invalid action slot macro_9", {"schema_version": 1, "macros": {"actions": {"macro_9": {"type": "hi"}}}}),
+    ("action specifying both type and run violates oneOf", {"schema_version": 1, "macros": {"actions": {"f16": {"type": "hi", "run": ["echo"]}}}}),
+    ("action specifying neither type, run, nor script violates oneOf", {"schema_version": 1, "macros": {"actions": {"f16": {"label": "Empty"}}}}),
+    ("unknown key inside macroAction rejected fail-closed", {"schema_version": 1, "macros": {"actions": {"f16": {"type": "hi", "extra": 1}}}}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid case {label!r} to fail, but it passed!")
+PY
+then
+  pass "hardware.schema.json validates [macros] / [macros.actions] configs and rejects legacy [helper] and invalid cases fail-closed"
+else
+  fail "hardware.schema.json [macros] / [macros.actions] validation test failed"
 fi
 
 if python3 - "$REPO_ROOT" <<'PY'
