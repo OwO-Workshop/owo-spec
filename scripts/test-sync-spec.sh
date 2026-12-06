@@ -455,6 +455,7 @@ fi
 if python3 - "$REPO_ROOT" <<'PY'
 import json
 import pathlib
+import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
@@ -504,6 +505,17 @@ for expected_port in ("322", "6000", "443"):
 keychain_desc = printer_props.get("keychain_account", {}).get("description", "").lower()
 if "serial" not in keychain_desc or "printer id" in keychain_desc:
     raise SystemExit(f"print.schema.json: keychain_account description must default to serial, not printer ID (got {keychain_desc!r})")
+lan_ip_schema = printer_props.get("lan_ip", {})
+lan_ip_pattern = re.compile(lan_ip_schema.get("pattern", ""))
+lan_ip_not_enum = set(lan_ip_schema.get("not", {}).get("enum", []))
+for metadata_ip in ("169.254.169.254", "169.254.170.2"):
+    if lan_ip_pattern.search(metadata_ip) and metadata_ip not in lan_ip_not_enum:
+        raise SystemExit(f"print.schema.json: lan_ip must reject cloud metadata endpoint {metadata_ip}")
+    if metadata_ip not in lan_ip_schema.get("description", ""):
+        raise SystemExit(f"print.schema.json: lan_ip description must document excluded metadata IP {metadata_ip}")
+for allowed_ip in ("192.168.1.42", "169.254.1.20", "169.254.169.253", "169.254.169.255", "169.254.170.1"):
+    if not lan_ip_pattern.search(allowed_ip) or allowed_ip in lan_ip_not_enum:
+        raise SystemExit(f"print.schema.json: lan_ip must allow valid LAN/link-local IP {allowed_ip}")
 
 # Verify mcp-policy.schema.json registers services.print and profiles.*.services.print
 mcp_doc = json.loads((schema_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
