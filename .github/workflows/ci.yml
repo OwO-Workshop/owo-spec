@@ -46,7 +46,8 @@ jobs:
             ui-kit/fonts/sub-SpaceGrotesk-700.woff2 ui-kit/fonts/sub-JetBrainsMono-400.woff2 \
             ui-kit/fonts/OFL-SpaceGrotesk.txt ui-kit/fonts/OFL-JetBrainsMono.txt \
             scripts/check-themes.py \
-            assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py; do
+            assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py \
+            assets/product-icons/manifest.json; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
@@ -54,6 +55,7 @@ jobs:
           done
           python3 -m json.tool tokens/tokens.json > /dev/null
           python3 -m json.tool themes/themes.json > /dev/null
+          python3 -m json.tool assets/product-icons/manifest.json > /dev/null
           python3 scripts/check-themes.py --check
           node --check ui-kit/owo-ui.js
           python3 - <<'PY'
