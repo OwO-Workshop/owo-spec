@@ -42,7 +42,7 @@ Keep existing **OwO Terminal** branding intact and reconcile the new macOS helpe
 | **OwO Protocol** (`@owo-workshop/protocol`) | `host/protocol/` | Wire Protocol v1 COBS/CRC-16 codec + virtual simulator | `Apache-2.0` |
 | **OwO Terminal MCP** (`@owo-workshop/mcp`, `owo-terminal-mcp`) | `host/mcp/` | Agent-agnostic stdio MCP bridge over USB CDC-ACM | `Apache-2.0` |
 | **OwO Studio** (`@owo-workshop/web`) | `host/web/` | Zero-install GitHub Pages WebSerial + Vial WebHID configurator & 3D Digital Twin | `Apache-2.0` |
-| **OwO Helper** (`OwO Helper.app`, `OwOHelper`) | `host/helper-macos/` | Optional macOS menu-bar companion for OS-level global hotkeys (`Hop` + `Macros`) | `Apache-2.0` |
+| **OwO Helper** (`OwO Helper.app`, `OwOHelper`) | `host/helper-macos/` | Optional headless macOS daemon for OS-level global hotkeys (`Hop` + `Macros`) | `Apache-2.0` |
 
 ### Reconciling `ADR-0004` (`docs/adr/0013-owo-helper-macos-companion.md`)
 
