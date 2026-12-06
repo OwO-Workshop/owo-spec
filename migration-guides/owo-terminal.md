@@ -1,6 +1,6 @@
 # OwO Terminal Migration Guide (`owo-terminal` + `3-key-claude` -> `OwO-Workshop/owo-hardware`)
 
-Complete agent execution playbook for updating `/Volumes/Tabletop/Office/owo-terminal` and folding `/Volumes/Tabletop/Office/3-key-claude` into `host/helper-macos/` as **OwO Helper** under **The OwO Line**.
+Complete agent execution playbook for updating `/Volumes/Tabletop/Office/owo-terminal` and folding `/Volumes/Tabletop/Office/3-key-claude` into `host/macros-macos/` as **OwO Macros** under **The OwO Line**.
 
 > **Staging rule:** Do not edit `owo-terminal` or `3-key-claude` until the brand kit (`BRAND-KIT.md`, `tokens/tokens.json`, `templates/*`) and tickets (`TERM-01`..`TERM-05`) are approved. Work one ticket per branch/worktree (`RULE-034`), test first (`RULE-030`), and run firmware + host + Swift verification suites after every change.
 
@@ -25,15 +25,15 @@ npm --prefix /Volumes/Tabletop/Office/owo-terminal/host run ci
 |-------|--------|------|------------|
 | 1 | [TERM-01](../tickets/TERM-01-legal-governance.md) | Apache-2.0 (`LICENSE-SOFTWARE` + `package.json`), full `CERN-OHL-P-2.0` (`LICENSE-HARDWARE`), GPLv2 QMK notice, No-CLA governance | — |
 | 2 | [TERM-02](../tickets/TERM-02-oss-path-scrub-fw-drift.md) | Scrub 34 hardcoded Tabletop paths + 193 `uwu-terminal` refs, add root `.gitignore` (`__pycache__`), verify `ADR-0012` sync (`66369ba`) | `TERM-01` |
-| 3 | [TERM-03](../tickets/TERM-03-absorb-3kc-owo-helper.md) | Fold `3-key-claude` into `host/helper-macos/` as **OwO Helper**, add `ADR-0013`, target `owo-mux ctl` first, agent-agnostic scripts, archive `3-key-claude` | `TERM-01`, `TERM-02` |
-| 4 | [TERM-04](../tickets/TERM-04-fix-f13-keymap-profiles.md) | Fix blocking `F13` + `LT()` collision across QMK/Vial, OwO Studio 1-click preset, and OwO Helper keypad profiles + configurable hotkeys | `TERM-03` |
+| 3 | [TERM-03](../tickets/TERM-03-absorb-3kc-owo-helper.md) | Fold `3-key-claude` into `host/macros-macos/` as **OwO Macros** *(originally seeded as OwO Helper)*, add `ADR-0013`, target `owo-mux ctl` first, agent-agnostic scripts, archive `3-key-claude` | `TERM-01`, `TERM-02` |
+| 4 | [TERM-04](../tickets/TERM-04-fix-f13-keymap-profiles.md) | Fix blocking `F13` + `LT()` collision across QMK/Vial, OwO Studio 1-click preset, and OwO Macros keypad profiles + configurable hotkeys | `TERM-03` |
 | 5 | [TERM-05](../tickets/TERM-05-agnostic-mcp-fonts-pid.md) | Universal MCP docs for 6+ clients, self-hosted `Space Grotesk` + `JetBrains Mono` in OwO Studio, official `pid.codes` USB PID (replacing `0x0002`) | `TERM-01`, `TERM-02` |
 
 ---
 
 ## 2. Preserved Product Names & New Component Boundaries
 
-Keep existing **OwO Terminal** branding intact and reconcile the new macOS helper via `ADR-0013`:
+Keep existing **OwO Terminal** branding intact and reconcile the new macOS hotkey daemon via `ADR-0013`:
 
 | Component | Path in `owo-terminal` | Role | License |
 |-----------|------------------------|------|---------|
@@ -42,13 +42,13 @@ Keep existing **OwO Terminal** branding intact and reconcile the new macOS helpe
 | **OwO Protocol** (`@owo-workshop/protocol`) | `host/protocol/` | Wire Protocol v1 COBS/CRC-16 codec + virtual simulator | `Apache-2.0` |
 | **OwO Terminal MCP** (`@owo-workshop/mcp`, `owo-terminal-mcp`) | `host/mcp/` | Agent-agnostic stdio MCP bridge over USB CDC-ACM | `Apache-2.0` |
 | **OwO Studio** (`@owo-workshop/web`) | `host/web/` | Zero-install GitHub Pages WebSerial + Vial WebHID configurator & 3D Digital Twin | `Apache-2.0` |
-| **OwO Helper** (`OwO Helper.app`, `OwOHelper`) | `host/helper-macos/` | Optional headless macOS daemon for OS-level global hotkeys (`Hop` + `Macros`) | `Apache-2.0` |
+| **OwO Macros** (`OwO Macros.app`, `OwOMacros`) | `host/macros-macos/` | Optional headless macOS daemon for OS-level global hotkeys (`Hop` + `Macros`) | `Apache-2.0` |
 
-### Reconciling `ADR-0004` (`docs/adr/0013-owo-helper-macos-companion.md`)
+### Reconciling `ADR-0004` (`docs/adr/0013-owo-macros-macos-companion.md`)
 
 `docs/adr/0004-github-pages-webserial-and-mini-mcp.md` explicitly rejected a native desktop *hardware configurator* app. **`ADR-0013`** preserves that rule verbatim and draws a crisp boundary:
 - **OwO Studio** (`host/web/`) remains the sole hardware configurator (AMOLED, Foley, RGB, Vial keymap, Firmware flash, Factory Wipe) with zero install required.
-- **OwO Helper** (`host/helper-macos/`) is an *optional* macOS companion that handles what a browser cannot: OS-level global Carbon hotkeys (`F13` Hop, `F16`–`F18` Macros), `owo-mux ctl` / iTerm2 / Ghostty window focusing, and local script/type macros. OwO Terminal, OwO Pad Talk/Confirm keys, and OwO Studio all work 100% without OwO Helper.
+- **OwO Macros** (`host/macros-macos/`) is an *optional* macOS companion that handles what a browser cannot: OS-level global Carbon hotkeys (`F13` Hop, `F16`–`F18` Macros), `owo-mux ctl` / iTerm2 / Ghostty window focusing, and local script/type macros. OwO Terminal, OwO Pad Talk/Confirm keys, and OwO Studio all work 100% without OwO Macros.
 
 ---
 
@@ -62,7 +62,7 @@ Verified via grep on `/Volumes/Tabletop/Office/owo-terminal`:
 - **193 occurrences** of `uwu-terminal` across scripts and docs (`docs/mockups/00-wooting-uwu-stealth-reference/NOTES.md:12`, `hardware/**/*.py`, etc.).
   - Scrub every repo-slug/path reference to `uwu-terminal` -> `owo-terminal`.
   - **Preserve** legitimate hardware references to the third-party **Wooting UwU** keypad and protocol enum value `uwu_match` (if locked by Wire Protocol v1 compatibility in `docs/PROTOCOL.md` / `host/protocol`).
-- **Python bytecode artifacts:** Add root `.gitignore` ignoring `__pycache__/`, `*.py[cod]`, `.DS_Store`, `node_modules/`, `firmware/build_host/`, `firmware/owo-pad/build_host/`, `host/helper-macos/.build/`, and delete:
+- **Python bytecode artifacts:** Add root `.gitignore` ignoring `__pycache__/`, `*.py[cod]`, `.DS_Store`, `node_modules/`, `firmware/build_host/`, `firmware/owo-pad/build_host/`, `host/macros-macos/.build/`, and delete:
   - `hardware/ecad/libraries/__pycache__/`
   - `hardware/ecad/owo-terminal/__pycache__/`
 
@@ -74,20 +74,20 @@ Verified via grep on `/Volumes/Tabletop/Office/owo-terminal`:
 
 ---
 
-## 4. Folding `3-key-claude` into `host/helper-macos/` (`TERM-03`)
+## 4. Folding `3-key-claude` into `host/macros-macos/` (`TERM-03`)
 
 ### 4.1 Directory & Identity Map
 
-| Surface | Legacy (`3-key-claude`) | Target (`owo-terminal/host/helper-macos/`) | Source File(s) |
+| Surface | Legacy (`3-key-claude` / `OwO Helper`) | Target (`owo-hardware/host/macros-macos/`) | Source File(s) |
 |---------|-------------------------|--------------------------------------------|----------------|
-| Repo location | `constdecimalserrno/3-key-claude` | `OwO-Workshop/owo-hardware` (`host/helper-macos/`) | Move `helper/*`, `examples/*`, `install.sh` |
-| App Bundle | `3-key Claude.app` | `OwO Helper.app` | `install.sh:14`, `Info.plist:10` |
-| Short Name | `3KC` | `OwO Helper` | `install.sh:15`, `Info.plist:8`, `menubar.swift:29,37,44,63` |
-| Executable | `3KeyClaude` | `OwOHelper` | `install.sh:16`, `Info.plist:12` |
-| Bundle ID | `dev.constdecimalserrno.uwu` | `dev.constdecimalserrno.owo-helper` | `install.sh:13`, `Info.plist:6` |
-| Release DMG | `3KeyClaude.dmg` | `OwOHelper.dmg` | `install.sh:7,20,185` |
-| Build Dir | `${TMPDIR:-/tmp}/uwu-build` | `${TMPDIR:-/tmp}/owo-helper-build` | `install.sh:18` |
-| Log Prefix | `uwu:` | `owo-helper:` | `install.sh:25`, `main.swift:10` |
+| Repo location | `constdecimalserrno/3-key-claude` | `OwO-Workshop/owo-hardware` (`host/macros-macos/`) | Move `helper/*`, `examples/*`, `install.sh` |
+| App Bundle | `3-key Claude.app` / `OwO Helper.app` | `OwO Macros.app` | `install.sh:14`, `Info.plist:10` |
+| Short Name | `3KC` / `OwO Helper` | `OwO Macros` | `install.sh:15`, `Info.plist:8`, `menubar.swift:29,37,44,63` |
+| Executable | `3KeyClaude` / `OwOHelper` | `OwOMacros` | `install.sh:16`, `Info.plist:12` |
+| Bundle ID | `dev.constdecimalserrno.uwu` / `dev.constdecimalserrno.owo-helper` | `dev.constdecimalserrno.owo-macros` | `install.sh:13`, `Info.plist:6` |
+| Release DMG | `3KeyClaude.dmg` / `OwOHelper.dmg` | `OwOMacros.dmg` | `install.sh:7,20,185` |
+| Build Dir | `${TMPDIR:-/tmp}/uwu-build` | `${TMPDIR:-/tmp}/owo-macros-build` | `install.sh:18` |
+| Log Prefix | `uwu:` / `owo-helper:` | `owo-macros:` | `install.sh:25`, `main.swift:10` |
 | Carbon HotKey Signature | `0x7577_7521` (`"uwu!"`) | `0x6F77_6F21` (`"owo!"`) | `main.swift:241` |
 | Config Folder | `~/.config/uwu/` | `~/.config/owo/` | `main.swift:6-7`, `menubar.swift:7,153`, `install.sh:23` |
 | Actions File | `~/.config/uwu/actions.json` | `~/.config/owo/actions.json` | `main.swift:7`, `core.swift:51` |
@@ -95,11 +95,11 @@ Verified via grep on `/Volumes/Tabletop/Office/owo-terminal`:
 | App & Menu Bar Icon | UwU face (`U` eyes + `w` mouth) on `#000` | OwO face (`O` eyes + `w` mouth) on `#101113` + `#C8A86B` brass accent (monochrome template in menu bar) | `icon.swift`, `menubar.swift:182-206` |
 
 ### 4.2 Legacy Auto-Migration & Retirement
-1. **`~/.config/uwu/` -> `~/.config/owo/` (on first launch of `OwO Helper`):**
+1. **`~/.config/uwu/` -> `~/.config/owo/` (on first launch of `OwO Macros`):**
    - If `~/.config/owo/actions.json` does not exist AND `~/.config/uwu/actions.json` exists: create `~/.config/owo/`, copy `actions.json`, `scripts/`, and `examples/` non-destructively (leaving `~/.config/uwu/` intact as a backup), log migration, and if `actions.json` still points at unmodified `"examples/new-claude-session.sh"`, rewrite it to `"examples/new-agent-session.sh"`.
-2. **Retiring `3-key Claude.app` (`dev.constdecimalserrno.uwu`) & `UwU Helper.app`:**
-   - Because the Bundle ID changes from `dev.constdecimalserrno.uwu` to `dev.constdecimalserrno.owo-helper`, `main.swift:25`'s single-instance check will NOT catch an already-running `3-key Claude.app`!
-   - Update `install.sh` `migrate()` AND first-launch check in `main.swift` to detect running/installed `dev.constdecimalserrno.uwu` (`3-key Claude.app`, `UwU Helper.app`), run `--uninstall` + terminate it, and warn/remove old app copies so two helpers never fight over `F13`/`F16..18`.
+2. **Retiring `3-key Claude.app` (`dev.constdecimalserrno.uwu`), `UwU Helper.app`, & `OwO Helper.app` (`dev.constdecimalserrno.owo-helper`):**
+   - Because the Bundle ID changes from `dev.constdecimalserrno.uwu` / `dev.constdecimalserrno.owo-helper` to `dev.constdecimalserrno.owo-macros`, `main.swift:25`'s single-instance check will NOT catch an already-running `3-key Claude.app` or `OwO Helper.app`!
+   - Update `install.sh` `migrate()` AND first-launch check in `main.swift` to detect running/installed `dev.constdecimalserrno.uwu` (`3-key Claude.app`, `UwU Helper.app`) and `dev.constdecimalserrno.owo-helper` (`OwO Helper.app`), run `--uninstall` + terminate it, and warn/remove old app copies so two hotkey daemons never fight over `F13`/`F16..18`.
 
 ### 4.3 OwO Mux-First Hop Routing
 Update `core.swift` and `main.swift` so pressing **Hop** (`F13`) follows this deterministic priority:
@@ -120,7 +120,7 @@ Replace Claude-only examples:
 
 ### 4.5 Archiving `constdecimalserrno/3-key-claude`
 Once `TERM-03` and `TERM-04` merge into `OwO-Workshop/owo-hardware`:
-1. Commit a concise redirect `README.md` in `constdecimalserrno/3-key-claude` pointing users to `OwO-Workshop/owo-hardware` (`host/helper-macos/`) and `OwOHelper.dmg` releases.
+1. Commit a concise redirect `README.md` in `constdecimalserrno/3-key-claude` pointing users to `OwO-Workshop/owo-hardware` (`host/macros-macos/`) and `OwOMacros.dmg` releases.
 2. Mark `constdecimalserrno/3-key-claude` as **Archived** on GitHub (after human confirmation).
 
 ---
@@ -128,7 +128,7 @@ Once `TERM-03` and `TERM-04` merge into `OwO-Workshop/owo-hardware`:
 ## 5. Fixing the Blocking `F13` + `LT()` Collision (`TERM-04`)
 
 ### Root Cause
-Two incompatible key assignments currently break out-of-the-box pairing of **OwO Pad** + **OwO Helper**:
+Two incompatible key assignments currently break out-of-the-box pairing of **OwO Pad** + **OwO Macros**:
 1. **`F13` collision:** `firmware/owo-pad/keyboards/owo_pad/keymaps/vial/keymap.c:22` maps Left key to `LT(LAYER_MEDIA, KC_F13)` ("Voice/Dictation"), while `3-key-claude/helper/main.swift:50` binds global `kVK_F13` to **Hop**. Pressing Talk on a stock OwO Pad hops terminals instead of starting dictation.
 2. **`LT()` modifier collision:** Wrapping `KC_RCTL` (Right Control — macOS Dictation / Wispr Flow Talk key) inside QMK `LT(layer, kc)` is invalid/broken because `LT()` delays key delivery until tapping-term/release and only encodes 8-bit basic keycodes cleanly without modifier hold semantics.
 3. **Missing keycodes in OwO Studio:** `host/web/src/pad-controller.ts:78-111` (`QMK_KEYCODE_MAP` and `PAD_COMMON_KEYCODES`) omits `KC_RCTL`, `KC_F16`, `KC_F17`, `KC_F18`, and `LT(...)` layer-tap entries.
@@ -149,7 +149,7 @@ Every keycode across all 4 layers is physically reachable on 3-key hardware, `DY
 2. **OwO Studio (`host/web/`):**
    - Update `host/web/src/pad-controller.ts` `QMK_KEYCODE_MAP`, `PAD_COMMON_KEYCODES`, and `DEFAULT_LAYERS` to match the locked 4-layer map (also clean stale comments referencing removed `owo_pad_keymap_logic.c`).
    - Add a **1-click "Apply Talk / Hop / Confirm Preset"** button in `host/web/index.html` (OwO Pad tab) that sends VIA dynamic keymap packets for Layers 0–3 over WebHID and refreshes the 3D Digital Twin.
-3. **OwO Helper (`host/helper-macos/`):**
+3. **OwO Macros (`host/macros-macos/`):**
    - **Setup Step 2 keypad profiles (`setup.swift`):** Replace hardcoded Wooting UwU page with a segmented selector:
      - **OwO Pad (3-key):** 1-click button opening OwO Studio (`#pad`) + live verification of Talk (`Right Ctrl`), Hop (`F13`), Confirm (`Return`), and hold-layer Macros (`F16`–`F18`).
      - **Wooting UwU (6-key):** Retains Wootility share code + onboard slot 1 steps.
@@ -198,9 +198,9 @@ make -C firmware/owo-pad test
 # 3. Host TypeScript workspaces (@owo-terminal/{protocol,mcp,web}): typecheck, Vitest, bundle
 npm --prefix host run ci
 
-# 4. OwO Helper Swift unit tests + local build check (after TERM-03)
-./host/helper-macos/install.sh test
-./host/helper-macos/install.sh build
+# 4. OwO Macros Swift unit tests + local build check (after TERM-03)
+./host/macros-macos/install.sh test
+./host/macros-macos/install.sh build
 
 # 5. Scrub verification (after TERM-02 & TERM-05)
 grep -rnE "/Users/constdecimalserrno/Documents/Tabletop|uwu-terminal|fonts\.googleapis|fonts\.gstatic" \

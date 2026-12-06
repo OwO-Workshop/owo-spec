@@ -52,13 +52,13 @@ Before touching code or opening a branch, read these files in order:
 
 Every symbol, config path, bundle ID, socket, and environment variable across the three repositories must match this contract verbatim. Do not invent aliases or alternative spellings.
 
-| Surface | OwO Mux | OwO Terminal / Pad / Studio / Helper | OwO Harness / Monitor |
+| Surface | OwO Mux | OwO Terminal / Pad / Studio / Macros | OwO Harness / Monitor |
 |---|---|---|---|
 | **GitHub Repo** | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-harness` |
-| **Replaces / Absorbs** | `code-buddy` | `owo-terminal` + `3-key-claude` (`host/helper-macos/`) | `const-decimals-harness` + `system-tui` (`tools/monitor/`) |
-| **CLI / Binary** | `owo-mux` (`ctl`, `mcp`, `health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOHelper` | `owo-monitor` (optional aliases `caffeine`, `monitor`) |
-| **macOS App** | `OwO Mux.app` | `OwO Helper.app` | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-helper` | - |
+| **Replaces / Absorbs** | `code-buddy` | `owo-terminal` + `3-key-claude` (`host/macros-macos/`) | `const-decimals-harness` + `system-tui` (`tools/monitor/`) |
+| **CLI / Binary** | `owo-mux` (`ctl`, `mcp`, `health`) | `owo-terminal-mcp` (`@owo-workshop/mcp`), `OwOMacros` | `owo-monitor` (optional aliases `caffeine`, `monitor`) |
+| **macOS App** | `OwO Mux.app` | `OwO Macros.app` | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-macros` | - |
 | **Config Path** | `~/.config/owo/mux.toml` | `~/.config/owo/actions.json` | `$OWO_HOME` (default `~/.owo`, fallback `~/context`) |
 | **Runtime / Cache** | `~/Library/Application Support/owo-mux/control.sock` | USB CDC / WebSerial / WebHID | `$OWO_HOME/cache/usage.txt` |
 | **Repo Hook** | `.owo-mux/setup.sh` | - | - |
@@ -67,8 +67,8 @@ Every symbol, config path, bundle ID, socket, and environment variable across th
 
 ### Naming & Casing Rules
 
-- **Prose & UI titles:** Always `OwO` paired with its product noun (`OwO Mux`, `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Helper`, `OwO Harness`, `OwO Monitor`, `OwO Buddy`). Never ship bare `OwO` or bare `owo` as a standalone product name.
-- **Slugs, CLIs, paths, npm scopes, bundle IDs:** Lowercase `owo` (`owo-mux`, `@owo-workshop/mcp`, `~/.config/owo/`, `dev.constdecimalserrno.owo-helper`).
+- **Prose & UI titles:** Always `OwO` paired with its product noun (`OwO Mux`, `OwO Terminal`, `OwO Pad`, `OwO Studio`, `OwO Macros`, `OwO Harness`, `OwO Monitor`, `OwO Buddy`). Never ship bare `OwO` or bare `owo` as a standalone product name.
+- **Slugs, CLIs, paths, npm scopes, bundle IDs:** Lowercase `owo` (`owo-mux`, `@owo-workshop/mcp`, `~/.config/owo/`, `dev.constdecimalserrno.owo-macros`).
 - **Environment variables:** Uppercase `OWO_` (`OWO_HOME`, `OWO_MUX_SOCKET`, `OWO_PROJECTS_DIR`, `OWO_SERIAL_PORT`).
 - **Collection name:** `The OwO Line` (or `the OwO Line` mid-sentence).
 - **Non-affiliation:** Every repo's `TRADEMARK.md` must keep the explicit non-affiliation disclaimer distinguishing The OwO Line from OWO Haptics / Boreal Technology wearable vests.
@@ -82,7 +82,7 @@ Every symbol, config path, bundle ID, socket, and environment variable across th
 Never hardcode ad-hoc hex or RGB values. Source every color and font from `tokens/tokens.json`:
 
 - **OwO Mux (Rust / GPUI):** Map `surfaces.*`, `ink.*`, `brand.brass` (`#C8A86B`), `brand.starlight` (`#8DB4FF`), and `states.*` directly into the default theme palette (`theme.rs`).
-- **OwO Terminal (Firmware / Protocol / Studio Web / Helper):**
+- **OwO Terminal (Firmware / Protocol / Studio Web / Macros):**
   - Import CSS custom properties from `tokens/tokens.css` for OwO Studio and web docs.
   - Harmonize avatar state RGBs in `host/protocol/src/constants.ts` and firmware to match `tokens.json` (`idle #7C5CFF`, `thinking #39C5CF`, `working #E3B341`, `happy #56D364`, `alert #FF6A5C`, `sleeping #282A5C`).
   - Keep self-hosted subsetted webfonts (`Space Grotesk 700` + `JetBrains Mono 400`, OFL-1.1) under `30 kB` total and ship `OFL-SpaceGrotesk.txt` + `OFL-JetBrainsMono.txt` beside them.
@@ -139,7 +139,7 @@ Live users already run `code-buddy`, `3-key-claude`, `owo-terminal` (`~/.config/
    - Never delete or overwrite `~/context/machine.env`, `~/context/credentials/`, or `~/context/extensions/`.
    - Remote `artifact pull <host>` tries `.owo/artifacts/latest.html` first and falls back to `context/artifacts/latest.html` so updated laptops still pull from un-migrated remote boxes.
    - Keep `tools/aliases/aliases.zsh` as a thin wrapper sourcing `tools/aliases/aliases.sh` so existing `~/.zshrc` lines keep working.
-2. **`owo-terminal` / `OwO Helper`:**
+2. **`owo-terminal` / `OwO Macros`:**
    - Primary config `~/.config/owo/actions.json`. If missing and `~/.config/uwu/actions.json` exists, auto-migrate/copy on startup without deleting the legacy file until confirmed.
 3. **`owo-mux`:**
    - Primary config `~/.config/owo/mux.toml` and socket `~/Library/Application Support/owo-mux/control.sock`. Document clean migration from `code-buddy` config/hooks (`.owo-mux/setup.sh`).
@@ -194,7 +194,7 @@ Every migration ticket follows the OwO Harness golden rules:
   - `cargo test --locked`
   - `cargo clippy --all-targets -- -D warnings`
 - **`owo-terminal`:**
-  - Workspace build/tests per `migration-guides/owo-terminal.md` (TypeScript protocol/MCP/Studio + Swift/macOS `OwO Helper` build + firmware checks).
+  - Workspace build/tests per `migration-guides/owo-terminal.md` (TypeScript protocol/MCP/Studio + Swift/macOS `OwO Macros` build + firmware checks).
 
 ---
 

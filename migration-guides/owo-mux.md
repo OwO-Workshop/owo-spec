@@ -36,7 +36,7 @@ Verify required toolchains:
 
 ## 2. Canonical Rename Map (`MUX-03`)
 
-Every identifier below is locked across The OwO Line and must match sibling repos (`owo-terminal` / `OwO Helper` and `owo-harness`):
+Every identifier below is locked across The OwO Line and must match sibling repos (`owo-terminal` / `OwO Macros` and `owo-harness`):
 
 | Surface | Legacy (`code-buddy`) | Target (`owo-mux`) | Primary Source Locations |
 |---------|-----------------------|--------------------|--------------------------|
