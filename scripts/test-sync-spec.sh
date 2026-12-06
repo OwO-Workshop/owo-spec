@@ -99,8 +99,9 @@ printf '# OwO Control\n' > "${MOCK_SPEC}/products/owo-control.md"
 printf '# OwO Mux\n' > "${MOCK_SPEC}/products/owo-mux.md"
 printf '# OwO Speak\n' > "${MOCK_SPEC}/products/owo-speak.md"
 printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
+printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
-for schema_name in owo mux speak hardware print harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print harness mcp-policy; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -154,8 +155,9 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-control.md" "sync copies 
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-mux.md" "sync copies products/owo-mux.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-speak.md" "sync copies products/owo-speak.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies products/owo-hardware.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies products/owo-macros.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
-for schema_name in owo mux speak hardware print harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print harness mcp-policy; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -401,8 +403,9 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-control.md" "real
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-mux.md" "real owo-spec syncs products/owo-mux.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-speak.md" "real owo-spec syncs products/owo-speak.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "real owo-spec syncs products/owo-hardware.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real owo-spec syncs products/owo-macros.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
-for schema_name in owo mux speak hardware print harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print harness mcp-policy; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -459,7 +462,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "print", "harness", "mcp-policy"]
+expected = ["owo", "mux", "speak", "hardware", "macros", "print", "harness", "mcp-policy"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -525,6 +528,15 @@ if print_svc.get("properties", {}).get("mode", {}).get("default") not in ("promp
 profile_svcs = mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get("^[a-z0-9][a-z0-9_-]{0,31}$", {}).get("properties", {}).get("services", {}).get("properties", {})
 if "print" not in profile_svcs:
     raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'print'")
+macros_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("macros", {})
+if macros_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
+    raise SystemExit("mcp-policy.schema.json: services.macros.mode must default to 'prompt-user' or 'read-only'")
+if macros_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_writes must be const false")
+if macros_svc.get("properties", {}).get("allow_unapproved_exec", {}).get("const") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_exec must be const false")
+if "macros" not in profile_svcs:
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'macros'")
 PY
 then
   pass "real schemas/v1/*.schema.json parse cleanly and enforce Draft 2020-12 + fail-closed root"
@@ -950,7 +962,7 @@ else
   fail "print.schema.json [mux_bridge] validation test failed"
 fi
 
-# Test 18: Validate hardware.schema.json [macros] and [macros.actions] (rebranded from [helper]/[helper.macros])
+# Test 18: Validate macros.schema.json [macros]/[macros.actions] and confirm hardware.schema.json no longer owns [macros]
 if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
 import json
 import pathlib
@@ -960,25 +972,25 @@ repo_root = pathlib.Path(sys.argv[1])
 sys.path.insert(0, sys.argv[2])
 from schema_validator import validate
 
-schema = json.loads((repo_root / "schemas" / "v1" / "hardware.schema.json").read_text(encoding="utf-8"))
+schema = json.loads((repo_root / "schemas" / "v1" / "macros.schema.json").read_text(encoding="utf-8"))
 
-# Structural invariants on [macros] and [macros.actions] schema
+# Structural invariants on macros.schema.json ([macros] and [macros.actions])
 root_props = schema.get("properties", {})
 if "helper" in root_props:
-    raise SystemExit("hardware.schema.json: legacy top-level 'helper' property must be renamed to 'macros'")
+    raise SystemExit("macros.schema.json: legacy top-level 'helper' property must not exist")
 macros_prop = root_props.get("macros")
 if not isinstance(macros_prop, dict):
-    raise SystemExit("hardware.schema.json: properties.macros is missing")
+    raise SystemExit("macros.schema.json: properties.macros is missing")
 if macros_prop.get("type") != "object" or macros_prop.get("additionalProperties") is not False:
-    raise SystemExit("hardware.schema.json: properties.macros must be an object with additionalProperties=false")
+    raise SystemExit("macros.schema.json: properties.macros must be an object with additionalProperties=false")
 macros_props = macros_prop.get("properties", {})
 if "macros" in macros_props:
-    raise SystemExit("hardware.schema.json: nested macros.macros must not exist (use macros.actions)")
+    raise SystemExit("macros.schema.json: nested macros.macros must not exist (use macros.actions)")
 actions_prop = macros_props.get("actions")
 if not isinstance(actions_prop, dict) or actions_prop.get("additionalProperties") is not False:
-    raise SystemExit("hardware.schema.json: properties.macros.properties.actions must be an object with additionalProperties=false")
+    raise SystemExit("macros.schema.json: properties.macros.properties.actions must be an object with additionalProperties=false")
 if "OwO Helper" in schema.get("description", ""):
-    raise SystemExit("hardware.schema.json: description still references legacy 'OwO Helper'")
+    raise SystemExit("macros.schema.json: description still references legacy 'OwO Helper'")
 
 valid_cases = [
     ("omitted macros table", {"schema_version": 1}),
@@ -1061,11 +1073,40 @@ for label, doc in invalid_cases:
     errs = validate(schema, schema, doc)
     if not errs:
         raise SystemExit(f"expected invalid case {label!r} to fail, but it passed!")
+
+# Verify hardware.schema.json no longer owns [macros] or macroAction and rejects [macros] fail-closed
+hw_schema = json.loads((repo_root / "schemas" / "v1" / "hardware.schema.json").read_text(encoding="utf-8"))
+hw_props = hw_schema.get("properties", {})
+if "macros" in hw_props:
+    raise SystemExit("hardware.schema.json: properties.macros must be migrated to macros.schema.json")
+if "helper" in hw_props:
+    raise SystemExit("hardware.schema.json: legacy properties.helper must not exist")
+if "macroAction" in hw_schema.get("$defs", {}):
+    raise SystemExit("hardware.schema.json: $defs.macroAction must be migrated to macros.schema.json")
+if "OwO Macros" in hw_schema.get("description", ""):
+    raise SystemExit("hardware.schema.json: description must not claim ownership of OwO Macros")
+
+hw_valid = {
+    "schema_version": 1,
+    "terminal": {"enabled": True, "usb_vid": "0x303A", "rgb_current_cap_ma": 180},
+    "pad": {"enabled": True, "usb_vid": "0x1209", "rgb_brightness_cap": 85},
+}
+errs = validate(hw_schema, hw_schema, hw_valid)
+if errs:
+    raise SystemExit(f"hardware.schema.json: expected valid terminal/pad config to pass, got: {errs}")
+
+for label, doc in [
+    ("hardware.schema.json rejects migrated [macros]", {"schema_version": 1, "macros": {"enabled": True}}),
+    ("hardware.schema.json rejects legacy [helper]", {"schema_version": 1, "helper": {"enabled": True}}),
+]:
+    errs = validate(hw_schema, hw_schema, doc)
+    if not errs:
+        raise SystemExit(f"expected {label!r} to fail, but it passed!")
 PY
 then
-  pass "hardware.schema.json validates [macros] / [macros.actions] configs and rejects legacy [helper] and invalid cases fail-closed"
+  pass "macros.schema.json validates [macros] / [macros.actions] and hardware.schema.json no longer owns [macros]"
 else
-  fail "hardware.schema.json [macros] / [macros.actions] validation test failed"
+  fail "macros.schema.json / hardware.schema.json split validation test failed"
 fi
 
 if python3 - "$REPO_ROOT" <<'PY'
