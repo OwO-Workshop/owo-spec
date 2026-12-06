@@ -2,7 +2,7 @@
 
 This directory is the canonical **Product Catalog and Design Document Hub** for every product in **The OwO Line** (`OwO-Workshop`). Every repository, architecture review, and coding agent relies back on `OwO-Workshop/owo-spec` as the master guiding principles, design contracts, visual tokens, and security/performance invariants.
 
-We dogfood [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harness) (Layer 0) to build every repository in the line, and we keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, and runtime `assets/owo-buddies/` mirrored into each product repo's `.owo-spec/` folder with automated zero-drift CI.
+We dogfood [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harness) (Layer 0) to build every repository in the line, and we keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, runtime `assets/owo-buddies/`, and `assets/product-icons/` mirrored into each product repo's `.owo-spec/` folder with automated zero-drift CI.
 
 > **Core promise:** Works with any CLI or MCP coding agent - Claude Code, Codex, Antigravity, OpenCode, Goose, Aider, or plain shell scripts. Free and open source forever, zero telemetry, zero vendor lock-in, fail-closed security, and Apple Silicon M-series native performance.
 
@@ -150,7 +150,7 @@ flowchart LR
 | **Apple Silicon Performance & SIMD/ASM Gate** | `owo-spec/policies/apple-silicon-performance.md` | `macos-15` CI, `-C target-cpu=apple-m1`, committed microbenchmarks + scalar equivalence tests |
 | **Product Catalog & Design Docs** | `owo-spec/products/` (`README.md`, `owo-harness.md`, `owo-control.md`, `owo-mux.md`, `owo-speak.md`, `owo-hardware.md`, `owo-macros.md`, `owo-print.md`) | Synced into every repo's `.owo-spec/products/` via `scripts/sync-spec.sh` |
 | **Unified Config & Policy Schemas** | `owo-spec/schemas/v1/` (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `harness`, `mcp-policy` JSON Schema Draft 2020-12) | Synced into `.owo-spec/schemas/v1/`; validated in CI and enforced by `owo-config-core` |
-| **Color, State, Theme, UI Kit & Buddy Tokens** | `owo-spec/tokens/`, `owo-spec/themes/` (9 presets), `owo-spec/ui-kit/`, `BRAND-KIT.md`, `assets/owo-buddies/` | Automated theme parity (`check-themes.py`), `<30 kB` font & zero-URL gates, 2-color sprite invariant test |
+| **Color, State, Theme, UI Kit, Icons & Buddy Tokens** | `owo-spec/tokens/`, `owo-spec/themes/` (9 presets), `owo-spec/ui-kit/`, `BRAND-KIT.md`, `assets/owo-buddies/`, `assets/product-icons/` | Automated theme parity (`check-themes.py`), `<30 kB` font & zero-URL gates, 2-color sprite invariant & product-icon manifest/SVG/PNG tests |
 | **Legal & Governance Templates** | `owo-spec/templates/` (Apache-2.0, MIT, No-CLA `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`) | Verbatim byte-equality check in CI |
 | **Day-to-Day Engineering Workflow (Dogfooding)** | `OwO-Workshop/owo-harness` (`rules/AGENTS.md`, `skills/ticket-runbook/`, `guides/`) | TDD (`RULE-030`), 1 agent per worktree (`RULE-034`), clean-slate audits (`RULE-018`) |
 
