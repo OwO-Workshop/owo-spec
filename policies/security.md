@@ -85,7 +85,7 @@ Configuration, sensitive vaults, and mutable harness workspaces are strictly sep
 
 ## 8. Language-Specific Safety Rules
 
-### Rust (`owo-control`, `owo-config-core`, `owo-mcp`, `owo-hw-broker`, `owo-mux`, `owo-speak`, `owo-print`, `owo-maker`, `owo-monitor`)
+### Rust (`owo-control`, `owo-config-core`, `owo-mcp`, `owo-hw-broker`, `owo-mux`, `owo-speak`, `owo-print`, `owo-monitor`)
 - Zero `.unwrap()`, `.expect()`, or `panic!()` on untrusted input or I/O (`RULE-025`). Propagate typed errors with context.
 - Enforce `cargo clippy --all-targets -- -D warnings` in CI; lint against `unwrap_used` / `expect_used` on production crates where practical.
 - Recover poisoned `Mutex` / `RwLock` locks explicitly or return errors rather than panicking.

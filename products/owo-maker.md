@@ -1,6 +1,6 @@
 # Product Design Document: OwO Maker
 
-**OwO Maker** (`OwO-Workshop/owo-maker`) is a **Layer 2** standalone local-only CAD, ECAD, 3D visual, and offline DFM fabrication toolkit in **The OwO Line**. Extracted from `OwO-Workshop/owo-hardware` under **Option A+D**, it owns the generic `ADR-0014` 100% FOSS Apple Silicon hardware design & verification MCPs (`build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` Metal GPU visuals/GLB, and offline PCBWay/DFM checks) so `owo-hardware` stays strictly focused on the physical desk products (**OwO Terminal** and **OwO Pad**) built *with* `owo-maker` + `owo-print`.
+**OwO Maker** (`OwO-Workshop/owo-maker`) is a **Layer 2** standalone local-only CAD, ECAD, 3D visual, and offline DFM fabrication toolkit in **The OwO Line**. Extracted from `OwO-Workshop/owo-hardware`, it owns the generic `ADR-0014` 100% FOSS Apple Silicon hardware design & verification MCPs (`build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` Metal GPU visuals/GLB, and offline PCBWay/DFM checks) so `owo-hardware` stays strictly focused on the physical desk products (**OwO Terminal** and **OwO Pad**) built *with* `owo-maker` + `owo-print`.
 
 ---
 

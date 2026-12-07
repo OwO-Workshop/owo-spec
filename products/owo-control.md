@@ -11,7 +11,7 @@
 ### `owo` CLI + On-Demand `owo ui <surface>` Local WebView Server
 A pure-Rust Apple Silicon (`aarch64-apple-darwin`) CLI and on-demand local WebView server built on **`owo-config-core`** (dual-licensed `MIT OR Apache-2.0`), owning `~/.config/owo/*.toml` validation, comment-preserving atomic writes, and `< 5 ms` (`2.5-4 ms`) `kqueue` hot reload across every running OwO product.
 
-Running **`owo ui <surface>[/<path>]`** (one of the [canonical surfaces](#canonical-surfaces): `config`, `mux`, `speak`, `hardware`, `macros`, `harness`, `install`, `approve`, `print`) opens a machined-metal local WebView styled by **`.owo-spec/ui-kit/`** and **`.owo-spec/themes/`** (9 shared presets, default `owo_brass`, `< 30 kB` self-hosted OFL fonts, zero external URLs):
+Running **`owo ui <surface>[/<path>]`** (one of the [canonical surfaces](#canonical-surfaces): `config`, `mux`, `speak`, `hardware`, `macros`, `maker`, `harness`, `install`, `approve`, `print`) opens a machined-metal local WebView styled by **`.owo-spec/ui-kit/`** and **`.owo-spec/themes/`** (9 shared presets, default `owo_brass`, `< 30 kB` self-hosted OFL fonts, zero external URLs):
 - **Inside `OwO Mux.app` (primary):** Opens as a [webview session](#mux-webview-sessions) in `OwO Mux`'s `WKWebView` via custom scheme **`owo-ui://`** bridged to a `0600` `AF_UNIX` socket (`getpeereid()` + `LOCAL_PEERTOKEN`) — **0 TCP ports**.
 - **Outside `OwO Mux` (zero lock-in):** Spawns an ephemeral `127.0.0.1` loopback server hardened by `ui_guard.rs` (`Origin`/`Host` loopback allowlist, 32-hex `X-OwO-Token` header, `64 KiB` body / `64` JSON depth caps), opens the user's browser, and exits automatically when the tab closes or idles out.
 - **Agent-invocable (`owo-ui` skill):** Any coding agent can launch targeted inspectors or **Micro-Approval Cards** (`OwOUI.confirmApproval`) for trust-boundary actions (MCP policy edits, package installs, firmware flashes, Touch ID transcript leases) using the exact same shared UI kit and fail-closed verification path.
@@ -27,7 +27,7 @@ An à-la-carte package manager and add-on installer backed by `OwO-Workshop/home
 
 ### What It Is NOT
 - **Not a standalone SwiftUI `.app`:** Standalone `OwO Control.app` is retired in favor of `owo` + `owo ui <product>` distributed via `Formula/owo.rb`.
-- **Not a mandatory monolith or resident background daemon:** Every OwO product (`OwO Mux`, `OwO Speak`, `OwO Macros`, `OwO Harness`, `OwO Monitor`, `owo mcp`) installs and runs standalone; `owo ui` starts on demand and exits cleanly when closed.
+- **Not a resident background daemon or forced sibling-product monolith:** While `owo` (`Formula/owo.rb`) serves as the one lightweight shared runtime core (`depends_on "owo"` in Homebrew so `owo ui <product>`, `owo config`, `owo mcp`, and Micro-Approval Cards work out of the box), it never forces installs of sibling products (`OwO Mux`, `OwO Speak`, `OwO Macros`, `OwO Maker`, `OwO Print`, `OwO Harness`), daemons still run standalone if a user hand-edits `~/.config/owo/*.toml`, and `owo ui` starts on demand and exits cleanly when closed.
 - **Not an Electron bundle or cloud web app:** Uses macOS's built-in `WKWebView` (inside `OwO Mux`) or the user's existing browser with `< 30 kB` self-hosted OFL fonts, strict CSP, and zero external network fetches.
 - **Not an auto-mutator of external agent configs (`ADR-0004`):** Never silently edits `~/.claude.json`, `~/.codex`, `~/.gemini`, or Cursor config files. Ships `owo mcp print`, `owo mcp doctor`, and interactive-TTY / Micro-Approval-gated `owo mcp register --apply`.
 
@@ -55,11 +55,11 @@ An à-la-carte package manager and add-on installer backed by `OwO-Workshop/home
 
 1. **Zone 1 - Declarative Non-Secret Config (`~/.config/owo/`, dir `0700`, files `0600`):**
    - `owo.toml` (shared hub: `[theme]` with canonical 9-preset enum from `themes/themes.json`, `[agents.*]`, `[hotkeys]`, `[security]`, `[profiles.*]`).
-   - Optional per-product overlays (`mux.toml`, `speak.toml`, `hardware.toml`, `macros.toml`, `harness.toml`) validated against canonical JSON Schema Draft 2020-12 files in `owo-spec/schemas/v1/*.schema.json`. Single-product installations have zero dead config sections.
+   - Optional per-product overlays (`mux.toml`, `speak.toml`, `hardware.toml`, `macros.toml`, `print.toml`, `maker.toml`, `harness.toml`) validated against canonical JSON Schema Draft 2020-12 files in `owo-spec/schemas/v1/*.schema.json`. Single-product installations have zero dead config sections.
    - `mcp-policy.toml` (fail-closed, human-editable only, immutable via MCP).
    - Zero secrets, zero PII, zero personal dictation dictionaries or snippets.
 2. **Zone 2 - Runtime State & AEAD Vaults (`~/Library/Application Support/owo/`, dir `0700`, files `0600`):**
-   - Per-product runtime directories (`mux/`, `speak/`, `hardware/`, `macros/`, `mcp/`): `AF_UNIX` control sockets, `sessions.json`, MCP audit logs, and `.owoe` authenticated-encrypted vaults (`AES-256-GCM` ARMv8 hardware crypto + macOS Keychain / Secure Enclave `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`).
+   - Per-product runtime directories (`mux/`, `speak/`, `hardware/`, `macros/`, `print/`, `maker/`, `mcp/`): `AF_UNIX` control sockets, `sessions.json`, MCP audit logs, and `.owoe` authenticated-encrypted vaults (`AES-256-GCM` ARMv8 hardware crypto + macOS Keychain / Secure Enclave `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`).
    - Ephemeral OpenSSH `ControlMaster` sockets live strictly in per-user `$DARWIN_USER_TEMP_DIR/owo-ssh/` (`0700`), never world-writable `/tmp`.
 3. **Zone 3 - Harness Workspace (`$OWO_HOME`, default `~/.owo`, Trust Zone A):**
    - Pull-only workflow rules, guides, and skills (including `owo-ui`). Signed Zone B apps never auto-execute Zone A scripts.
@@ -78,7 +78,7 @@ An à-la-carte package manager and add-on installer backed by `OwO-Workshop/home
 
 ### Standalone Modular MCP Router (`owo mcp`) & 100% Agent-User Action Parity (`CHARTER.md` Pillar 5)
 - **Mandatory per-product MCP + zero GUI-only capabilities:** Every OwO product exposes its own local `0600` `AF_UNIX` **Service RPC v1** MCP surface (`owo_control_*` / `owo_config_*`, `owo_mux_*`, `owo_speak_*`, `owo_hardware_*`, `owo_macros_*`, `owo_print_*`, `owo_maker_*`, `owo_harness_*`), invokable both standalone and via `owo mcp` / `owo mcp --service <product>`. Anything a human user can do in any OwO product routes through the exact same core command layer and is invokable by an agent via MCP.
-- **Dual granularity, 3 Persona Suite profiles & live updates:** Run unified `owo mcp` (all installed & policy-allowed services), tightly scoped `owo mcp --service control|config|mux|speak|hardware|macros|print|maker|harness`, or the 3 canonical **Option D Persona Suite profiles**: `owo mcp --profile dev` (`owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros`), `owo mcp --profile maker` (`owo-maker`, `owo-print`, paired alongside official Figma MCP), and `owo mcp --profile hardware` (`owo-hardware-terminal`, `owo-hardware-pad`). Every wire tool uses strict underscore naming (`owo_<service>_<action>`), and `kqueue` + IOKit hotplug listeners emit `notifications/tools/list_changed` immediately when apps start/stop or hardware plugs/unplugs.
+- **Dual granularity, 3 Persona Suite profiles & live updates:** Run unified `owo mcp` (all installed & policy-allowed services), tightly scoped `owo mcp --service control|config|mux|speak|hardware|macros|print|maker|harness`, or the 3 canonical **Persona Suite profiles**: `owo mcp --profile dev` (`owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros`), `owo mcp --profile maker` (`owo-maker`, `owo-print`, paired alongside official Figma MCP), and `owo mcp --profile hardware` (`owo-hardware-terminal`, `owo-hardware-pad`). Every wire tool uses strict underscore naming (`owo_<service>_<action>`), and `kqueue` + IOKit hotplug listeners emit `notifications/tools/list_changed` immediately when apps start/stop or hardware plugs/unplugs.
 - **Fail-closed trust-boundary pairing:** Everyday/non-destructive actions execute directly per `~/.config/owo/mcp-policy.toml`. Privileged or trust-boundary mutations remain **100% agent-invokable**, resolving to **`prompt-user`** — staging the exact diff/action into a 1-click human **Micro-Approval Card** (`owo ui` / `OwO Mux` `WKWebView`) or macOS Touch ID confirmation so prompt-injected agents never silently cross trust boundaries:
 
 | Service | Wire Prefix | Default Tier | IPC Verification | `prompt-user` Trust-Boundary Gate (Never Silently Auto-Applied) |
@@ -187,7 +187,7 @@ Per [`CHARTER.md`](../CHARTER.md) Pillar 2 and [`policies/security.md`](../polic
 
 ### Non-Goals
 - Shipping a separate standalone SwiftUI `OwO Control.app` GUI (retired in favor of `owo` + `owo ui <surface>` via `Formula/owo.rb`).
-- Requiring `owo` to run as a resident background daemon or mandatory dependency for any standalone OwO app.
+- Requiring `owo` to run as a resident background daemon or forcing installs of sibling OwO products (daemons still run standalone if a user hand-edits `~/.config/owo/*.toml`, while `depends_on "owo"` provides the lightweight on-demand CLI/UI/MCP runtime core).
 - Absorbing terminal multiplexing, ticket triage, ASR inference, or agent execution (those belong strictly to `OwO Mux` and `OwO Speak`).
 - Auto-editing third-party agent config files (`~/.claude.json`, Cursor, Codex, Antigravity) without explicit interactive TTY or Micro-Approval Card confirmation.
 - Supporting Intel (`x86_64`), Linux, or Windows native GUI builds.

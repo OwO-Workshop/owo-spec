@@ -8,7 +8,7 @@ We dogfood [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harn
 
 ---
 
-## 1. Complete Product Index (Option A+D: 5 Clean Seams, 3 Persona Suites, 9 Core Repositories)
+## 1. Complete Product Index (3 Persona Suites, 9 Core Repositories)
 
 Every product in The OwO Line works individually (à-la-carte install, zero forced sibling installs) AND composes cleanly into a cohesive ecosystem when paired. Under the **Mandatory Shared Runtime Core Rule**, `owo-spec` is build-time/dev-time only (never installed by end users), `owo-control` (`owo` CLI / `Formula/owo.rb`) is the one lightweight shared runtime core (`depends_on "owo"` in Homebrew so `owo ui <product>`, `owo config`, `owo mcp`, and Micro-Approval Cards always work out of the box), and every other product is 100% optional and à-la-carte (daemons still run standalone if a user hand-edits `~/.config/owo/*.toml`).
 

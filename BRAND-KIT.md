@@ -60,16 +60,16 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 
 Every repo, binary, path, socket, and environment variable follows one predictable contract:
 
-| Surface | OwO Control / `owo` | OwO Mux | OwO Speak | OwO Hardware | OwO Macros | OwO Harness / Monitor |
-|---|---|---|---|---|---|---|
-| **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-macros` | `OwO-Workshop/owo-harness` |
-| **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `owo-hw-broker` (on macOS) | `OwOMacros` (`brew install --cask owo-macros`) | `owo-monitor` |
-| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the one app window)* | `OwO Speak.app` *(tiny floating Metal pill)* | `owo ui hardware` (zero `.app`) | `OwO Macros.app` *(tiny headless hotkey daemon)* | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - |
-| **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `hardware.toml` `[macros]` & `actions.json`) | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
-| **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `~/Library/Application Support/owo/macros/control.sock` | `$OWO_HOME/cache/usage.txt` |
-| **Repo Hook** | - | `.owo-mux/setup.sh` | - | - | - | - |
-| **Env Vars** | `OWO_CONFIG_DIR`, `OWO_PROFILE` | `OWO_MUX_*` | `OWO_SPEAK_*` | `OWO_SERIAL_PORT` | - | `OWO_HOME`, `OWO_DING_SOUND` |
+| Surface | OwO Control / `owo` | OwO Mux | OwO Speak | OwO Hardware | OwO Macros | OwO Maker | OwO Print | OwO Harness / Monitor |
+|---|---|---|---|---|---|---|---|---|
+| **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-macros` | `OwO-Workshop/owo-maker` *(future)* | `OwO-Workshop/owo-print` | `OwO-Workshop/owo-harness` |
+| **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `owo-hw-broker` (on macOS) | `OwOMacros` (`brew install --cask owo-macros`) | `owo-maker` | `owo-print`, `owo-printd` | `owo-monitor` |
+| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the one app window)* | `OwO Speak.app` *(tiny floating Metal pill)* | `owo ui hardware` (zero `.app`) | `OwO Macros.app` *(tiny headless hotkey daemon)* | `owo ui maker` (zero `.app`) | `owo ui print` (zero `.app`) | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - | - | - |
+| **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `hardware.toml` `[macros]` & `actions.json`) | `~/.config/owo/maker.toml` | `~/.config/owo/print.toml` | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
+| **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `~/Library/Application Support/owo/macros/control.sock` | `~/Library/Application Support/owo/maker/control.sock` | `~/Library/Application Support/owo/print/control.sock` | `$OWO_HOME/cache/usage.txt` |
+| **Repo Hook** | - | `.owo-mux/setup.sh` | - | - | - | - | - | - |
+| **Env Vars** | `OWO_CONFIG_DIR`, `OWO_PROFILE` | `OWO_MUX_*` | `OWO_SPEAK_*` | `OWO_SERIAL_PORT` | - | - | `OWO_PRINT_*` | `OWO_HOME`, `OWO_DING_SOUND` |
 
 ---
 
@@ -81,7 +81,7 @@ No gratuitous gradients, no neon slop, no busy cards. Quiet dark machined metal 
 
 ### Color Palette
 
-All hex values are verified against the existing site, studio, and telemetry palettes and mirrored in [tokens/tokens.json](tokens/tokens.json) and [tokens/tokens.css](tokens/tokens.css).
+All hex values are verified against the existing site, WebView, and telemetry palettes and mirrored in [tokens/tokens.json](tokens/tokens.json) and [tokens/tokens.css](tokens/tokens.css).
 
 #### Surfaces & Ink
 
@@ -101,7 +101,7 @@ All hex values are verified against the existing site, studio, and telemetry pal
 
 | Token | Name | Hex | RGB | Role |
 |---|---|---|---|---|
-| `brand.brass` | Satin Brass | `#C8A86B` | `200, 168, 107` | Primary hardware/brand accent, active borders, brass hairline bars, primary Studio CTAs |
+| `brand.brass` | Satin Brass | `#C8A86B` | `200, 168, 107` | Primary hardware/brand accent, active borders, brass hairline bars, primary WebView CTAs |
 | `brand.brassHighlight` | Brass Highlight | `#DEC084` | `222, 192, 132` | Hover state for Satin Brass, active segmented controls |
 | `brand.starlight` | Starlight Blue | `#8DB4FF` | `141, 180, 255` | Hyperlinks, focus rings on web/docs, `constdecimalserrno.dev` bridge accent |
 

@@ -1279,35 +1279,11 @@ valid_cases = [
         {
             "schema_version": 1,
             "local_only": True,
-            "workspace_root": "~/Projects/owo-hardware",
             "control_socket_path": "~/Library/Application Support/owo/maker/control.sock",
-            "mcad": {
-                "enabled": True,
-                "engine": "build123d",
-                "uv_bin": "uv",
-                "tolerance_mm": 0.001,
-                "freecad_enabled": False,
-            },
-            "ecad": {
-                "enabled": True,
-                "engine": "kicad",
-                "kicad_cli_bin": "kicad-cli",
-                "run_erc": True,
-                "run_drc": True,
-            },
-            "blender": {
-                "enabled": True,
-                "blender_bin": "blender",
-                "metal_gpu": True,
-                "export_glb": True,
-            },
-            "dfm": {
-                "enabled": True,
-                "target_fab": "pcbway",
-                "min_wall_mm": 1.2,
-                "min_clearance_mm": 0.2,
-                "allow_cloud_upload": False,
-            },
+            "mcad": {"enabled": True, "engine": "build123d"},
+            "ecad": {"enabled": True, "engine": "kicad"},
+            "blender": {"enabled": True, "metal_gpu": True},
+            "dfm": {"enabled": True, "allow_cloud_upload": False},
         },
     ),
 ]
@@ -1331,13 +1307,10 @@ local_only = true
 [mcad]
 enabled = true
 engine = "build123d"
-tolerance_mm = 0.001
 
 [ecad]
 enabled = true
 engine = "kicad"
-run_erc = true
-run_drc = true
 
 [blender]
 enabled = true
@@ -1345,7 +1318,6 @@ metal_gpu = true
 
 [dfm]
 enabled = true
-target_fab = "pcbway"
 allow_cloud_upload = false
 """
     )
@@ -1358,12 +1330,18 @@ invalid_cases = [
     ("dfm.allow_cloud_upload=true rejected", {"schema_version": 1, "dfm": {"allow_cloud_upload": True}}),
     ("proprietary mcad engine fusion360 rejected", {"schema_version": 1, "mcad": {"engine": "fusion360"}}),
     ("proprietary ecad engine eagle rejected", {"schema_version": 1, "ecad": {"engine": "eagle"}}),
-    ("unknown target_fab rejected", {"schema_version": 1, "dfm": {"target_fab": "cloud-fab"}}),
     ("unknown top-level key rejected", {"schema_version": 1, "cloud_api_key": "nope"}),
     ("unknown mcad key rejected", {"schema_version": 1, "mcad": {"extra": True}}),
-    ("tolerance_mm too small rejected", {"schema_version": 1, "mcad": {"tolerance_mm": 0.00001}}),
-    ("min_wall_mm too small rejected", {"schema_version": 1, "dfm": {"min_wall_mm": 0.05}}),
-    ("path traversal in workspace_root rejected", {"schema_version": 1, "workspace_root": "~/Projects/../etc"}),
+    ("home dot-dot socket rejected", {"schema_version": 1, "control_socket_path": "~/.."}),
+    ("root dot-dot socket rejected", {"schema_version": 1, "control_socket_path": "/.."}),
+    ("home traversal socket rejected", {"schema_version": 1, "control_socket_path": "~/../etc/passwd"}),
+    ("root traversal socket rejected", {"schema_version": 1, "control_socket_path": "/../etc/passwd"}),
+    ("nested traversal socket rejected", {"schema_version": 1, "control_socket_path": "~/Library/../control.sock"}),
+    ("relative socket rejected", {"schema_version": 1, "control_socket_path": "owo/maker/control.sock"}),
+    ("double slash socket rejected", {"schema_version": 1, "control_socket_path": "/var//maker.sock"}),
+    ("trailing slash socket rejected", {"schema_version": 1, "control_socket_path": "/var/run/maker/"}),
+    ("bare root socket rejected", {"schema_version": 1, "control_socket_path": "/"}),
+    ("bare home socket rejected", {"schema_version": 1, "control_socket_path": "~/"}),
 ]
 
 for label, doc in invalid_cases:

@@ -38,7 +38,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
    - CLI / Daemon: `owo-print`, `owo-printd` · Config (non-secret): `~/.config/owo/print.toml` (Access Codes strictly in macOS Keychain `WhenUnlockedThisDeviceOnly`) · Socket: `~/Library/Application Support/owo/print/control.sock` (`0600`, `getpeereid()`) · Env: `OWO_PRINT_*` · License: **Apache-2.0**
 9. [`OwO-Workshop/homebrew-tap`](https://github.com/OwO-Workshop/homebrew-tap) - À-la-carte Homebrew tap (`brew tap OwO-Workshop/tap`) distributing Apple Silicon (`aarch64-apple-darwin`) bottles and casks under the **Mandatory Shared Runtime Core Rule** (`owo-spec` is build-time only; `owo-control` / `Formula/owo.rb` is the one lightweight shared runtime core via `depends_on "owo"`; all other products are 100% optional/à-la-carte with zero forced sibling installs) plus 3 Persona Suite meta-formulae (**OwO Dev**, **OwO Maker**, **OwO Hardware**).
 
-### 3 Persona Suites (Option D)
+### 3 Persona Suites
 
 | Persona Suite | Included Products | MCP Profile |
 |---|---|---|
@@ -51,7 +51,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | Path | What it holds | Synced to `.owo-spec/`? |
 |------|---------------|-------------------------|
 | [CHARTER.md](CHARTER.md) | Enforceable master charter (5 pillars incl. Mandatory Per-Product MCP & Agent-User Parity, target matrix, propagation contract) | Yes |
-| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (Option A+D: 5 Clean Seams, 3 Persona Suites, trust boundaries, ownership) | Yes |
+| [products/README.md](products/README.md) | **Master Product Catalog & System Architecture** (3 Persona Suites, trust boundaries, ownership) | Yes |
 | [products/owo-harness.md](products/owo-harness.md) | Product design doc: **OwO Harness** + **OwO Monitor** (Layer 0) | Yes |
 | [products/owo-control.md](products/owo-control.md) | Product design doc: **OwO Control**, **`owo` CLI**, **`owo ui`** local WebView server, standalone **`owo mcp`**, **`owo-hw-broker`**, **`owo-fetch`** (Layer 1 Control Plane) | Yes |
 | [products/owo-mux.md](products/owo-mux.md) | Product design doc: **OwO Mux** + **OwO Buddy** (Layer 1 Agent Cockpit) | Yes |
