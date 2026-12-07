@@ -160,8 +160,8 @@ Retired: the headless OwO Line ships no menu-bar status items, so this mark has 
 Master vector and macOS app icon sources live in the [The OwO Line — Product Icons](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons) Figma file (`fileKey: QxpkEf3wXU7xgzUz5RWovq`) and are mirrored into every downstream repository's `.owo-spec/assets/product-icons/` via `scripts/sync-spec.sh`:
 
 - **Shared chassis:** Anodized Black (`#101113`) superellipse squircle (`824/1024`, `n=5`) with a subtle `1 px` Satin Brass (`#C8A86B`) inner hairline rim or bottom brass skirt bar.
-- **`assets/product-icons/manifest.json` *(synced)*:** Machine-readable registry mapping all 11 product slugs to Figma `fileKey`, `nodeId`, SVG path, and `1024x1024` PNG path (where applicable).
-- **`assets/product-icons/svg/<slug>.svg` *(synced)*:** All 11 zero-network `256x256` vector product icons for WebView headers (`owo ui`), `OwO Mux` session chrome, docs, and landing pages.
+- **`assets/product-icons/manifest.json` *(synced)*:** Machine-readable registry mapping all 12 product slugs to Figma `fileKey`, `nodeId`, SVG path, and `1024x1024` PNG path (where applicable).
+- **`assets/product-icons/svg/<slug>.svg` *(synced)*:** All 12 zero-network `256x256` vector product icons for WebView headers (`owo ui`), `OwO Mux` session chrome, repository READMEs, docs, and landing pages.
 - **`assets/product-icons/png/<slug>.png` *(synced)*:** `1024x1024` RGBA PNG masters for the 3 shipping macOS `.app` bundles (`OwO Mux.app`, `OwO Speak.app`, `OwO Macros.app`) used to build `.icns` iconsets.
 
 | Product | Slug | Figma `nodeId` | SVG (`.owo-spec/assets/product-icons/`) | `1024x1024` `.app` PNG |
@@ -174,6 +174,7 @@ Master vector and macOS app icon sources live in the [The OwO Line — Product I
 | **OwO Pad** | `owo-pad` | `4:180` | `svg/owo-pad.svg` | - |
 | **OwO Studio** *(legacy fallback icon for `owo ui hardware`)* | `owo-studio` | `4:198` | `svg/owo-studio.svg` | - |
 | **OwO Macros** | `owo-macros` | `4:210` | `svg/owo-macros.svg` | `png/owo-macros.png` |
+| **OwO Maker** | `owo-maker` | - | `svg/owo-maker.svg` | - |
 | **OwO Print** | `owo-print` | `4:225` | `svg/owo-print.svg` | - |
 | **OwO Harness** | `owo-harness` | `4:240` | `svg/owo-harness.svg` | - |
 | **OwO Monitor** | `owo-monitor` | `4:251` | `svg/owo-monitor.svg` | - |
@@ -251,6 +252,38 @@ Downstream packages (`OwO Mux`, etc.) depend directly on `.owo-spec/assets/owo-b
 - **Live Figma Character Kit (`fileKey: bzS5pV0RQojAI8gV93vyxj`):**
   - Wave 1 (#1–#8): [v2 — Minimal 2-Color Pincer Family](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=12-3)
   - Wave 2 (#9–#16): [v2.1 — Wave 2 Roster (#9–#16)](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=22-2)
+
+### 6. Canonical Repository README Visual Identity
+
+Every repository in **The OwO Line** uses the canonical README template synced to `.owo-spec/templates/README.md` (source: [templates/README.md](templates/README.md)) so every GitHub landing page shares one recognizable, zero-tracker visual identity.
+
+#### Zero-External-Badge Rule (Pillar 1 & Pillar 2)
+- **Zero third-party image beacons:** Never embed `img.shields.io`, `badgen.net`, `badge.fury.io`, or any remote `https://` `<img>` / Markdown image URL in repository READMEs. External badge hosts act as IP/referrer trackers and break offline/air-gapped viewing.
+- **Local synced SVG logos only:** Every repo renders its product mark directly from `.owo-spec/assets/product-icons/svg/<slug>.svg` (`width="96" height="96"`), or `assets/product-icons/svg/owo-line.svg` inside `owo-spec` itself.
+- **Plain-text inline metadata:** State `Layer`, `Persona Suite`, `Apple Silicon (aarch64-apple-darwin)`, `License`, `Zero Telemetry`, and `100% FOSS` as clean centered inline text separated by middle dots (`·`).
+
+#### Repository Logo Mapping
+
+| Repository | Canonical Logo SVG(s) | Notes |
+|---|---|---|
+| `OwO-Workshop/owo-spec` | `assets/product-icons/svg/owo-line.svg` | Master spec hub (dogfoods directly from `assets/`) |
+| `OwO-Workshop/homebrew-owo` | `.owo-spec/assets/product-icons/svg/owo-line.svg` | Tap-level umbrella mark |
+| `OwO-Workshop/owo-control` | `.owo-spec/assets/product-icons/svg/owo-control.svg` | Layer 1 Control Plane (`owo`, `owo ui`, `owo mcp`) |
+| `OwO-Workshop/owo-mux` | `.owo-spec/assets/product-icons/svg/owo-mux.svg` | Layer 1 Agent Cockpit |
+| `OwO-Workshop/owo-speak` | `.owo-spec/assets/product-icons/svg/owo-speak.svg` | Layer 1 zero-network dictation & `.owoe` vaults |
+| `OwO-Workshop/owo-hardware` | `.owo-spec/assets/product-icons/svg/owo-terminal.svg` + `.owo-spec/assets/product-icons/svg/owo-pad.svg` | Dual-product desk hardware umbrella (pair side-by-side at `96x96`) |
+| `OwO-Workshop/owo-macros` | `.owo-spec/assets/product-icons/svg/owo-macros.svg` | Layer 2 headless hotkey & macro daemon |
+| `OwO-Workshop/owo-maker` | `.owo-spec/assets/product-icons/svg/owo-maker.svg` | Layer 2 local CAD/ECAD/Blender/DFM toolkit |
+| `OwO-Workshop/owo-print` | `.owo-spec/assets/product-icons/svg/owo-print.svg` | Layer 2 LAN-only 3D printer control & slicing |
+| `OwO-Workshop/owo-harness` | `.owo-spec/assets/product-icons/svg/owo-harness.svg` + `.owo-spec/assets/product-icons/svg/owo-monitor.svg` | Layer 0 workflow harness (`owo-harness.svg` primary; `owo-monitor.svg` for Monitor section/pair) |
+
+#### Standard 6-Section README Cadence
+1. **Header:** Centered local product SVG (`96x96`), `<h1>` product title, 1-line tagline, and zero-tracker inline metadata.
+2. **Overview / What It Does:** Direct engineering summary, bullet capabilities, and the standard *"Works with any CLI or MCP coding agent"* snippet.
+3. **Install & Quick Start:** `brew tap OwO-Workshop/owo` and à-la-carte install (`depends_on "owo"` Mandatory Shared Runtime Core Rule).
+4. **3-Surface Interface:** `owo ui <product>`, `OwO Mux --surface <product>`, and `owo_<service>_*` MCP table.
+5. **Configuration & Security:** `~/.config/owo/<product>.toml`, `0600` `AF_UNIX` `control.sock`, and Pillar 2 invariants.
+6. **The OwO Line:** Consistent ecosystem footer, governance links (`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `TRADEMARK.md`, `CHARTER.md`), and non-affiliation notice.
 
 ---
 

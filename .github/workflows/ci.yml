@@ -46,8 +46,9 @@ jobs:
             ui-kit/fonts/sub-SpaceGrotesk-700.woff2 ui-kit/fonts/sub-JetBrainsMono-400.woff2 \
             ui-kit/fonts/OFL-SpaceGrotesk.txt ui-kit/fonts/OFL-JetBrainsMono.txt \
             scripts/check-themes.py \
+            templates/README.md \
             assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py \
-            assets/product-icons/manifest.json; do
+            assets/product-icons/manifest.json assets/product-icons/svg/owo-maker.svg; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
