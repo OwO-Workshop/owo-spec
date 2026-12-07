@@ -124,7 +124,7 @@ Every layer - AMOLED face, SK6812MINI-E ambient RGB rim, OwO Mux session indicat
 
 All 9 built-in color palettes lifted from `OwO Mux` live once in [themes/themes.json](themes/themes.json) and [themes/themes.css](themes/themes.css) (`owo_brass` default + `midnight`, `nord`, `gruvbox`, `catppuccin`, `tokyo_night`, `monochrome_dark`, `slate_light`, `monochrome_light`), verified bit-for-bit by `scripts/check-themes.py`. `OwO Mux`, `OwO Control` (`owo ui <product>`), `OwO Speak`'s Metal pill, `owo-hardware` static web fallback, and `OwO Monitor` consume this single source of truth instead of maintaining separate palettes.
 
-Every on-demand local WebView (`owo ui <product>` or the `owo-ui` agent skill) styles itself with [ui-kit/owo-ui.css](ui-kit/owo-ui.css) and [ui-kit/owo-ui.js](ui-kit/owo-ui.js) (machined-metal shell, recessed inputs, Satin Brass CTAs, 6-state pills, diff blocks, Micro-Approval Cards, `< 30 kB` self-hosted OFL fonts, zero external URLs) and switches themes in one attribute (`document.documentElement.dataset.owoTheme = preset`).
+Every on-demand local WebView (`owo ui <product>` or the `/owo` OwO Helper agent skill) styles itself with [ui-kit/owo-ui.css](ui-kit/owo-ui.css) and [ui-kit/owo-ui.js](ui-kit/owo-ui.js) (machined-metal shell, recessed inputs, Satin Brass CTAs, 6-state pills, diff blocks, Micro-Approval Cards, `< 30 kB` self-hosted OFL fonts, zero external URLs) and switches themes in one attribute (`document.documentElement.dataset.owoTheme = preset`).
 
 ### Typography
 
