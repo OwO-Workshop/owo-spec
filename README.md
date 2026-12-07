@@ -62,6 +62,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [products/owo-print.md](products/owo-print.md) | Product design doc: **OwO Print** (Layer 2 lean standalone LAN-only 3D printer control, headless slicing, `owo ui print`, `owo_print_*` MCP) | Yes |
 | [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `maker`, `harness`, `mcp-policy`) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
+| [policies/release-and-versioning.md](policies/release-and-versioning.md) | SemVer `vX.Y.Z` tags, `SHA256SUMS.txt`, keyless SLSA Sigstore provenance, and CI self-verification | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
 | [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` | Yes |
