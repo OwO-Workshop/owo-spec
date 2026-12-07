@@ -571,8 +571,8 @@ import pathlib, re, sys
 template_path = pathlib.Path(sys.argv[1])
 root_readme_path = pathlib.Path(sys.argv[2])
 
-for path in (template_path, root_readme_path):
-    text = path.read_text(encoding="utf-8")
+texts = {p: p.read_text(encoding="utf-8") for p in (template_path, root_readme_path)}
+for path, text in texts.items():
     if re.search(r"img\.shields\.io|badgen\.net|badge\.fury\.io|shields\.io", text, re.IGNORECASE):
         raise SystemExit(f"{path}: disallowed external badge/beacon domain")
     if re.search(r"<img\b[^>]*\bsrc\s*=\s*['\"]?https?://", text, re.IGNORECASE):
@@ -580,13 +580,13 @@ for path in (template_path, root_readme_path):
     if re.search(r"!\[[^\]]*\]\(\s*https?://", text, re.IGNORECASE):
         raise SystemExit(f"{path}: disallowed external Markdown image URL")
 
-template_text = template_path.read_text(encoding="utf-8")
+template_text = texts[template_path]
 if ".owo-spec/assets/product-icons/svg/" not in template_text:
     raise SystemExit("templates/README.md must reference local .owo-spec/assets/product-icons/svg/<slug>.svg")
 if 'width="96" height="96"' not in template_text:
     raise SystemExit('templates/README.md logo must use width="96" height="96"')
 
-root_text = root_readme_path.read_text(encoding="utf-8")
+root_text = texts[root_readme_path]
 if "assets/product-icons/svg/owo-line.svg" not in root_text:
     raise SystemExit("README.md must dogfood assets/product-icons/svg/owo-line.svg")
 PY

@@ -253,7 +253,7 @@ Downstream packages (`OwO Mux`, etc.) depend directly on `.owo-spec/assets/owo-b
   - Wave 1 (#1–#8): [v2 — Minimal 2-Color Pincer Family](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=12-3)
   - Wave 2 (#9–#16): [v2.1 — Wave 2 Roster (#9–#16)](https://www.figma.com/design/bzS5pV0RQojAI8gV93vyxj/The-OwO-Line-%E2%80%94-Mux-Character-Kit?node-id=22-2)
 
-### 6. Canonical Repository README Visual Identity
+### Canonical Repository README Visual Identity
 
 Every repository in **The OwO Line** uses the canonical README template synced to `.owo-spec/templates/README.md` (source: [templates/README.md](templates/README.md)) so every GitHub landing page shares one recognizable, zero-tracker visual identity.
 
