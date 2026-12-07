@@ -257,11 +257,14 @@ done
 if [ -L "${SPEC_DIR}/assets/product-icons/manifest.json" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/manifest.json" ]; then
   die "spec directory missing regular file assets/product-icons/manifest.json: ${SPEC_DIR}"
 fi
-for required_icon_svg in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+for required_icon_svg in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
   if [ -L "${SPEC_DIR}/assets/product-icons/svg/${required_icon_svg}.svg" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/svg/${required_icon_svg}.svg" ]; then
     die "spec directory missing regular file assets/product-icons/svg/${required_icon_svg}.svg: ${SPEC_DIR}"
   fi
 done
+if [ -L "${SPEC_DIR}/templates/README.md" ] || [ ! -f "${SPEC_DIR}/templates/README.md" ]; then
+  die "spec directory missing regular file templates/README.md: ${SPEC_DIR}"
+fi
 for required_icon_png in owo-mux owo-speak owo-macros; do
   if [ -L "${SPEC_DIR}/assets/product-icons/png/${required_icon_png}.png" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/png/${required_icon_png}.png" ]; then
     die "spec directory missing regular file assets/product-icons/png/${required_icon_png}.png: ${SPEC_DIR}"

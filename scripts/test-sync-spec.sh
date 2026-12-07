@@ -121,6 +121,7 @@ printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-JetBrainsMono.txt"
 printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
 printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
 printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
+printf '# Mock README Template\n' > "${MOCK_SPEC}/templates/README.md"
 printf 'Apache-2.0\n' > "${MOCK_SPEC}/templates/LICENSE-APACHE-2.0"
 printf 'MIT\n' > "${MOCK_SPEC}/templates/LICENSE-MIT"
 printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-sheet-v1' > "${MOCK_SPEC}/assets/owo-buddies/owo-buddies-sheet.png"
@@ -132,7 +133,7 @@ printf 'hub-only-strip-bytes' > "${MOCK_SPEC}/assets/owo-buddies/strips/pincer.p
 printf 'hub-only-concept-jpg-bytes' > "${MOCK_SPEC}/assets/owo-buddies/concepts/raw-concept.jpg"
 printf '#!/usr/bin/env python3\n' > "${MOCK_SPEC}/assets/owo-buddies/generate_owo_buddies.py"
 printf '{"schemaVersion":"1.0.0","figma":{"fileKey":"QxpkEf3wXU7xgzUz5RWovq"},"icons":[{"slug":"owo-mux","nodeId":"4:119","svg":"svg/owo-mux.svg","png":"png/owo-mux.png"}]}\n' > "${MOCK_SPEC}/assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
   printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>\n' > "${MOCK_SPEC}/assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -183,6 +184,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.wof
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "sync copies ui-kit/fonts/OFL-SpaceGrotesk.txt"
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "sync copies ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
+assert_file_exists "${TARGET_1}/.owo-spec/templates/README.md" "sync copies templates/README.md"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "sync copies assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/markers.png" "sync copies assets/owo-buddies/markers.png"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies.json" "sync copies assets/owo-buddies/owo-buddies.json"
@@ -192,7 +194,7 @@ assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/concepts" "sync skip
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/strips" "sync skips hub-only assets/owo-buddies/strips/"
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "sync skips hub-only generate_owo_buddies.py"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/manifest.json" "sync copies assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "sync copies assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -460,6 +462,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "real owo-spec syncs ui-kit/fonts/OFL-SpaceGrotesk.txt"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "real owo-spec syncs ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/README.md" "real owo-spec syncs templates/README.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "real owo-spec syncs assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/markers.png" "real owo-spec syncs assets/owo-buddies/markers.png"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies.json" "real owo-spec syncs assets/owo-buddies/owo-buddies.json"
@@ -470,7 +473,7 @@ assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/concepts" "r
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/strips" "real owo-spec skips hub-only strips/"
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "real owo-spec skips hub-only generate_owo_buddies.py"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/manifest.json" "real owo-spec syncs assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "real owo-spec syncs assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -492,6 +495,7 @@ expected_nodes = {
     "owo-pad": "4:180",
     "owo-studio": "4:198",
     "owo-macros": "4:210",
+    "owo-maker": None,
     "owo-print": "4:225",
     "owo-harness": "4:240",
     "owo-monitor": "4:251",
@@ -557,9 +561,40 @@ for png_path in png_files:
         raise SystemExit(f"{png_path.name}: expected 1024x1024, got {w}x{h}")
 PY
 then
-  pass "real synced assets/product-icons/ has valid manifest, 11 clean SVGs (zero external URLs), and 3 1024x1024 PNGs"
+  pass "real synced assets/product-icons/ has valid manifest, 12 clean SVGs (zero external URLs), and 3 1024x1024 PNGs"
 else
   fail "real synced assets/product-icons/ validation failed"
+fi
+
+if python3 - "${TARGET_REAL_SPEC}/.owo-spec/templates/README.md" "${REPO_ROOT}/README.md" <<'PY'
+import pathlib, re, sys
+
+template_path = pathlib.Path(sys.argv[1])
+root_readme_path = pathlib.Path(sys.argv[2])
+
+texts = {p: p.read_text(encoding="utf-8") for p in (template_path, root_readme_path)}
+for path, text in texts.items():
+    if re.search(r"img\.shields\.io|badgen\.net|badge\.fury\.io|shields\.io", text, re.IGNORECASE):
+        raise SystemExit(f"{path}: disallowed external badge/beacon domain")
+    if re.search(r"<img\b[^>]*\bsrc\s*=\s*['\"]?https?://", text, re.IGNORECASE):
+        raise SystemExit(f"{path}: disallowed external <img> beacon URL")
+    if re.search(r"!\[[^\]]*\]\(\s*https?://", text, re.IGNORECASE):
+        raise SystemExit(f"{path}: disallowed external Markdown image URL")
+
+template_text = texts[template_path]
+if ".owo-spec/assets/product-icons/svg/" not in template_text:
+    raise SystemExit("templates/README.md must reference local .owo-spec/assets/product-icons/svg/<slug>.svg")
+if 'width="96" height="96"' not in template_text:
+    raise SystemExit('templates/README.md logo must use width="96" height="96"')
+
+root_text = texts[root_readme_path]
+if "assets/product-icons/svg/owo-line.svg" not in root_text:
+    raise SystemExit("README.md must dogfood assets/product-icons/svg/owo-line.svg")
+PY
+then
+  pass "real synced templates/README.md and root README.md enforce zero external image beacons and local SVG logos"
+else
+  fail "templates/README.md or root README.md visual identity validation failed"
 fi
 
 if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies" <<'PY'

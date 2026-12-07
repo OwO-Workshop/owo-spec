@@ -1,8 +1,25 @@
-# OwO-Workshop / `owo-spec`
+<p align="center">
+  <img src="assets/product-icons/svg/owo-line.svg" alt="The OwO Line logo" width="96" height="96">
+</p>
 
-Canonical master specification, **Product Catalog & Design Documents hub**, engineering charter, policies, Brand Kit, design tokens, and governance templates for **The OwO Line** by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`).
+<h1 align="center">OwO-Workshop / <code>owo-spec</code></h1>
 
-This repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, runtime `assets/owo-buddies/`, and `assets/product-icons/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
+<p align="center">
+  Canonical master specification, Product Catalog, engineering charter, Brand Kit, themes, UI kit, and governance templates for <strong>The OwO Line</strong>.
+</p>
+
+<p align="center">
+  <strong>Spec Hub</strong> ·
+  <strong>All 3 Persona Suites</strong> ·
+  <strong>Apple Silicon (<code>aarch64-apple-darwin</code>)</strong> ·
+  <strong>Apache-2.0</strong> ·
+  <strong>Zero Telemetry</strong> ·
+  <strong>100% FOSS</strong>
+</p>
+
+---
+
+Maintained by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`), this repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, runtime `assets/owo-buddies/`, and `assets/product-icons/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
 
 ## The Five Locked Pillars
 
@@ -69,10 +86,10 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [themes/themes.json](themes/themes.json) | Canonical 9-preset shared color theme library (`owo_brass` default + 8 presets, hex/RGB, 6 states, ANSI-16) | Yes |
 | [themes/themes.css](themes/themes.css) | Generated `:root` + `[data-owo-theme="<id>"]` CSS custom properties matching `themes.json` | Yes |
 | [ui-kit/](ui-kit/) | Shared zero-network local WebView design system (`owo-ui.css`, `owo-ui.js`, `<30 kB` self-hosted OFL `fonts/`, `README.md`) | Yes |
-| [templates/](templates/) | Canonical `LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md` | Yes |
-| [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, portfolio, and trademark brand bible | Hub only |
+| [templates/](templates/) | Canonical `README.md`, `LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md` | Yes |
+| [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, README identity, portfolio, and trademark brand bible | Hub only |
 | [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 16-character 2-color Pincer-family sprite atlas (`512x4096`), markers, manifest (`2.1.0`), 16 SVGs, strips, and generator | Yes (runtime sheet, markers, manifest & SVGs; `concepts/`, `strips/` & generator stay hub-only) |
-| [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 11 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
+| [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 12 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
 | [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
 | [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
 | [tickets/README.md](tickets/README.md) | Historical migration ticket index (`BK-*`, `MUX-*`, `TERM-*`, `HARN-*`) | Hub only |
