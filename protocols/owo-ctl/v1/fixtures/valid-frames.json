@@ -431,6 +431,209 @@
         "ts_ms": 1765225215000
       },
       "frame_hex": "000000257b2274797065223a22706f6e67222c2274735f6d73223a313736353232353231353030307d"
+    },
+    {
+      "id": "update_check_res_channel_diff",
+      "description": "update.check response with channel diff, sha256 digest, and blocked_reason",
+      "payload_schema": "update.schema.json#/$defs/updateCheckResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 13,
+        "ok": true,
+        "result": {
+          "mode": "explicit_user",
+          "checked_at_unix_ms": 1765225220000,
+          "updates_available": 2,
+          "channel": "release",
+          "components": [
+            {
+              "service_id": "speak",
+              "installed_version": "0.3.1",
+              "available_version": "0.4.0",
+              "checked_at_unix_ms": 1765225220000,
+              "source": "owo-fetch",
+              "readiness": "ready"
+            },
+            {
+              "service_id": "print",
+              "installed_version": "0.2.0",
+              "available_version": "0.3.0",
+              "checked_at_unix_ms": 1765225220000,
+              "source": "owo-fetch",
+              "readiness": "busy",
+              "busy_reason": "active_print_job"
+            }
+          ],
+          "diffs": [
+            {
+              "service_id": "speak",
+              "current_version": "0.3.1",
+              "target_version": "0.4.0",
+              "channel": "release",
+              "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "requires_restart": true
+            },
+            {
+              "service_id": "print",
+              "current_version": "0.2.0",
+              "target_version": "0.3.0",
+              "channel": "release",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+              "requires_restart": true,
+              "blocked_reason": "active_print_job"
+            }
+          ]
+        }
+      },
+      "frame_hex": "000003a67b2274797065223a22726573222c226964223a31332c226f6b223a747275652c22726573756c74223a7b226d6f6465223a226578706c696369745f75736572222c22636865636b65645f61745f756e69785f6d73223a313736353232353232303030302c22757064617465735f617661696c61626c65223a322c226368616e6e656c223a2272656c65617365222c22636f6d706f6e656e7473223a5b7b22736572766963655f6964223a22737065616b222c22696e7374616c6c65645f76657273696f6e223a22302e332e31222c22617661696c61626c655f76657273696f6e223a22302e342e30222c22636865636b65645f61745f756e69785f6d73223a313736353232353232303030302c22736f75726365223a226f776f2d6665746368222c2272656164696e657373223a227265616479227d2c7b22736572766963655f6964223a227072696e74222c22696e7374616c6c65645f76657273696f6e223a22302e322e30222c22617661696c61626c655f76657273696f6e223a22302e332e30222c22636865636b65645f61745f756e69785f6d73223a313736353232353232303030302c22736f75726365223a226f776f2d6665746368222c2272656164696e657373223a2262757379222c22627573795f726561736f6e223a226163746976655f7072696e745f6a6f62227d5d2c226469666673223a5b7b22736572766963655f6964223a22737065616b222c2263757272656e745f76657273696f6e223a22302e332e31222c227461726765745f76657273696f6e223a22302e342e30222c226368616e6e656c223a2272656c65617365222c22736861323536223a2231313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131222c2272657175697265735f72657374617274223a747275657d2c7b22736572766963655f6964223a227072696e74222c2263757272656e745f76657273696f6e223a22302e322e30222c227461726765745f76657273696f6e223a22302e332e30222c226368616e6e656c223a2272656c65617365222c22736861323536223a2232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232222c2272657175697265735f72657374617274223a747275652c22626c6f636b65645f726561736f6e223a226163746976655f7072696e745f6a6f62227d5d7d7d"
+    },
+    {
+      "id": "update_prepare_req",
+      "description": "Daemon-initiated update.prepare readiness probe to a running product",
+      "payload_schema": "update.schema.json#/$defs/updatePrepareParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 4,
+        "method": "update.prepare",
+        "params": {
+          "target_version": "0.3.0",
+          "force": false
+        }
+      },
+      "frame_hex": "000000617b2274797065223a22726571222c226964223a342c226d6574686f64223a227570646174652e70726570617265222c22706172616d73223a7b227461726765745f76657273696f6e223a22302e332e30222c22666f726365223a66616c73657d7d"
+    },
+    {
+      "id": "update_prepare_res_busy",
+      "description": "Busy product refusing update.prepare during active print job",
+      "payload_schema": "update.schema.json#/$defs/updatePrepareResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 4,
+        "ok": true,
+        "result": {
+          "ready": false,
+          "busy_reason": "active_print_job",
+          "retry_after_ms": 5000
+        }
+      },
+      "frame_hex": "0000006f7b2274797065223a22726573222c226964223a342c226f6b223a747275652c22726573756c74223a7b227265616479223a66616c73652c22627573795f726561736f6e223a226163746976655f7072696e745f6a6f62222c2272657472795f61667465725f6d73223a353030307d7d"
+    },
+    {
+      "id": "update_drain_req_deadline",
+      "description": "Daemon-initiated update.drain request using canonical deadline_ms",
+      "payload_schema": "update.schema.json#/$defs/updateDrainParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 6,
+        "method": "update.drain",
+        "params": {
+          "target_version": "0.4.0",
+          "deadline_ms": 5000,
+          "force": false
+        }
+      },
+      "frame_hex": "000000727b2274797065223a22726571222c226964223a362c226d6574686f64223a227570646174652e647261696e222c22706172616d73223a7b227461726765745f76657273696f6e223a22302e342e30222c22646561646c696e655f6d73223a353030302c22666f726365223a66616c73657d7d"
+    },
+    {
+      "id": "update_apply_req_with_approval",
+      "description": "Pillar 5 gated update.apply request carrying single-use approval_token",
+      "payload_schema": "update.schema.json#/$defs/updateApplyParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 17,
+        "method": "update.apply",
+        "params": {
+          "components": [
+            "speak",
+            "mux",
+            "owod"
+          ],
+          "channel": "release",
+          "force": false,
+          "dry_run": false,
+          "approval_token": "apr_0123456789abcdef0123456789abcdef"
+        }
+      },
+      "frame_hex": "000000c77b2274797065223a22726571222c226964223a31372c226d6574686f64223a227570646174652e6170706c79222c22706172616d73223a7b22636f6d706f6e656e7473223a5b22737065616b222c226d7578222c226f776f64225d2c226368616e6e656c223a2272656c65617365222c22666f726365223a66616c73652c226472795f72756e223a66616c73652c22617070726f76616c5f746f6b656e223a226170725f3031323334353637383961626364656630313233343536373839616263646566227d7d"
+    },
+    {
+      "id": "update_apply_res_ordered",
+      "description": "update.apply result showing deterministic leaves-then-mux-then-owod ordering",
+      "payload_schema": "update.schema.json#/$defs/updateApplyResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 17,
+        "ok": true,
+        "result": {
+          "plan_id": "upd_0123456789abcdef0123456789abcdef",
+          "dry_run": false,
+          "order": [
+            "speak",
+            "print",
+            "mux",
+            "owod"
+          ],
+          "results": [
+            {
+              "service_id": "speak",
+              "from_version": "0.3.1",
+              "to_version": "0.4.0",
+              "outcome": "updated",
+              "verified_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "service_id": "print",
+              "from_version": "0.2.0",
+              "to_version": "0.3.0",
+              "outcome": "refused_busy",
+              "reason": "active_print_job"
+            },
+            {
+              "service_id": "mux",
+              "from_version": "0.4.0",
+              "to_version": "0.5.0",
+              "outcome": "rolled_back",
+              "reason": "health_verify_timeout",
+              "rolled_back": true,
+              "verified_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+            },
+            {
+              "service_id": "owod",
+              "from_version": "0.1.0",
+              "to_version": "0.2.0",
+              "outcome": "updated",
+              "verified_sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+            }
+          ]
+        }
+      },
+      "frame_hex": "000003507b2274797065223a22726573222c226964223a31372c226f6b223a747275652c22726573756c74223a7b22706c616e5f6964223a227570645f3031323334353637383961626364656630313233343536373839616263646566222c226472795f72756e223a66616c73652c226f72646572223a5b22737065616b222c227072696e74222c226d7578222c226f776f64225d2c22726573756c7473223a5b7b22736572766963655f6964223a22737065616b222c2266726f6d5f76657273696f6e223a22302e332e31222c22746f5f76657273696f6e223a22302e342e30222c226f7574636f6d65223a2275706461746564222c2276657269666965645f736861323536223a2231313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131227d2c7b22736572766963655f6964223a227072696e74222c2266726f6d5f76657273696f6e223a22302e322e30222c22746f5f76657273696f6e223a22302e332e30222c226f7574636f6d65223a22726566757365645f62757379222c22726561736f6e223a226163746976655f7072696e745f6a6f62227d2c7b22736572766963655f6964223a226d7578222c2266726f6d5f76657273696f6e223a22302e342e30222c22746f5f76657273696f6e223a22302e352e30222c226f7574636f6d65223a22726f6c6c65645f6261636b222c22726561736f6e223a226865616c74685f7665726966795f74696d656f7574222c22726f6c6c65645f6261636b223a747275652c2276657269666965645f736861323536223a2233333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333227d2c7b22736572766963655f6964223a226f776f64222c2266726f6d5f76657273696f6e223a22302e312e30222c22746f5f76657273696f6e223a22302e322e30222c226f7574636f6d65223a2275706461746564222c2276657269666965645f736861323536223a2234343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434227d5d7d7d"
+    },
+    {
+      "id": "hub_draining_notify",
+      "description": "owod hub.draining broadcast before self-update launchd bound-FD handoff",
+      "payload_schema": "update.schema.json#/$defs/hubDrainingParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "notify",
+        "method": "hub.draining",
+        "seq": 16,
+        "ts_ms": 1765225230000,
+        "params": {
+          "target_version": "0.2.0",
+          "reason": "self_update",
+          "deadline_ms": 2000,
+          "reconnect_after_ms": 150,
+          "handoff_mode": "launchd_fd"
+        }
+      },
+      "frame_hex": "000000cb7b2274797065223a226e6f74696679222c226d6574686f64223a226875622e647261696e696e67222c22736571223a31362c2274735f6d73223a313736353232353233303030302c22706172616d73223a7b227461726765745f76657273696f6e223a22302e322e30222c22726561736f6e223a2273656c665f757064617465222c22646561646c696e655f6d73223a323030302c227265636f6e6e6563745f61667465725f6d73223a3135302c2268616e646f66665f6d6f6465223a226c61756e6368645f6664227d7d"
     }
   ]
 }
