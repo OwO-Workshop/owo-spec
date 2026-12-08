@@ -134,6 +134,7 @@ jobs:
             themes
             ui-kit
             templates
+            crates
             scripts
             .github
             assets
@@ -147,3 +148,40 @@ jobs:
             exit 1
           fi
           printf 'Privacy leak gate passed (0 matches).\n'
+
+  verify-rust:
+    name: Verify owo-ctl Rust Crate (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    steps:
+      - name: Checkout owo-spec
+        uses: actions/checkout@v4
+
+      - name: Verify zero banned async/HTTP crates in cargo tree
+        run: |
+          set -euo pipefail
+          TREE="$(cargo tree --manifest-path crates/owo-ctl/Cargo.toml --locked)"
+          printf '%s\n' "$TREE"
+          BANNED="$(printf '%s\n' "$TREE" | grep -E '(^|[[:space:]])(tokio|mio|async-std|smol|socket2|h2|tonic|hyper|http)[[:space:]]v' || true)"
+          if [ -n "$BANNED" ]; then
+            printf 'Banned async/HTTP crate detected in crates/owo-ctl dependency tree:\n%s\n' "$BANNED" >&2
+            exit 1
+          fi
+          printf 'Verified zero banned async/HTTP crates in crates/owo-ctl.\n'
+
+      - name: Run cargo clippy (--all-targets, default and sim features)
+        run: |
+          set -euo pipefail
+          cargo clippy --manifest-path crates/owo-ctl/Cargo.toml --all-targets --locked -- -D warnings
+          cargo clippy --manifest-path crates/owo-ctl/Cargo.toml --all-targets --features sim --locked -- -D warnings
+
+      - name: Run cargo test (--locked, default and sim features)
+        env:
+          OWO_TEST_TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path crates/owo-ctl/Cargo.toml --locked
+          cargo test --manifest-path crates/owo-ctl/Cargo.toml --locked --features sim

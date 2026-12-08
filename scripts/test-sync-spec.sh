@@ -82,11 +82,15 @@ MOCK_SPEC="${TEST_ROOT}/mock-spec"
 mkdir -p -- \
   "${MOCK_SPEC}/policies" \
   "${MOCK_SPEC}/products" \
+  "${MOCK_SPEC}/protocols/owo-ctl/v1/schemas" \
+  "${MOCK_SPEC}/protocols/owo-ctl/v1/fixtures" \
   "${MOCK_SPEC}/schemas/v1" \
   "${MOCK_SPEC}/tokens" \
   "${MOCK_SPEC}/themes" \
   "${MOCK_SPEC}/ui-kit/fonts" \
   "${MOCK_SPEC}/templates" \
+  "${MOCK_SPEC}/crates/owo-ctl/src" \
+  "${MOCK_SPEC}/crates/owo-ctl/target" \
   "${MOCK_SPEC}/assets/owo-buddies/svg" \
   "${MOCK_SPEC}/assets/owo-buddies/strips" \
   "${MOCK_SPEC}/assets/owo-buddies/concepts" \
@@ -122,6 +126,16 @@ printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
 printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
 printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
 printf '# Mock README Template\n' > "${MOCK_SPEC}/templates/README.md"
+printf '# Mock owo-ctl/v1 Spec\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/SPEC.md"
+printf '{"vectors":[]}\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/fixtures/valid-frames.json"
+printf '{"vectors":[]}\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/fixtures/invalid-frames.json"
+for proto_schema in abilities command envelope error event health hello theme-config update; do
+  printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"%s"}\n' "$proto_schema" > "${MOCK_SPEC}/protocols/owo-ctl/v1/schemas/${proto_schema}.schema.json"
+done
+printf '[package]\nname = "owo-ctl"\nversion = "0.1.0"\nedition = "2024"\n' > "${MOCK_SPEC}/crates/owo-ctl/Cargo.toml"
+printf 'pub const PROTOCOL_VERSION: u32 = 1;\n' > "${MOCK_SPEC}/crates/owo-ctl/src/lib.rs"
+printf '# hub-only lockfile\n' > "${MOCK_SPEC}/crates/owo-ctl/Cargo.lock"
+printf 'hub-only target artifact\n' > "${MOCK_SPEC}/crates/owo-ctl/target/dummy.rlib"
 printf 'Apache-2.0\n' > "${MOCK_SPEC}/templates/LICENSE-APACHE-2.0"
 printf 'MIT\n' > "${MOCK_SPEC}/templates/LICENSE-MIT"
 printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-sheet-v1' > "${MOCK_SPEC}/assets/owo-buddies/owo-buddies-sheet.png"
@@ -185,6 +199,13 @@ assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "sy
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "sync copies ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/README.md" "sync copies templates/README.md"
+assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/SPEC.md" "sync copies protocols/owo-ctl/v1/SPEC.md"
+assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/fixtures/valid-frames.json" "sync copies protocols/owo-ctl/v1/fixtures/valid-frames.json"
+assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/schemas/envelope.schema.json" "sync copies protocols/owo-ctl/v1/schemas/envelope.schema.json"
+assert_file_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/Cargo.toml" "sync copies crates/owo-ctl/Cargo.toml"
+assert_file_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/src/lib.rs" "sync copies crates/owo-ctl/src/lib.rs"
+assert_not_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/Cargo.lock" "sync excludes hub-only crates/owo-ctl/Cargo.lock"
+assert_not_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/target" "sync excludes hub-only crates/owo-ctl/target/"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "sync copies assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/markers.png" "sync copies assets/owo-buddies/markers.png"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/owo-buddies.json" "sync copies assets/owo-buddies/owo-buddies.json"
@@ -306,6 +327,26 @@ bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 assert_eq "$SPEC_SHA_ICONS" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on assets/product-icons/ commit"
 bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
 pass "sync clears assets/product-icons/ drift"
+
+# Test 3g: Commit touching protocols/owo-ctl/v1/ or crates/owo-ctl/src/ updates SPEC_VERSION,
+# while hub-only crates/owo-ctl/Cargo.lock edit does NOT trigger false SPEC_VERSION drift
+printf '# hub-only lockfile v2\n' > "${MOCK_SPEC}/crates/owo-ctl/Cargo.lock"
+git -C "$MOCK_SPEC" add crates/owo-ctl/Cargo.lock
+git -C "$MOCK_SPEC" commit -q -m "chore(crate): update hub-only Cargo.lock"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "hub-only crates/owo-ctl/Cargo.lock commit does not cause SPEC_VERSION drift"
+
+printf 'pub const PROTOCOL_VERSION: u32 = 1;\npub const MAX_FRAME_BYTES: usize = 262_144;\n' > "${MOCK_SPEC}/crates/owo-ctl/src/lib.rs"
+git -C "$MOCK_SPEC" add crates/owo-ctl/src/lib.rs
+git -C "$MOCK_SPEC" commit -q -m "feat(crate): update owo-ctl lib.rs"
+SPEC_SHA_CRATE="$(git -C "$MOCK_SPEC" rev-parse HEAD)"
+assert_fails_matching "crates/owo-ctl/src/lib\.rs|SPEC_VERSION" \
+  "--check detects crates/owo-ctl/ commit drift" \
+  bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+bash "$SYNC_SCRIPT" --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+assert_eq "$SPEC_SHA_CRATE" "$(cat -- "${TARGET_1}/.owo-spec/SPEC_VERSION")" "SPEC_VERSION updates on crates/owo-ctl/ commit"
+bash "$SYNC_SCRIPT" --check --spec-dir "$MOCK_SPEC" --target "$TARGET_1"
+pass "sync clears crates/owo-ctl/ drift"
 
 # Test 4: Drift detection for modified text file and modified binary PNG file
 printf '# Tampered Charter\n' > "${TARGET_1}/.owo-spec/CHARTER.md"
@@ -463,6 +504,12 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "real owo-spec syncs ui-kit/fonts/OFL-JetBrainsMono.txt"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/README.md" "real owo-spec syncs templates/README.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/protocols/owo-ctl/v1/SPEC.md" "real owo-spec syncs protocols/owo-ctl/v1/SPEC.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/protocols/owo-ctl/v1/fixtures/valid-frames.json" "real owo-spec syncs protocols/owo-ctl/v1/fixtures/valid-frames.json"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/crates/owo-ctl/Cargo.toml" "real owo-spec syncs crates/owo-ctl/Cargo.toml"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/crates/owo-ctl/src/lib.rs" "real owo-spec syncs crates/owo-ctl/src/lib.rs"
+assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/crates/owo-ctl/Cargo.lock" "real owo-spec excludes crates/owo-ctl/Cargo.lock"
+assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/crates/owo-ctl/target" "real owo-spec excludes crates/owo-ctl/target"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies-sheet.png" "real owo-spec syncs assets/owo-buddies/owo-buddies-sheet.png"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/markers.png" "real owo-spec syncs assets/owo-buddies/markers.png"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/owo-buddies.json" "real owo-spec syncs assets/owo-buddies/owo-buddies.json"

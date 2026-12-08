@@ -19,8 +19,9 @@ usage() {
   cat <<'EOF'
 Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
 
-Syncs CHARTER.md, policies/, products/, schemas/, tokens/, themes/, ui-kit/,
-templates/, runtime assets/owo-buddies/ (sheet, markers, manifest, SVGs),
+Syncs CHARTER.md, policies/, products/, protocols/owo-ctl/v1/, schemas/,
+tokens/, themes/, ui-kit/, templates/, crates/owo-ctl/ (Cargo.toml + src/),
+runtime assets/owo-buddies/ (sheet, markers, manifest, SVGs),
 assets/product-icons/ (manifest, SVGs, macOS app PNGs), and SPEC_VERSION from
 OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
@@ -151,7 +152,9 @@ resolve_spec_version() {
 
   if git -C "$spec_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     version="$(git -C "$spec_root" log -n 1 --format=%H -- \
-      CHARTER.md policies products schemas tokens themes ui-kit templates \
+      CHARTER.md policies products protocols/owo-ctl/v1 schemas tokens themes ui-kit templates \
+      crates/owo-ctl/Cargo.toml \
+      crates/owo-ctl/src \
       assets/owo-buddies/owo-buddies-sheet.png \
       assets/owo-buddies/markers.png \
       assets/owo-buddies/owo-buddies.json \
@@ -234,7 +237,7 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies products schemas schemas/v1 tokens themes ui-kit ui-kit/fonts templates assets assets/owo-buddies assets/owo-buddies/svg assets/product-icons assets/product-icons/svg assets/product-icons/png; do
+for required_dir in policies products protocols protocols/owo-ctl protocols/owo-ctl/v1 protocols/owo-ctl/v1/schemas protocols/owo-ctl/v1/fixtures schemas schemas/v1 tokens themes ui-kit ui-kit/fonts templates crates crates/owo-ctl crates/owo-ctl/src assets assets/owo-buddies assets/owo-buddies/svg assets/product-icons assets/product-icons/svg assets/product-icons/png; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
   fi
@@ -280,6 +283,16 @@ for required_uikit in owo-ui.css owo-ui.js README.md fonts/sub-SpaceGrotesk-700.
     die "spec directory missing regular file ui-kit/${required_uikit}: ${SPEC_DIR}"
   fi
 done
+for required_proto in SPEC.md fixtures/valid-frames.json fixtures/invalid-frames.json schemas/abilities.schema.json schemas/command.schema.json schemas/envelope.schema.json schemas/error.schema.json schemas/event.schema.json schemas/health.schema.json schemas/hello.schema.json schemas/theme-config.schema.json schemas/update.schema.json; do
+  if [ -L "${SPEC_DIR}/protocols/owo-ctl/v1/${required_proto}" ] || [ ! -f "${SPEC_DIR}/protocols/owo-ctl/v1/${required_proto}" ]; then
+    die "spec directory missing regular file protocols/owo-ctl/v1/${required_proto}: ${SPEC_DIR}"
+  fi
+done
+for required_crate_file in Cargo.toml src/lib.rs; do
+  if [ -L "${SPEC_DIR}/crates/owo-ctl/${required_crate_file}" ] || [ ! -f "${SPEC_DIR}/crates/owo-ctl/${required_crate_file}" ]; then
+    die "spec directory missing regular file crates/owo-ctl/${required_crate_file}: ${SPEC_DIR}"
+  fi
+done
 
 DEST_DIR="${TARGET_DIR}/.owo-spec"
 if [ -L "$DEST_DIR" ]; then
@@ -308,11 +321,14 @@ chmod 700 "$STAGE_DIR"
 write_file_atomic "${SPEC_DIR}/CHARTER.md" "${STAGE_DIR}/CHARTER.md"
 copy_dir_checked "${SPEC_DIR}/policies" "${STAGE_DIR}/policies"
 copy_dir_checked "${SPEC_DIR}/products" "${STAGE_DIR}/products"
+copy_dir_checked "${SPEC_DIR}/protocols/owo-ctl/v1" "${STAGE_DIR}/protocols/owo-ctl/v1"
 copy_dir_checked "${SPEC_DIR}/schemas" "${STAGE_DIR}/schemas"
 copy_dir_checked "${SPEC_DIR}/tokens" "${STAGE_DIR}/tokens"
 copy_dir_checked "${SPEC_DIR}/themes" "${STAGE_DIR}/themes"
 copy_dir_checked "${SPEC_DIR}/ui-kit" "${STAGE_DIR}/ui-kit"
 copy_dir_checked "${SPEC_DIR}/templates" "${STAGE_DIR}/templates"
+write_file_atomic "${SPEC_DIR}/crates/owo-ctl/Cargo.toml" "${STAGE_DIR}/crates/owo-ctl/Cargo.toml"
+copy_dir_checked "${SPEC_DIR}/crates/owo-ctl/src" "${STAGE_DIR}/crates/owo-ctl/src"
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies-sheet.png" "${STAGE_DIR}/assets/owo-buddies/owo-buddies-sheet.png"
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/markers.png" "${STAGE_DIR}/assets/owo-buddies/markers.png"
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies.json" "${STAGE_DIR}/assets/owo-buddies/owo-buddies.json"
