@@ -40,7 +40,7 @@ jobs:
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
-            protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
+            protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
             ui-kit/owo-ui.css ui-kit/owo-ui.js ui-kit/README.md \
