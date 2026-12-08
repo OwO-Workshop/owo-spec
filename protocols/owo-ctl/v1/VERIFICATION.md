@@ -126,7 +126,7 @@ All Tier 3 scenarios run in-process over `InMemoryTransport`, `InMemoryListener`
 1. **`owod` Restart Storms:** Kill and rebind the simulated hub `5x` mid-RPC and mid-fan-out; verify stale registrations are cleared, clients reconnect via `ReconnectMachine` + `DirWatcher`, zero leaked sessions/pending IDs, and exact 1:1 re-registration once calm.
 2. **Half-Open Sockets:** Freeze a peer (stops reading and writing without sending EOF/FIN); advance `SimClock` past `WRITE_TIMEOUT_MS` (`2_000 ms`) and `LIVENESS_TIMEOUT_MS` (`45_000 ms`, 3 missed pongs) -> assert `owod` reaps the peer, frees its connection slot, and updates `HealthTable`.
 3. **Concurrent Fan-Out Races:** Interleave `theme.set` and `config.changed` updates with `event.subscribe`, `event.unsubscribe`, and abrupt disconnects across `10` products -> assert monotonic `generation` delivery, latest-wins coalescing for `theme.set`/`config.changed`, and zero deadlocks or `CtlError::LockPoisoned`.
-4. **20-Client Thundering Herd Reconnect:** Drop `owod` with `20` connected products -> restart -> assert seeded jitter spreads reconnect timestamps across `[187 ms, 312 ms]` initial window, `MAX_CONNECTIONS` (`64`) cap holds, and `RESERVED_HEALTH_SLOTS` (`4`) continue answering `health.get` during peak storm.
+4. **20-Client Thundering Herd Reconnect:** Drop `owod` with `20` connected products -> restart -> assert seeded jitter spreads reconnect timestamps across `[188 ms, 312 ms]` initial window, `MAX_CONNECTIONS` (`64`) cap holds, and `RESERVED_HEALTH_SLOTS` (`4`) continue answering `health.get` during peak storm.
 5. **Graceful Drain During In-Flight RPCs:** Trigger `update.drain` (`timeout_ms: 2_000`) / `SIGTERM` while `10` `command.invoke` RPCs are in flight -> assert `owod` emits `ctl.evicted` (`reason: "hub_draining"`), rejects new non-health RPCs with `ErrorCode::Unavailable` (`retryable: true`), completes or deterministically fails every in-flight RPC within `timeout_ms`, and exits cleanly without unlinking `launchd`-owned sockets.
 
 #### Mandatory Calm Phase & Post-Calm Invariants
@@ -143,7 +143,10 @@ Every CI run building release artifacts (`crates/owo-ctl` and `owod`) MUST asser
 
 ```bash
 # Example CI gate (run after `cargo build --release --locked` with default features)
-SIM_SYMS="$(nm -g target/release/libowo_ctl.rlib 2>/dev/null | grep -E 'owo_ctl[0-9a-z_]*sim|InMemoryTransport|InMemoryListener|SimClock|SimPeerAuth' || true)"
+RLIB="target/release/libowo_ctl.rlib"
+test -f "$RLIB" || { printf 'ERROR: missing release artifact: %s\n' "$RLIB" >&2; exit 1; }
+ALL_SYMS="$(nm -g "$RLIB")"
+SIM_SYMS="$(printf '%s\n' "$ALL_SYMS" | grep -E 'owo_ctl[0-9a-z_]*sim|InMemoryTransport|InMemoryListener|SimClock|SimPeerAuth' || true)"
 if [ -n "$SIM_SYMS" ]; then
   printf 'ERROR: sim symbols leaked into release build:\n%s\n' "$SIM_SYMS" >&2
   exit 1

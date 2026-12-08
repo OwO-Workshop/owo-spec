@@ -89,7 +89,7 @@ All three product-level hardening gaps identified in the 10-agent IPC audit (plu
   - [ ] Implement `crates/owod` (`kqueue`, `launch_activate_socket`, 5 tables, `command.invoke`, Control Console ring buffer).
   - [ ] Wire dual-stack `owo mcp`, `owo ui`, `owo abilities`, `owo health`, `owo run`, `owo daemon`.
   - [ ] Close **GAP-2** (`ui_api.rs` path resolution order) and **GAP-3** (`mux.open_ui_surface` + warm `ui.sock`).
-  - [ ] Verify `scripts/ci.sh` zero-banned-crate gate and zero-sim-symbol release gate (`VERIFICATION.md` §4).
+  - [ ] Verify `scripts/ci.sh` zero-banned-crate gate and zero-sim-symbol release gate (`VERIFICATION.md` §3.3).
   - [ ] Run full existing integration suite (`cli_mcp_tests`, `ui_server_tests`, `ui_speak_tests`, `ui_print_tests`) both **with `owod` running** and **with `owod` stopped**.
 - **Compatibility Invariant:** Every `owo` CLI, `owo mcp`, and `owo ui` invocation produces identical user-visible behavior when `owod` is not installed or stopped.
 - **Rollback / Fallback:** Run `owo daemon uninstall` (or `launchctl bootout gui/$(id -u) dev.constdecimalserrno.owod`); `owo` CLI, `owo mcp`, and `owo ui` immediately fall back to legacy per-service sockets with zero user intervention.
