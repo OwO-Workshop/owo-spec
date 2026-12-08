@@ -1,0 +1,201 @@
+{
+  "protocol": "owo-ctl/v1",
+  "description": "Golden invalid and adversarial owo-ctl/v1 wire/schema conformance vectors.",
+  "vectors": [
+    {
+      "id": "wire_zero_length",
+      "kind": "wire",
+      "description": "Zero-length frame header (0x00000000) must fail closed",
+      "frame_hex": "00000000",
+      "expected_error": "INVALID_FRAME"
+    },
+    {
+      "id": "wire_truncated_header",
+      "kind": "wire",
+      "description": "Header shorter than 4 bytes",
+      "frame_hex": "0000",
+      "expected_error": "INVALID_FRAME"
+    },
+    {
+      "id": "wire_frame_too_large",
+      "kind": "wire",
+      "description": "Declared length 262145 exceeds 262144 byte cap before allocation",
+      "declared_length": 262145,
+      "payload_utf8": "{}",
+      "expected_error": "FRAME_TOO_LARGE"
+    },
+    {
+      "id": "wire_ndjson_crosstalk",
+      "kind": "wire",
+      "description": "Legacy NDJSON frame starting with '{' (0x7B) decodes as >2 GiB u32 BE and fails closed",
+      "raw_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n",
+      "expected_error": "FRAME_TOO_LARGE"
+    },
+    {
+      "id": "wire_truncated_payload",
+      "kind": "wire",
+      "description": "Declared length exceeds actual bytes on wire",
+      "declared_length": 32,
+      "payload_utf8": "{\"type\":\"ping\"}",
+      "expected_error": "INVALID_FRAME"
+    },
+    {
+      "id": "wire_invalid_utf8",
+      "kind": "wire",
+      "description": "Invalid UTF-8 byte sequence inside payload",
+      "frame_hex": "00000002ffff",
+      "expected_error": "INVALID_UTF8"
+    },
+    {
+      "id": "wire_json_depth_65",
+      "kind": "wire",
+      "description": "JSON nesting depth 65 exceeds MAX_JSON_DEPTH=64",
+      "nested_depth": 65,
+      "expected_error": "JSON_DEPTH_EXCEEDED"
+    },
+    {
+      "id": "wire_malformed_json",
+      "kind": "wire",
+      "description": "Valid UTF-8 but syntactically invalid JSON",
+      "declared_length": 7,
+      "payload_utf8": "{broken",
+      "expected_error": "INVALID_FRAME"
+    },
+    {
+      "id": "schema_unknown_envelope_type",
+      "kind": "schema",
+      "description": "Unknown envelope type rejected",
+      "envelope": {
+        "type": "stream",
+        "id": 1,
+        "method": "pty.read",
+        "params": {}
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_req_missing_id",
+      "kind": "schema",
+      "description": "Request envelope missing required id",
+      "envelope": {
+        "type": "req",
+        "method": "health.get",
+        "params": {}
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_notify_forbids_id",
+      "kind": "schema",
+      "description": "Notify envelope must not carry an id field",
+      "envelope": {
+        "type": "notify",
+        "id": 1,
+        "method": "theme.set",
+        "params": {
+          "preset": "nord"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_res_ok_true_with_error",
+      "kind": "schema",
+      "description": "Response with ok:true cannot carry error instead of result",
+      "envelope": {
+        "type": "res",
+        "id": 1,
+        "ok": true,
+        "error": {
+          "code": "INTERNAL_ERROR",
+          "message": "bad"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_unknown_error_code",
+      "kind": "schema",
+      "description": "Non-canonical error code rejected by error.schema.json",
+      "envelope": {
+        "type": "res",
+        "id": 1,
+        "ok": false,
+        "error": {
+          "code": "MADE_UP_CODE",
+          "message": "nope"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_path_traversal_service_id",
+      "kind": "schema",
+      "description": "Path traversal in service_id rejected by serviceId pattern",
+      "payload_schema": "health.schema.json#/$defs/healthGetParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 3,
+        "method": "health.get",
+        "params": {
+          "service_id": "../etc/passwd"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_unknown_theme_preset",
+      "kind": "schema",
+      "description": "Non-canonical theme preset rejected by theme-config.schema.json",
+      "payload_schema": "theme-config.schema.json#/$defs/themeSetParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "notify",
+        "method": "theme.set",
+        "params": {
+          "preset": "neon_cloud"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_event_payload_exceeds_4kib",
+      "kind": "schema",
+      "description": "event.emit payload exceeding 4096 bytes rejected",
+      "payload_schema": "event.schema.json#/$defs/eventEmitParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "notify",
+        "method": "event.emit",
+        "params": {
+          "topic": "speak.dictation.committed",
+          "source_service": "speak",
+          "payload": {
+            "blob": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "expected_error": "EVENT_PAYLOAD_TOO_LARGE"
+    },
+    {
+      "id": "schema_event_unknown_topic",
+      "kind": "schema",
+      "description": "Unlisted event topic rejected by event.schema.json allowlist",
+      "payload_schema": "event.schema.json#/$defs/eventEmitParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "notify",
+        "method": "event.emit",
+        "params": {
+          "topic": "mux.pty.raw_bytes",
+          "source_service": "mux",
+          "payload": {
+            "chunk": "hello"
+          }
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    }
+  ]
+}
