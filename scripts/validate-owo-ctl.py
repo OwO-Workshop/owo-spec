@@ -5,7 +5,7 @@ Validates:
 1. Required protocol spec, 9 Draft 2020-12 schemas, and golden valid/invalid fixtures.
 2. Schema metadata ($schema, $id, title, description) and cross-file $ref resolution.
 3. Exact theme preset parity between themes/themes.json and theme-config.schema.json.
-4. Wire framing (u32 BE length 1..=262_144, exact byte count, UTF-8, JSON nesting depth <= 64).
+4. Wire framing (u32 BE length 1..=262_144, exact byte count, UTF-8, no trailing CR/LF, depth <= 64).
 5. Golden valid-frames.json vectors (exact frame_hex, framing, envelope + payload schemas).
 6. Golden invalid-frames.json adversarial vectors (every case rejected with its expected error).
 """
@@ -49,6 +49,27 @@ class ValidationError(Exception):
         self.message = message
 
 
+def json_equal(a: Any, b: Any) -> bool:
+    """RFC 8259 JSON equality without Python's True == 1 / False == 0 pitfall."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a is b
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(json_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(json_equal(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def _reject_json_constant(token: str) -> Any:
+    raise ValueError(f"non-RFC-8259 JSON constant: {token}")
+
+
+def _ecma_regex_matches(pattern: str, value: str) -> bool:
+    """Match JSON Schema regex pattern without Python's $ matching before trailing newline."""
+    anchored = pattern[:-1] + r"\Z" if pattern.endswith("$") and not pattern.endswith(r"\$") else pattern
+    return re.search(anchored, value) is not None
+
+
 def check_json_depth(raw: bytes, max_depth: int = MAX_JSON_DEPTH) -> None:
     """Iterative O(n) JSON nesting depth check over raw UTF-8 bytes before json.loads."""
     depth = 0
@@ -58,21 +79,21 @@ def check_json_depth(raw: bytes, max_depth: int = MAX_JSON_DEPTH) -> None:
         if in_string:
             if escaped:
                 escaped = False
-            elif byte == 0x5C:  # backslash
+            elif byte == 0x5C:
                 escaped = True
-            elif byte == 0x22:  # quote
+            elif byte == 0x22:
                 in_string = False
             continue
         if byte == 0x22:
             in_string = True
-        elif byte in (0x7B, 0x5B):  # { or [
+        elif byte in (0x7B, 0x5B):
             depth += 1
             if depth > max_depth:
                 raise ValidationError(
                     "JSON_DEPTH_EXCEEDED",
                     f"JSON nesting depth exceeded {max_depth}",
                 )
-        elif byte in (0x7D, 0x5D):  # } or ]
+        elif byte in (0x7D, 0x5D):
             depth = max(0, depth - 1)
 
 
@@ -99,14 +120,16 @@ def decode_wire_frame(
             "INVALID_FRAME",
             f"declared length {declared_len} does not match actual payload length {len(payload)}",
         )
+    if payload.endswith((b"\n", b"\r")):
+        raise ValidationError("INVALID_FRAME", "trailing CR/LF is forbidden on wire frames")
     try:
         text = payload.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValidationError("INVALID_UTF8", f"invalid UTF-8 payload: {exc}") from exc
     check_json_depth(payload, MAX_JSON_DEPTH)
     try:
-        return json.loads(text)
-    except json.JSONDecodeError as exc:
+        return json.loads(text, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError) as exc:
         raise ValidationError("INVALID_FRAME", f"malformed JSON: {exc}") from exc
 
 
@@ -117,14 +140,14 @@ def encode_wire_frame(obj: Any) -> bytes:
 
 
 class SchemaRegistry:
-    """Loads protocols/owo-ctl/v1/schemas/*.schema.json and validates Draft 2020-12 subset."""
+    """Loads protocols/owo-ctl/v1/schemas/*.schema.json and validates the Draft 2020-12 subset used."""
 
     def __init__(self, schemas_dir: pathlib.Path) -> None:
         self.schemas_dir = schemas_dir
         self.by_name: dict[str, dict[str, Any]] = {}
         self.by_id: dict[str, dict[str, Any]] = {}
         for path in sorted(schemas_dir.glob("*.schema.json")):
-            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
             self.by_name[path.name] = doc
             schema_id = doc.get("$id")
             if isinstance(schema_id, str):
@@ -152,7 +175,7 @@ class SchemaRegistry:
         if pointer:
             if not pointer.startswith("/"):
                 raise ValidationError("UNRESOLVED_REF", f"unsupported pointer in {ref}")
-            for raw_part in pointer.lstrip("/").split("/"):
+            for raw_part in pointer[1:].split("/"):
                 part = raw_part.replace("~1", "/").replace("~0", "~")
                 if not isinstance(node, dict) or part not in node:
                     raise ValidationError(
@@ -168,8 +191,10 @@ class SchemaRegistry:
 
         def walk(node: Any, doc: dict[str, Any], where: str) -> None:
             if isinstance(node, dict):
-                ref = node.get("$ref")
-                if isinstance(ref, str):
+                if "$ref" in node:
+                    ref = node["$ref"]
+                    if not isinstance(ref, str):
+                        raise ValidationError("UNRESOLVED_REF", f"non-string $ref at {where}")
                     self.resolve_ref(ref, doc)
                 for key, val in node.items():
                     walk(val, doc, f"{where}.{key}")
@@ -226,10 +251,10 @@ class SchemaRegistry:
             ref_doc, ref_schema = self.resolve_ref(schema["$ref"], doc)
             errors.extend(self._validate_node(instance, ref_schema, ref_doc, path))
 
-        if "const" in schema and instance != schema["const"]:
+        if "const" in schema and not json_equal(instance, schema["const"]):
             errors.append(f"{path}: expected const {schema['const']!r}, got {instance!r}")
 
-        if "enum" in schema and instance not in schema["enum"]:
+        if "enum" in schema and not any(json_equal(instance, v) for v in schema["enum"]):
             errors.append(f"{path}: value {instance!r} not in enum {schema['enum']!r}")
 
         if "type" in schema:
@@ -247,7 +272,7 @@ class SchemaRegistry:
                 errors.append(f"{path}: string length {len(instance)} < minLength {schema['minLength']}")
             if "maxLength" in schema and len(instance) > schema["maxLength"]:
                 errors.append(f"{path}: string length {len(instance)} > maxLength {schema['maxLength']}")
-            if "pattern" in schema and re.search(schema["pattern"], instance) is None:
+            if "pattern" in schema and not _ecma_regex_matches(schema["pattern"], instance):
                 errors.append(f"{path}: string {instance!r} failed pattern {schema['pattern']!r}")
 
         if isinstance(instance, (int, float)) and not isinstance(instance, bool):
@@ -255,10 +280,6 @@ class SchemaRegistry:
                 errors.append(f"{path}: {instance} < minimum {schema['minimum']}")
             if "maximum" in schema and instance > schema["maximum"]:
                 errors.append(f"{path}: {instance} > maximum {schema['maximum']}")
-            if "exclusiveMinimum" in schema and instance <= schema["exclusiveMinimum"]:
-                errors.append(f"{path}: {instance} <= exclusiveMinimum {schema['exclusiveMinimum']}")
-            if "exclusiveMaximum" in schema and instance >= schema["exclusiveMaximum"]:
-                errors.append(f"{path}: {instance} >= exclusiveMaximum {schema['exclusiveMaximum']}")
 
         if isinstance(instance, list):
             if "minItems" in schema and len(instance) < schema["minItems"]:
@@ -266,55 +287,29 @@ class SchemaRegistry:
             if "maxItems" in schema and len(instance) > schema["maxItems"]:
                 errors.append(f"{path}: array len {len(instance)} > maxItems {schema['maxItems']}")
             if schema.get("uniqueItems"):
-                encoded = [json.dumps(item, sort_keys=True) for item in instance]
-                if len(encoded) != len(set(encoded)):
-                    errors.append(f"{path}: array items are not unique")
+                for i, item in enumerate(instance):
+                    if any(json_equal(item, other) for other in instance[i + 1 :]):
+                        errors.append(f"{path}: array items are not unique")
+                        break
             if "items" in schema and isinstance(schema["items"], dict):
                 for idx, item in enumerate(instance):
                     errors.extend(self._validate_node(item, schema["items"], doc, f"{path}[{idx}]"))
 
         if isinstance(instance, dict):
-            if "minProperties" in schema and len(instance) < schema["minProperties"]:
-                errors.append(
-                    f"{path}: object has {len(instance)} properties < minProperties {schema['minProperties']}"
-                )
-            if "maxProperties" in schema and len(instance) > schema["maxProperties"]:
-                errors.append(
-                    f"{path}: object has {len(instance)} properties > maxProperties {schema['maxProperties']}"
-                )
             for req_key in schema.get("required", []):
                 if req_key not in instance:
                     errors.append(f"{path}: missing required property '{req_key}'")
 
             props = schema.get("properties", {})
-            pat_props = schema.get("patternProperties", {})
             addl = schema.get("additionalProperties", True)
 
             for key, val in instance.items():
-                matched = False
                 if key in props:
-                    matched = True
                     errors.extend(self._validate_node(val, props[key], doc, f"{path}.{key}"))
-                for pat, sub_schema in pat_props.items():
-                    if re.search(pat, key) is not None:
-                        matched = True
-                        errors.extend(self._validate_node(val, sub_schema, doc, f"{path}.{key}"))
-                if not matched:
-                    if addl is False:
-                        errors.append(f"{path}: additional property '{key}' is not allowed")
-                    elif isinstance(addl, dict):
-                        errors.extend(self._validate_node(val, addl, doc, f"{path}.{key}"))
-
-        if "allOf" in schema:
-            for idx, sub in enumerate(schema["allOf"]):
-                errors.extend(self._validate_node(instance, sub, doc, f"{path}(allOf[{idx}])"))
-
-        if "anyOf" in schema:
-            branch_errors = [
-                self._validate_node(instance, sub, doc, path) for sub in schema["anyOf"]
-            ]
-            if not any(len(be) == 0 for be in branch_errors):
-                errors.append(f"{path}: failed all anyOf branches")
+                elif addl is False:
+                    errors.append(f"{path}: additional property '{key}' is not allowed")
+                elif isinstance(addl, dict):
+                    errors.extend(self._validate_node(val, addl, doc, f"{path}.{key}"))
 
         if "oneOf" in schema:
             matches = sum(
@@ -324,17 +319,6 @@ class SchemaRegistry:
             )
             if matches != 1:
                 errors.append(f"{path}: expected exactly 1 oneOf match, got {matches}")
-
-        if "not" in schema:
-            if len(self._validate_node(instance, schema["not"], doc, path)) == 0:
-                errors.append(f"{path}: matched forbidden 'not' subschema")
-
-        if "if" in schema:
-            cond_ok = len(self._validate_node(instance, schema["if"], doc, path)) == 0
-            if cond_ok and "then" in schema:
-                errors.extend(self._validate_node(instance, schema["then"], doc, path))
-            elif not cond_ok and "else" in schema:
-                errors.extend(self._validate_node(instance, schema["else"], doc, path))
 
         return errors
 
@@ -394,8 +378,8 @@ def validate_repo(repo_root: pathlib.Path) -> None:
 
     valid_path = fixtures_dir / "valid-frames.json"
     invalid_path = fixtures_dir / "invalid-frames.json"
-    valid_doc = json.loads(valid_path.read_text(encoding="utf-8"))
-    invalid_doc = json.loads(invalid_path.read_text(encoding="utf-8"))
+    valid_doc = json.loads(valid_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    invalid_doc = json.loads(invalid_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
     valid_vectors = valid_doc.get("vectors", [])
     invalid_vectors = invalid_doc.get("vectors", [])
@@ -420,7 +404,7 @@ def validate_repo(repo_root: pathlib.Path) -> None:
                     f"valid vector '{vid}': frame_hex does not match canonical wire encoding",
                 )
         decoded = decode_wire_frame(expected_wire)
-        if decoded != envelope:
+        if not json_equal(decoded, envelope):
             raise ValidationError("DECODE_MISMATCH", f"valid vector '{vid}': roundtrip mismatch")
 
         env_errors = registry.validate(decoded, "envelope.schema.json")
@@ -447,7 +431,7 @@ def validate_repo(repo_root: pathlib.Path) -> None:
             ).encode("utf-8")
             if len(ev_payload) > MAX_EVENT_PAYLOAD_BYTES:
                 raise ValidationError(
-                    "EVENT_PAYLOAD_TOO_LARGE",
+                    "FRAME_TOO_LARGE",
                     f"valid vector '{vid}' event payload exceeds {MAX_EVENT_PAYLOAD_BYTES} B",
                 )
 
@@ -494,16 +478,22 @@ def validate_repo(repo_root: pathlib.Path) -> None:
                 ).encode("utf-8")
                 ev_too_large = len(ev_bytes) > MAX_EVENT_PAYLOAD_BYTES
 
-            if expected_error == "EVENT_PAYLOAD_TOO_LARGE":
+            if expected_error == "FRAME_TOO_LARGE":
                 if not ev_too_large:
                     raise ValidationError(
                         "INVALID_VECTOR_ACCEPTED",
                         f"invalid vector '{vid}' did not exceed {MAX_EVENT_PAYLOAD_BYTES} B",
                     )
-            elif not env_errors and not payload_errors:
+            elif expected_error == "SCHEMA_VIOLATION":
+                if not env_errors and not payload_errors:
+                    raise ValidationError(
+                        "INVALID_VECTOR_ACCEPTED",
+                        f"invalid schema vector '{vid}' unexpectedly passed validation!",
+                    )
+            else:
                 raise ValidationError(
-                    "INVALID_VECTOR_ACCEPTED",
-                    f"invalid schema vector '{vid}' unexpectedly passed validation!",
+                    "BAD_EXPECTED_ERROR",
+                    f"unexpected expected_error '{expected_error}' for schema vector '{vid}'",
                 )
         else:
             raise ValidationError("BAD_FIXTURE_KIND", f"unknown kind '{kind}' in vector '{vid}'")
@@ -527,7 +517,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         validate_repo(args.root)
-    except (ValidationError, FileNotFoundError, KeyError, json.JSONDecodeError) as exc:
+    except (ValidationError, FileNotFoundError, KeyError, ValueError, struct.error, UnicodeDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0

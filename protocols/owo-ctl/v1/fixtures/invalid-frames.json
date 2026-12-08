@@ -62,6 +62,14 @@
       "expected_error": "INVALID_FRAME"
     },
     {
+      "id": "wire_trailing_newline",
+      "kind": "wire",
+      "description": "Trailing newline inside length-prefixed frame is forbidden",
+      "declared_length": 26,
+      "payload_utf8": "{\"type\":\"ping\",\"ts_ms\":1}\n",
+      "expected_error": "INVALID_FRAME"
+    },
+    {
       "id": "schema_unknown_envelope_type",
       "kind": "schema",
       "description": "Unknown envelope type rejected",
@@ -176,7 +184,7 @@
           }
         }
       },
-      "expected_error": "EVENT_PAYLOAD_TOO_LARGE"
+      "expected_error": "FRAME_TOO_LARGE"
     },
     {
       "id": "schema_event_unknown_topic",
@@ -194,6 +202,18 @@
             "chunk": "hello"
           }
         }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_res_ok_integer_not_bool",
+      "kind": "schema",
+      "description": "Integer 1 must not satisfy const true in response envelope",
+      "envelope": {
+        "type": "res",
+        "id": 1,
+        "ok": 1,
+        "result": {}
       },
       "expected_error": "SCHEMA_VIOLATION"
     }

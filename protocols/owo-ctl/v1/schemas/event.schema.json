@@ -27,6 +27,7 @@
     },
     "topicPattern": {
       "type": "string",
+      "maxLength": 64,
       "pattern": "^([a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){1,3}|[a-z][a-z0-9_]*\\.\\*)$"
     },
     "eventEmitParams": {
@@ -60,10 +61,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["subscribed"],
+      "description": "Returned by both event.subscribe and event.unsubscribe with the caller's active topic list.",
       "properties": {
         "subscribed": {
           "type": "array",
           "maxItems": 32,
+          "uniqueItems": true,
           "items": { "$ref": "#/$defs/topicPattern" }
         }
       }

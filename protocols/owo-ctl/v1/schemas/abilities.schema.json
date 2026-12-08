@@ -104,7 +104,8 @@
         },
         "path": {
           "type": "string",
-          "pattern": "^[a-z0-9/_-]{1,64}$"
+          "pattern": "^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*$",
+          "maxLength": 64
         },
         "title": {
           "type": "string",
@@ -141,7 +142,7 @@
         "capabilities": {
           "type": "array",
           "maxItems": 64,
-          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+          "items": { "$ref": "hello.schema.json#/$defs/capability" }
         },
         "abilities": { "$ref": "#" }
       }

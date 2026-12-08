@@ -164,7 +164,7 @@ All payloads are normatively defined by Draft 2020-12 JSON Schemas under [`schem
 
 ### 6.7 Lightweight Event Pub/Sub ([`event.schema.json`](schemas/event.schema.json))
 
-- **`event.subscribe` / `event.unsubscribe` (`req`/`res`):** Subscribe/unsubscribe to allowlisted dot-delimited topic patterns (`speak.*`, `mux.session.attention`, `print.job.state`, `macros.trigger`, `hardware.device.hotplug`, `control.approval.staged`, `ctl.evicted`).
+- **`event.subscribe` / `event.unsubscribe` (`req`/`res`):** Subscribe/unsubscribe to allowlisted dot-delimited topic patterns (`speak.*`, `mux.session.attention`, `print.job.state`, `macros.trigger`, `hardware.device.hotplug`, `control.approval.staged`, `ctl.evicted`). Both methods share `eventSubscribeParams` and return `eventSubscribeResult` (`{ subscribed: [...] }` with the caller's remaining active topics).
 - **`event.emit` (`notify`, Product -> `owod` -> Subscribers):** Metadata-only event payload **`<= 4_096` bytes** (`4 KiB`). Zero raw transcripts, zero PTY text, zero secrets.
 - **`event.lagged` (`notify`, `owod` -> Subscriber):** Emitted when a subscriber's bounded queue drops coalesced/oldest events (`{ dropped_count, next_seq }`).
 
