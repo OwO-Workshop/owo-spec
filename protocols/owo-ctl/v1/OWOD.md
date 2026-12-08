@@ -170,7 +170,7 @@ Coordinates with centralized fleet update orchestration ([`OwO-Workshop/owo-spec
 Every OwO product MUST treat `owod` as strictly optional:
 - **Boot without `owod`:** If `owod.sock` does not exist or refuses connections, the product boots normally, watches `~/.config/owo/*.toml` via its own local `kqueue` watcher, serves its direct `0600` `AF_UNIX` `control.sock` (Service RPC v1), and verifies on-disk `~/Library/Application Support/owo/approvals/apr_*.json` for Pillar 5 Micro-Approvals.
 - **Zero-polling discovery:** When `owod.sock` is absent, the product's background `QOS_CLASS_UTILITY` `owo-ctl` client watches `~/Library/Application Support/owo/` with `EVFILT_VNODE` (`0%` idle CPU, zero timer polling) until `owod.sock` appears.
-- **Reconnect backoff & security halt:** On transient disconnect/EOF, reconnect using jittered exponential backoff (`250 ms`..`10 s`, or `100–250 ms` after `ctl.evicted` `"hub_draining"`). On security violations (`InsecurePermissions`, `SymlinkRefused`, `PeerUidMismatch`, `CodeSigningMismatch`), transition to fail-closed `SecurityHalted` (no retry loop) and emit a single plain-English diagnostic.
+- **Reconnect backoff & security halt:** On transient disconnect/EOF, reconnect using jittered exponential backoff (`250 ms`..`10 s`, or `100–250 ms` after `ctl.evicted` `"hub_draining"`). On security violations (`InsecurePermissions`, `SymlinkRefused`, `PeerUidMismatch`, `PeerAuth`), transition to fail-closed `SecurityHalted` (no retry loop) and emit a single plain-English diagnostic.
 
 ---
 
@@ -182,7 +182,7 @@ Every OwO product MUST treat `owod` as strictly optional:
 
 | Table | Key | Contents & Source of Truth |
 |---|---|---|
-| **`Registry`** | `service_id` | Live connection handle, kernel-attested `VerifiedPeer` (`euid`, `pid`, `pidversion`, `audit_token`, `signing_id`, `team_id`, `origin`), `version`, `instance_id`, `direct_socket_path`, `capabilities[]`, and live `AbilityManifest` (`commands[]`, `events[]`, `surfaces[]`). |
+| **`Registry`** | `service_id` | Live connection handle, kernel-attested `VerifiedPeer` (`euid`, `egid`, `pid`, `pidversion`, `audit_token`, `code_signing` [`signing_identifier`, `team_identifier`], `origin`), `version`, `instance_id`, `direct_socket_path`, `capabilities[]`, and live `AbilityManifest` (`commands[]`, `events[]`, `surfaces[]`). |
 | **`HealthTable`** | `service_id` | Latest `health.report` (`status`: `starting \| healthy \| degraded \| error \| stopping`, `uptime_secs`, `subsystems[]`, `heartbeat_age_ms`, `ui_hang_count`, `last_error`), merged with LaunchServices `OwOComponent` discovery to synthesize `offline` for installed-but-stopped products. |
 | **`ConfigGeneration`** | `file` (`ConfigFile`) | Monotonic `config_rev: u64`, per-file `blake3` digest, and active `theme_preset` (`themes/themes.json` 9-preset enum) maintained by `owod`'s `EVFILT_VNODE` watcher on `~/.config/owo/`. |
 | **`UpdateInventory`** | `service_id` | Zone B1 zero-network inventory: `installed_version`, last explicit check metadata (`available_version?`, `checked_at_unix_ms?`, `source: "owo-fetch" \| "homebrew" \| "none"`), and live `readiness` (`ready \| busy \| draining`, `busy_reason?`). |
@@ -202,7 +202,7 @@ Every `command.invoke` request (`command.schema.json`) executes this exact fail-
 2. **Zero-secrets gate (`RULE-036`):** Scan `arguments` for secret patterns (`owo_config::secrets::scan_json_for_secrets`). Any match fails closed immediately with `SECRET_REJECTED` without echoing the matched text.
 3. **Peer origin & PTY-ancestry gate:** Inspect the caller's kernel-attested `CallerOrigin` (`Product`, `HumanUi`, `LocalCli`, `AgentMcp`, `PtyDescendant`). `PtyDescendant` callers (any process descending from a registered `OwO Mux` PID via `PROC_PIDTBSDINFO`, 64-hop cap) are fail-closed rejected with `PTY_ANCESTRY_DENIED` on Mux orchestration and privileged hub mutations.
 4. **Fail-closed `mcp-policy.toml` evaluation:** Load/cache `~/.config/owo/mcp-policy.toml` (`0600`, `O_NOFOLLOW`; malformed or group/world-writable files fail closed to `default_action = "off"`, `immutable_via_mcp = true`). Combine policy tier with `CommandSpec.risk_tier` (`read_only | write | privileged | physical`) and `CommandSpec.requires_approval`:
-   - **`deny` / `off`:** Return `POLICY_DENIED`.
+   - **`off`, `tool_denylist`, or non-`read_only` command under `read-only`:** Return `POLICY_DENIED`.
    - **`prompt-user` (or `requires_approval == true`):**
      - If `approval_token` is absent: enforce per-PID approval staging rate limit (`5 cards/min`, `64` global pending max -> `RATE_LIMITED`), stage a Pillar 5 `ApprovalCard` (`apr_<32 hex>` via `arc4random_buf`, `600 s` TTL, bound to `command + sha256(canonical_arguments) + caller_audit_token_hash`, `high_risk` flag for optional `LAContext` Touch ID), emit `event.emit` on `control.approval.staged`, and return `ok: false` with `code: "APPROVAL_REQUIRED"`, `approval_id`, and `data: { ui_surface: "approve", expires_at_secs: 600, high_risk }`.
      - If `approval_token` is present: verify signature/binding (`command`, `sha256(canonical_arguments)`, caller `audit_token_hash`, `60 s` token TTL, unused). Atomically consume the single-use token before forwarding (replay or mismatch fails closed with `UNAUTHORIZED`).
@@ -279,7 +279,7 @@ The OwO Control view (`owo ui config`) MUST include a built-in **Control Console
 2. **Clean fallback triggers:** Only `ENOENT`, `ECONNREFUSED`, or `UNAVAILABLE` (daemon draining) trigger fallback to legacy per-service `control.sock` (Service RPC v1).
 3. **Never fall back on security errors:** `UNAUTHORIZED`, `PTY_ANCESTRY_DENIED`, `POLICY_DENIED`, `APPROVAL_REQUIRED`, `SECRET_REJECTED`, `PeerUidMismatch`, `SymlinkRefused`, or `InsecurePermissions` MUST fail closed immediately and MUST NEVER fall back to legacy sockets (preventing policy downgrade attacks).
 4. **Wire cross-talk immunity:** Legacy NDJSON sockets begin with `{` (`0x7B`), which decodes as `>= 0x7B000000` (`> 2 GiB >> 262_144` B) on `owod.sock`'s `u32 BE` framing and is rejected before allocation (`FRAME_TOO_LARGE`).
-5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`reason: "version_mismatch"`, `timeout_ms: 2000`) and retries once so `launchd` activates the new `owod` binary seamlessly.
+5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`{ target_version: env!("CARGO_PKG_VERSION"), timeout_ms: 2000 }`) and retries once so `launchd` activates the new `owod` binary seamlessly.
 
 ---
 
