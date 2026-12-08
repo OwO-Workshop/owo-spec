@@ -929,6 +929,18 @@ valid_cases = [
             },
         },
     ),
+    (
+        "valid [dispatch] defaults",
+        {
+            "schema_version": 1,
+            "dispatch": {
+                "default_host": "local",
+                "default_agent": "claude",
+                "helper_agent": "agy",
+                "helper_model": "gemini-2.5-flash",
+            },
+        },
+    ),
 ]
 
 for label, doc in valid_cases:
@@ -955,6 +967,12 @@ bundle_id = "com.example.betaviewer"
 app_name = "Beta Viewer"
 folder = "Tools"
 dock = false
+
+[dispatch]
+default_host = "local"
+default_agent = "claude"
+helper_agent = "agy"
+helper_model = "gemini-2.5-flash"
 """
     )
     errs = validate(schema, schema, toml_doc)
@@ -993,17 +1011,39 @@ invalid_cases = [
     ("folder blank", {"schema_version": 1, "mux": {"apps": {"demo": {"title": "Demo", "command": "/usr/bin/true", "folder": "  "}}}}),
     ("folder >64 chars", {"schema_version": 1, "mux": {"apps": {"demo": {"title": "Demo", "command": "/usr/bin/true", "folder": "f" * 65}}}}),
     ("dock non-boolean", {"schema_version": 1, "mux": {"apps": {"demo": {"title": "Demo", "command": "/usr/bin/true", "dock": "true"}}}}),
+    ("unknown key under dispatch", {"schema_version": 1, "dispatch": {"extra": "x"}}),
+    ("dispatch default_host starting with dash", {"schema_version": 1, "dispatch": {"default_host": "-bad"}}),
+    ("dispatch default_host with space", {"schema_version": 1, "dispatch": {"default_host": "my host"}}),
+    ("dispatch default_agent with traversal", {"schema_version": 1, "dispatch": {"default_agent": "../claude"}}),
+    ("dispatch helper_agent with space", {"schema_version": 1, "dispatch": {"helper_agent": "claude --fast"}}),
+    ("dispatch helper_model starting with dash", {"schema_version": 1, "dispatch": {"helper_model": "-bad-model"}}),
 ]
 
 for label, doc in invalid_cases:
     errs = validate(schema, schema, doc)
     if not errs:
         raise SystemExit(f"expected invalid case {label!r} to fail, but it passed!")
+
+speak_schema = json.loads((repo_root / "schemas" / "v1" / "speak.schema.json").read_text(encoding="utf-8"))
+for label, doc in [
+    ("speak mux_control_socket_enabled true", {"schema_version": 1, "mux_control_socket_enabled": True}),
+    ("speak mux_control_socket_enabled false", {"schema_version": 1, "mux_control_socket_enabled": False}),
+]:
+    errs = validate(speak_schema, speak_schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid speak case {label!r} to pass, got: {errs}")
+for label, doc in [
+    ("speak mux_control_socket_enabled non-bool", {"schema_version": 1, "mux_control_socket_enabled": "true"}),
+    ("speak unknown top-level key", {"schema_version": 1, "unknown_key": True}),
+]:
+    errs = validate(speak_schema, speak_schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid speak case {label!r} to fail, but it passed!")
 PY
 then
-  pass "mux.schema.json validates valid [mux.apps.<id>] configs and rejects all invalid cases fail-closed"
+  pass "mux.schema.json ([mux.apps.<id>], [dispatch]) and speak.schema.json (mux_control_socket_enabled) validate fail-closed"
 else
-  fail "mux.schema.json [mux.apps.<id>] validation test failed"
+  fail "mux.schema.json / speak.schema.json validation test failed"
 fi
 
 # Test 17: Validate print.schema.json [mux_bridge] table (valid & invalid cases)
