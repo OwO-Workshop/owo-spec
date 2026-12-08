@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1/schemas/update.schema.json",
+  "title": "owo-ctl/v1 update.* Payloads",
+  "description": "Schemas for zero-network Zone B1 update inventory, explicit user update checks, readiness reporting, and graceful drain handshakes.",
+  "oneOf": [
+    { "$ref": "#/$defs/updateStatusParams" },
+    { "$ref": "#/$defs/updateStatusResult" },
+    { "$ref": "#/$defs/updateCheckParams" },
+    { "$ref": "#/$defs/updateCheckResult" },
+    { "$ref": "#/$defs/updateReadinessParams" },
+    { "$ref": "#/$defs/updateDrainParams" },
+    { "$ref": "#/$defs/updateDrainResult" }
+  ],
+  "$defs": {
+    "readinessState": {
+      "type": "string",
+      "enum": ["ready", "busy", "draining"]
+    },
+    "updateSource": {
+      "type": "string",
+      "enum": ["owo-fetch", "homebrew", "none"]
+    },
+    "componentUpdateRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service_id", "installed_version", "readiness", "source"],
+      "properties": {
+        "service_id": { "$ref": "abilities.schema.json#/$defs/serviceId" },
+        "installed_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "available_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "checked_at_unix_ms": { "type": "integer", "minimum": 0 },
+        "source": { "$ref": "#/$defs/updateSource" },
+        "readiness": { "$ref": "#/$defs/readinessState" },
+        "busy_reason": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "updateStatusParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "service_id": { "$ref": "abilities.schema.json#/$defs/serviceId" }
+      }
+    },
+    "updateStatusResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["components"],
+      "properties": {
+        "components": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/componentUpdateRecord" }
+        }
+      }
+    },
+    "updateCheckParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["cached", "explicit_user"],
+          "description": "cached is pure Zone B1; explicit_user delegates to one-shot Zone B2 owo-fetch only on explicit user action."
+        },
+        "components": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "abilities.schema.json#/$defs/serviceId" }
+        }
+      }
+    },
+    "updateCheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "checked_at_unix_ms", "updates_available", "components"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["cached", "explicit_user"] },
+        "checked_at_unix_ms": { "type": "integer", "minimum": 0 },
+        "updates_available": { "type": "integer", "minimum": 0 },
+        "components": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/componentUpdateRecord" }
+        }
+      }
+    },
+    "updateReadinessParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service_id", "readiness"],
+      "properties": {
+        "service_id": { "$ref": "abilities.schema.json#/$defs/serviceId" },
+        "readiness": { "$ref": "#/$defs/readinessState" },
+        "busy_reason": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "updateDrainParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_version", "timeout_ms"],
+      "properties": {
+        "target_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "timeout_ms": { "type": "integer", "minimum": 500, "maximum": 60000 }
+      }
+    },
+    "updateDrainResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ready"],
+      "properties": {
+        "ready": { "type": "boolean" },
+        "busy_reason": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  }
+}

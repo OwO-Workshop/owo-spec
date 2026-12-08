@@ -40,12 +40,13 @@ jobs:
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
+            protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
             ui-kit/owo-ui.css ui-kit/owo-ui.js ui-kit/README.md \
             ui-kit/fonts/sub-SpaceGrotesk-700.woff2 ui-kit/fonts/sub-JetBrainsMono-400.woff2 \
             ui-kit/fonts/OFL-SpaceGrotesk.txt ui-kit/fonts/OFL-JetBrainsMono.txt \
-            scripts/check-themes.py \
+            scripts/check-themes.py scripts/validate-owo-ctl.py \
             templates/README.md \
             assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py \
             assets/product-icons/manifest.json assets/product-icons/svg/owo-maker.svg; do
@@ -58,6 +59,7 @@ jobs:
           python3 -m json.tool themes/themes.json > /dev/null
           python3 -m json.tool assets/product-icons/manifest.json > /dev/null
           python3 scripts/check-themes.py --check
+          python3 scripts/validate-owo-ctl.py
           node --check ui-kit/owo-ui.js
           python3 - <<'PY'
           import pathlib, re
@@ -126,6 +128,7 @@ jobs:
             TRADEMARK.md
             policies
             products
+            protocols
             schemas
             tokens
             themes
