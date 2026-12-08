@@ -234,7 +234,11 @@ impl CtlError {
         let retryable = matches!(self, Self::Timeout(_) | Self::Io { .. });
         let mut msg = self.to_string();
         if msg.len() > 1024 {
-            msg.truncate(1024);
+            let mut end = 1024;
+            while end > 0 && !msg.is_char_boundary(end) {
+                end -= 1;
+            }
+            msg.truncate(end);
         }
         ErrorObject::new(self.error_code(), msg).with_retryable(retryable)
     }

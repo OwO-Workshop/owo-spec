@@ -245,7 +245,8 @@ struct RawResOk {
     #[serde(rename = "type")]
     _kind: String,
     id: u64,
-    ok: bool,
+    #[serde(rename = "ok")]
+    _ok: bool,
     result: Map<String, Value>,
 }
 
@@ -255,7 +256,8 @@ struct RawResErr {
     #[serde(rename = "type")]
     _kind: String,
     id: u64,
-    ok: bool,
+    #[serde(rename = "ok")]
+    _ok: bool,
     error: ErrorObject,
 }
 
@@ -303,9 +305,6 @@ impl<'de> Deserialize<'de> for Envelope {
                 Some(Value::Bool(true)) => {
                     let raw: RawResOk =
                         serde_json::from_value(value).map_err(de::Error::custom)?;
-                    if !raw.ok {
-                        return Err(de::Error::custom("res ok mismatch"));
-                    }
                     Self::ResOk {
                         id: raw.id,
                         result: raw.result,
@@ -314,9 +313,6 @@ impl<'de> Deserialize<'de> for Envelope {
                 Some(Value::Bool(false)) => {
                     let raw: RawResErr =
                         serde_json::from_value(value).map_err(de::Error::custom)?;
-                    if raw.ok {
-                        return Err(de::Error::custom("res ok mismatch"));
-                    }
                     Self::ResErr {
                         id: raw.id,
                         error: raw.error,
@@ -476,6 +472,67 @@ pub struct HelloResult {
     pub idle_timeout_ms: u64,
     pub capabilities: Vec<String>,
     pub snapshot: HelloSnapshot,
+}
+
+impl HelloResult {
+    /// Validates `hello` response fields against `hello.schema.json#/$defs/helloResult`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.protocol != PROTOCOL_NAME {
+            return Err(CtlError::InvalidParams(format!(
+                "helloResult.protocol must be '{PROTOCOL_NAME}', got '{}'",
+                self.protocol
+            )));
+        }
+        if self.negotiated_version != 1 {
+            return Err(CtlError::InvalidParams(format!(
+                "helloResult.negotiated_version must be 1, got {}",
+                self.negotiated_version
+            )));
+        }
+        if self.daemon_version.is_empty() || self.daemon_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "daemon_version length must be 1..=64".into(),
+            ));
+        }
+        let valid_session = self.session_id.strip_prefix("ses_").is_some_and(|hex| {
+            (16..=64).contains(&hex.len())
+                && hex
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        });
+        if !valid_session {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid session_id '{}'",
+                self.session_id
+            )));
+        }
+        if self.max_frame_bytes < MIN_NEGOTIATED_FRAME_BYTES
+            || self.max_frame_bytes as usize > MAX_FRAME_BYTES
+        {
+            return Err(CtlError::InvalidParams(format!(
+                "helloResult.max_frame_bytes {} outside {MIN_NEGOTIATED_FRAME_BYTES}..={MAX_FRAME_BYTES}",
+                self.max_frame_bytes
+            )));
+        }
+        if !(1_000..=60_000).contains(&self.ping_interval_ms) {
+            return Err(CtlError::InvalidParams(format!(
+                "ping_interval_ms {} outside 1000..=60000",
+                self.ping_interval_ms
+            )));
+        }
+        if !(3_000..=300_000).contains(&self.idle_timeout_ms) {
+            return Err(CtlError::InvalidParams(format!(
+                "idle_timeout_ms {} outside 3000..=300000",
+                self.idle_timeout_ms
+            )));
+        }
+        if self.capabilities.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "capabilities exceeds maxItems 64".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Risk tier for an advertised product command (`abilities.schema.json#/$defs/riskTier`).
@@ -1040,6 +1097,20 @@ pub struct UpdateStatusParams {
 /// Alias matching the issue/spec short name `UpdateStatus`.
 pub type UpdateStatus = UpdateStatusParams;
 
+impl UpdateStatusParams {
+    /// Validates `update.status` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if let Some(ref sid) = self.service_id
+            && !is_valid_service_id(sid)
+        {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{sid}'"
+            )));
+        }
+        Ok(())
+    }
+}
+
 /// `update.status` response result (`update.schema.json#/$defs/updateStatusResult`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1054,6 +1125,27 @@ pub struct UpdateCheckParams {
     pub mode: UpdateCheckMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub components: Option<Vec<String>>,
+}
+
+impl UpdateCheckParams {
+    /// Validates `update.check` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if let Some(ref comps) = self.components {
+            if comps.len() > 32 {
+                return Err(CtlError::InvalidParams(
+                    "update.check components exceeds maxItems 32".into(),
+                ));
+            }
+            for sid in comps {
+                if !is_valid_service_id(sid) {
+                    return Err(CtlError::InvalidParams(format!(
+                        "invalid component service_id '{sid}'"
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 /// `update.check` response result (`update.schema.json#/$defs/updateCheckResult`).
@@ -1076,12 +1168,50 @@ pub struct UpdateReadinessParams {
     pub busy_reason: Option<String>,
 }
 
+impl UpdateReadinessParams {
+    /// Validates `update.readiness` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_service_id(&self.service_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{}'",
+                self.service_id
+            )));
+        }
+        if let Some(ref reason) = self.busy_reason
+            && (reason.is_empty() || reason.len() > 128)
+        {
+            return Err(CtlError::InvalidParams(
+                "busy_reason length must be 1..=128".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// `update.drain` request params (`update.schema.json#/$defs/updateDrainParams`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UpdateDrainParams {
     pub target_version: String,
     pub timeout_ms: u64,
+}
+
+impl UpdateDrainParams {
+    /// Validates `update.drain` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.target_version.is_empty() || self.target_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "target_version length must be 1..=64".into(),
+            ));
+        }
+        if !(500..=60_000).contains(&self.timeout_ms) {
+            return Err(CtlError::InvalidParams(format!(
+                "update.drain timeout_ms {} outside 500..=60000",
+                self.timeout_ms
+            )));
+        }
+        Ok(())
+    }
 }
 
 /// `update.drain` response result (`update.schema.json#/$defs/updateDrainResult`).

@@ -98,6 +98,7 @@ impl<S: Read + Write> CtlClient<S> {
         let result_map = self.call_raw("hello", params)?;
         let res: HelloResult = serde_json::from_value(Value::Object(result_map))
             .map_err(|err| CtlError::InvalidFrame(format!("invalid hello result: {err}")))?;
+        res.validate()?;
         self.max_frame_bytes = (res.max_frame_bytes as usize).min(MAX_FRAME_BYTES);
         self.handshaken = true;
         Ok(res)

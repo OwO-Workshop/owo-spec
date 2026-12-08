@@ -174,14 +174,23 @@ pub fn darwin_user_temp_dir() -> Option<PathBuf> {
 /// Legacy `0755` user-owned directories are auto-tightened to `0700` via `O_DIRECTORY | O_NOFOLLOW`
 /// + `fchmod` (Pillar 6 self-healing).
 pub fn ensure_socket_dir(dir: &Path) -> Result<(), CtlError> {
-    if !dir.exists() {
-        let _guard = UMASK_LOCK.lock().map_err(|_| CtlError::LockPoisoned)?;
-        // SAFETY: `umask()` is serialized by `UMASK_LOCK` and restored immediately.
-        let prev = unsafe { libc::umask(0o077) };
-        let created = fs::create_dir_all(dir);
-        // SAFETY: restores the prior process umask under `UMASK_LOCK`.
-        unsafe { libc::umask(prev) };
-        created.map_err(|err| CtlError::io(format!("create_dir_all {}", dir.display()), err))?;
+    match fs::symlink_metadata(dir) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            return Err(CtlError::SymlinkRefused(dir.to_path_buf()));
+        }
+        Ok(_) => {}
+        Err(ref err) if err.kind() == std::io::ErrorKind::NotFound => {
+            let _guard = UMASK_LOCK.lock().map_err(|_| CtlError::LockPoisoned)?;
+            // SAFETY: `umask()` is serialized by `UMASK_LOCK` and restored immediately.
+            let prev = unsafe { libc::umask(0o077) };
+            let created = fs::create_dir_all(dir);
+            // SAFETY: restores the prior process umask under `UMASK_LOCK`.
+            unsafe { libc::umask(prev) };
+            created.map_err(|e| CtlError::io(format!("create_dir_all {}", dir.display()), e))?;
+        }
+        Err(err) => {
+            return Err(CtlError::io(format!("lstat {}", dir.display()), err));
+        }
     }
 
     let c_path = CString::new(dir.as_os_str().as_bytes()).map_err(|_| CtlError::InvalidPath {

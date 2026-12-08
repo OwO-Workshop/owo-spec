@@ -201,6 +201,16 @@ mod macos {
 
         let mut ready = PollReady::default();
         for ev in &events[..n as usize] {
+            if (ev.flags & libc::EV_ERROR) != 0 {
+                if ev.data != 0 {
+                    let errno = i32::try_from(ev.data).unwrap_or(libc::EINVAL);
+                    return Err(CtlError::io(
+                        "kevent(EV_ERROR)",
+                        std::io::Error::from_raw_os_error(errno),
+                    ));
+                }
+                continue;
+            }
             if ev.filter == libc::EVFILT_READ {
                 ready.readable = true;
             }
@@ -389,7 +399,7 @@ mod posix {
         }
 
         pub(super) fn wait_change(&mut self, timeout: Duration) -> Result<bool, CtlError> {
-            let deadline = Instant::now() + timeout;
+            let deadline = Instant::now().checked_add(timeout);
             let step = Duration::from_millis(25);
             loop {
                 if let Ok(meta) = fs::symlink_metadata(&self.dir) {
@@ -399,12 +409,17 @@ mod posix {
                         return Ok(true);
                     }
                 }
-                let now = Instant::now();
-                if now >= deadline {
-                    return Ok(false);
-                }
-                let remaining = deadline.saturating_duration_since(now);
-                std::thread::sleep(remaining.min(step));
+                let sleep_for = match deadline {
+                    Some(dl) => {
+                        let now = Instant::now();
+                        if now >= dl {
+                            return Ok(false);
+                        }
+                        dl.saturating_duration_since(now).min(step)
+                    }
+                    None => step,
+                };
+                std::thread::sleep(sleep_for);
             }
         }
     }

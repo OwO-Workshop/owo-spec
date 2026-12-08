@@ -69,7 +69,7 @@ pub fn negotiate_hello(
         .max_frame_bytes
         .min(config.max_frame_bytes)
         .min(MAX_FRAME_BYTES as u32);
-    Ok(HelloResult {
+    let res = HelloResult {
         protocol: PROTOCOL_NAME.to_owned(),
         negotiated_version: negotiated,
         daemon_version: config.daemon_version.clone(),
@@ -79,7 +79,9 @@ pub fn negotiate_hello(
         idle_timeout_ms: config.idle_timeout_ms,
         capabilities: config.capabilities.clone(),
         snapshot,
-    })
+    };
+    res.validate()?;
+    Ok(res)
 }
 
 /// Bidirectional `owo-ctl/v1` server-side session using even request IDs (`2, 4, 6, ...`).

@@ -178,34 +178,32 @@ impl FrameDecoder {
                 "decoder is poisoned after prior framing error".into(),
             ));
         }
-        // Fail closed before buffering more than header + max_frame_bytes for a single pending frame.
-        let hard_cap = FRAME_HEADER_LEN.saturating_add(self.max_frame_bytes);
-        if self.buf.len().saturating_add(chunk.len()) > hard_cap && self.buf.len() < FRAME_HEADER_LEN
-        {
-            // Check header as soon as 4 bytes are available before growing buffer arbitrarily.
+        // Fail closed before buffering arbitrarily large chunks.
+        let hard_cap = FRAME_HEADER_LEN
+            .saturating_add(self.max_frame_bytes)
+            .saturating_mul(2);
+        let new_len = self.buf.len().saturating_add(chunk.len());
+        if self.buf.len() < FRAME_HEADER_LEN && new_len >= FRAME_HEADER_LEN {
             let mut hdr = [0u8; FRAME_HEADER_LEN];
             let have = self.buf.len();
             hdr[..have].copy_from_slice(&self.buf);
             let need = FRAME_HEADER_LEN - have;
-            if chunk.len() >= need {
-                hdr[have..].copy_from_slice(&chunk[..need]);
-                if let Err(err) = validate_frame_len(u32::from_be_bytes(hdr), self.max_frame_bytes)
-                {
-                    self.poisoned = true;
-                    self.buf.clear();
-                    return Err(err);
-                }
-            }
-        }
-        self.buf.extend_from_slice(chunk);
-        if self.buf.len() >= FRAME_HEADER_LEN {
-            let hdr = [self.buf[0], self.buf[1], self.buf[2], self.buf[3]];
+            hdr[have..].copy_from_slice(&chunk[..need]);
             if let Err(err) = validate_frame_len(u32::from_be_bytes(hdr), self.max_frame_bytes) {
                 self.poisoned = true;
                 self.buf.clear();
                 return Err(err);
             }
         }
+        if new_len > hard_cap {
+            self.poisoned = true;
+            self.buf.clear();
+            return Err(CtlError::FrameTooLarge {
+                len: new_len,
+                max: hard_cap,
+            });
+        }
+        self.buf.extend_from_slice(chunk);
         Ok(())
     }
 

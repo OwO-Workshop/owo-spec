@@ -134,7 +134,8 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     parsed.validate()?;
                 }
                 "hello.schema.json#/$defs/helloResult" => {
-                    let _parsed: HelloResult = serde_json::from_value(payload_val)?;
+                    let parsed: HelloResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
                 }
                 "hello.schema.json#/$defs/registerParams" => {
                     let parsed: RegisterParams = serde_json::from_value(payload_val)?;
@@ -171,10 +172,12 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     parsed.validate()?;
                 }
                 "update.schema.json#/$defs/updateCheckParams" => {
-                    let _parsed: UpdateCheckParams = serde_json::from_value(payload_val)?;
+                    let parsed: UpdateCheckParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
                 }
                 "update.schema.json#/$defs/updateDrainParams" => {
-                    let _parsed: UpdateDrainParams = serde_json::from_value(payload_val)?;
+                    let parsed: UpdateDrainParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
                 }
                 "event.schema.json#/$defs/eventSubscribeParams" => {
                     let parsed: EventSubscribeParams = serde_json::from_value(payload_val)?;
@@ -570,6 +573,25 @@ fn uds_hardened_listener_handshake_and_bidirectional_flow() -> TestResult {
         .join()
         .map_err(|_| "server thread panicked")?
         .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+
+    // Verify to_error_object truncates multi-byte UTF-8 safely without panicking.
+    let multibyte = "é".repeat(600);
+    let err_obj = CtlError::InvalidFrame(multibyte).to_error_object();
+    if err_obj.message.len() > 1024 {
+        return Err("truncated error message exceeded 1024 bytes".into());
+    }
+
+    // Verify broken symlink at dir returns SymlinkRefused.
+    let broken_link = dir.path().join("broken-link");
+    std::os::unix::fs::symlink(dir.path().join("nonexistent-target"), &broken_link)?;
+    if !matches!(
+        ensure_socket_dir(&broken_link),
+        Err(CtlError::SymlinkRefused(_))
+    ) {
+        return Err("broken symlink dir must return SymlinkRefused".into());
+    }
+    let _ = fs::remove_file(&broken_link);
+
     Ok(())
 }
 
