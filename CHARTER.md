@@ -6,7 +6,7 @@ If a local repo doc or convenience shortcut conflicts with this charter, this ch
 
 ---
 
-## 1. The Five Non-Negotiable Pillars
+## 1. The Six Non-Negotiable Pillars
 
 ### Pillar 1 - Free & Open Source Forever
 - **Zero telemetry, zero analytics, zero phone-home.** No crash reporters, usage pings, update nagware, license checks, or silent background requests.
@@ -50,6 +50,12 @@ Every product in The OwO Line is agent-first by construction — **anything a hu
 - **Mandatory per-product MCP surface:** Every OwO product MUST expose its own local MCP surface over `0600` `AF_UNIX` **Service RPC v1**, invokable both standalone (`<product> mcp` / `owo mcp --service <product>`) and through the unified router (`owo mcp` / `owo mcp --profile {dev,maker,hardware}`) using canonical underscore wire names (`owo_<service>_<action>`: `owo_control_*` / `owo_config_*`, `owo_mux_*`, `owo_speak_*`, `owo_hardware_*`, `owo_macros_*`, `owo_print_*`, `owo_maker_*`, `owo_harness_*`).
 - **100% Agent-User Action Parity (zero GUI-only capabilities):** Every user-facing capability — config edits, theme/layout/view switches, session/folder management, hardware/keypad/macro configuration, local 3D printer slicing/inspection/control, transcript search, and modular package installs — MUST route through the exact same core command layer and be invokable by an agent via MCP.
 - **Fail-closed trust-boundary pairing (`prompt-user` Micro-Approval Cards):** Everyday, non-destructive actions execute directly via MCP according to `~/.config/owo/mcp-policy.toml`. Privileged or trust-boundary actions (installing software, modifying `mcp-policy.toml`, enabling `allow_orchestrate`, unlocking encrypted `OwO Speak` transcripts/vaults, destructive hardware resets/flashes, Vial EEPROM writes, or physical 3D printer actions `start_print` / `set_temps` / `stop_print` / `send_gcode`) remain **100% invokable by the agent via MCP**, resolving to `prompt-user`: the service stages the exact diff/action (including live bed camera frame, temps, and Vortek/AMS filament mapping for `OwO Print`) and opens a 1-click human **Micro-Approval Card** (via `owo ui`, in an `OwO Mux` webview session or a loopback browser tab) or macOS Touch ID confirmation so prompt-injected agents can never silently cross trust boundaries.
+
+### Pillar 6 - UX First & "Just Works"
+Everything in The OwO Line is **UX first** — every product should **"Just Work"** out of the box:
+- **Zero manual setup tax:** Installing and launching any OwO app, CLI, or `owo ui` surface MUST work immediately without forcing the user to hand-edit TOML files, fix `chmod 0600` permissions, or hunt through docs to unblock basic actions.
+- **Self-healing first-run & upgrades:** Missing or legacy config files (e.g. absent `~/.config/owo/mcp-policy.toml`, missing `schema_version = 1`, or legacy `0644` permissions) MUST auto-bootstrap sensible defaults, auto-migrate cleanly on load, or offer an obvious 1-click repair right where the user sees the issue — never silently locking the UI into dead-end `403` or uneditable read-only screens.
+- **Fail-closed for untrusted callers, effortless for the human:** Pillar 2's fail-closed gates protect against untrusted agents, prompt injection, and network exposure — they must never degrade the human user's own local controls into cryptic errors. Every error state must say what happened in plain English and give a direct 1-click recovery path.
 
 ---
 
