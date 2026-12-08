@@ -155,14 +155,14 @@ State transitions:
 4. **`IDLE_ARMED` -> `EXITING` -> `COLD_IDLE`:** When `IDLE_IDENT` fires with zero attached peers and zero UI sessions, `owod` flushes audit logs, closes its kqueue FD, and exits `0` without unlinking `launchd` sockets.
 5. **`ACTIVE` | `IDLE_ARMED` -> `DRAINING` -> `EXITING`:** Triggered by `SIGTERM`, `owo daemon drain`, `owo-update` / `owo-ship`, or CLI version-mismatch detection.
 
-### 2.6 Graceful Drain & Handoff Contract (`owo-update` / `owo-ship` / `brew upgrade`)
+### 2.6 Graceful Drain & Handoff Contract (`owo update` / `owo-ship` / `brew upgrade`)
 
-Coordinates with centralized fleet update orchestration ([`OwO-Workshop/owo-spec#44`](https://github.com/OwO-Workshop/owo-spec/issues/44): verify-before-touch, busy-product refusal, atomic swap + health rollback, `owod` self-update **last**):
+Coordinates with centralized fleet update orchestration (§3.4: verify-before-touch, busy-product refusal, atomic swap + health rollback, `owod` self-update **last**):
 
-1. **Pre-swap verification:** Zone B3 verifies SHA-256, SLSA Sigstore `.sigstore.json`, Developer ID Team ID, dual-stapled notarization, and zero-network entitlements **before** touching disk, then atomically swaps the `owod` binary via `rename(2)`.
-2. **Drain trigger:** The updater (or `owo` CLI on detecting `hello.daemon_version != own_version`) sends `update.drain` (`{ target_version, timeout_ms }`, default `2000 ms`, capped below `ExitTimeOut = 5 s`) or `SIGTERM`.
-3. **Peer notification:** `owod` transitions to `DRAINING`, stops accepting new non-health RPCs (returning `UNAVAILABLE` with `retryable: true`), and broadcasts `event.emit` on topic `ctl.evicted` with `{ reason: "hub_draining", reconnect_after_ms: 150 }` to every connected product.
-4. **In-flight completion:** `owod` waits up to `timeout_ms` for in-flight `req` frames to complete, then closes peer streams cleanly and exits `0` **without unlinking** `owod.sock` or `ui.sock`.
+1. **Pre-swap verification:** Zone B3 verifies SHA-256, SLSA Sigstore `.sigstore.json`, Developer ID Team ID, dual-stapled notarization, and zero-network entitlements (or signed local `dev` `.play-kit` manifest) **before** touching disk, then atomically swaps the `owod` binary via `rename(2)`.
+2. **Drain trigger:** The updater (or `owo` CLI on detecting `hello.daemon_version != own_version`) sends `update.drain` (`{ target_version, deadline_ms }`, default `2000 ms`, capped below `ExitTimeOut = 5 s`) or `SIGTERM`.
+3. **Peer notification:** `owod` transitions to `DRAINING`, stops accepting new non-health RPCs (returning `UNAVAILABLE` with `retryable: true`), and broadcasts `hub.draining` (`{ target_version, reason: "self_update" | "daemon_drain" | "version_mismatch", deadline_ms, reconnect_after_ms: 150, handoff_mode: "launchd_fd" }`, plus legacy `ctl.evicted` `{ reason: "hub_draining", reconnect_after_ms: 150 }` for compatibility) to every connected product.
+4. **In-flight completion:** `owod` waits up to `deadline_ms` for in-flight `req` frames to complete, then closes peer streams cleanly and exits `0` **without unlinking** `owod.sock` or `ui.sock`.
 5. **Zero-drop handoff:** Because `launchd` holds the listening socket FDs open across the exit, reconnecting products (`100–250 ms` jittered delay) never observe `ECONNREFUSED`. `launchd` immediately spawns the newly swapped `owod` binary on the first `connect()`, and each product re-sends idempotent `hello` + `register` to reconstruct `owod`'s in-memory registry.
 
 ### 2.7 Pillar 1 Standalone-First Fallback (Mandatory for Products)
@@ -210,6 +210,82 @@ Every `command.invoke` request (`command.schema.json`) executes this exact fail-
 5. **Forward & bound response:** Forward `command.invoke` over the target product's persistent `owod.sock` connection using an even daemon-initiated `req.id` (`2, 4, 6, ...`), bounded by `timeout_ms` (default `2_500 ms`, cap `30_000 ms`; long jobs such as 3D slicing return a `job_id` immediately and report progress via `event.emit`). Scan response for secrets (`RULE-036`), enforce `<= 262_144` B, and return `CommandInvokeResult` (`{ command, service_id, duration_ms, output }`).
 6. **Redacted audit & live console publish:** Append a redacted JSONL entry (`ts_ms`, `pid`, `pidversion`, `signing_id`, `origin`, `command`, `decision`, `approval_state`, `duration_ms`, `ok`, `error_code?`, `bytes`) to `~/Library/Application Support/owo/mcp/audit.jsonl` (`0600`) and push a redacted summary frame to the `owo ui` Control Console ring buffer (§4.2).
 
+### 3.4 Centralized Update Orchestration (`update.check`, `update.prepare`, `update.drain`, `update.apply`, `hub.draining`)
+
+All OwO product updates flow through `owo-control` / `owod` via one unified `owo update` command (and matching `owo ui install` / `owo mcp` actions), eliminating ad-hoc per-app updaters and guaranteeing safe, ordered drains and automatic rollback across the fleet.
+
+#### Update State Machine
+
+```text
+  +------+  update.check   +----------+  update.apply (Pillar 5 gate)
+  | IDLE | --------------> | CHECKING | ------------------------------+
+  +------+                 +----------+                               |
+     ^                                                                v
+     |                                                          +-----------+
+     | (dry_run / all up to date)                               | PREPARING | (update.prepare -> running apps)
+     +----------------------------------------------------------+-----------+
+     |                                                                | ready: true (or force: true)
+     |                                                                v
+     | (verify failed -> abort, zero apps touched)              +-----------+
+     +<-------------------------------------------------------- | VERIFYING | (Zone B2 owo-fetch + Zone B3 SHA-256
+     |                                                          +-----------+  + Dev ID/notarization/dev manifest)
+     |                                                                | verified
+     |                                                                v
+     | (drain timeout -> abort target, keep old binary)         +-----------+
+     +<-------------------------------------------------------- | DRAINING  | (update.drain deadline_ms)
+     |                                                          +-----------+
+     |                                                                | flushed & exited
+     |                                                                v
+     |                                                          +-----------+
+     |                                                          | SWAPPING  | (atomic backup + rename(2) + relaunch)
+     |                                                          +-----------+
+     |                                                                |
+     |                                                                v
+     |   reconnect target_version + healthy   +---------------+  +---------------+
+     +<-------------------------------------- |   COMMITTED   |<-| HEALTH_VERIFY |
+     |                                        +---------------+  +---------------+
+     |                                                                | fail / timeout
+     |   restore backup + relaunch old        +---------------+       |
+     +<-------------------------------------- | ROLLING_BACK  |<------+
+                                              +---------------+
+```
+
+#### Normative Orchestration Invariants
+1. **Version & Channel Diff (`update.check`):**
+   - Aggregates live registered versions from every connected product (`register`/`health.report`) plus installed-but-stopped binaries discovered on disk via LaunchServices `OwOComponent` metadata.
+   - Compares against the configured channel (`release` | `homebrew` | optional local `dev` `.play-kit` manifest) and returns per-service `diffs[]` (`current_version`, `target_version`, `channel`, `sha256`, `requires_restart`, `blocked_reason?`).
+   - `mode: "cached"` is pure Zone B1 (zero network); `mode: "explicit_user"` delegates strictly to one-shot Zone B2 `owo-fetch` + Zone B3 offline verification on explicit human action (never background-polled).
+2. **Pillar 5 Confirmation Gate (`update.apply`):**
+   - `update.apply` MUST NEVER mutate binaries silently.
+   - **CLI callers (`CallerOrigin::LocalCli`):** Requires interactive TTY confirmation or explicit `--yes` (`confirmed: true`).
+   - **UI / MCP callers (`CallerOrigin::HumanUi` / `AgentMcp`):** Requires a single-use Pillar 5 Micro-Approval Card token (`approval_token: "apr_..."`) bound to the exact update plan (`components`, `channel`, `force`). Missing or invalid tokens fail closed with `APPROVAL_REQUIRED` (staging a card at `owo ui approve`) or `UNAUTHORIZED`.
+   - `dry_run: true` skips draining and swapping, returning the computed deterministic `order` and `outcome: "planned"` items.
+3. **Busy-Product Protection (`update.prepare`):**
+   - Before draining any running product, `owod` sends `update.prepare` (`{ target_version, force }`).
+   - A product busy with an uninterruptible user workflow replies `{ ready: false, busy_reason: "active_print_job" | "active_dictation" | ..., retry_after_ms }`.
+   - Unless `force: true` was explicitly confirmed, `owod` MUST record `outcome: "refused_busy"` for that service and MUST NOT drain or kill it.
+4. **Verify-Before-Touch (Zone B2 -> Zone B3):**
+   - `owod` downloads (via one-shot Zone B2 `owo-fetch`) and cryptographically verifies every target artifact in Zone B3 (**SHA-256** matching `diffs[].sha256`, macOS **Developer ID code signature**, **dual-stapled Apple notarization**, and **zero-network entitlements lint** — or signed local `dev` `.play-kit` manifest) **before** sending `update.drain` to any running product. Any verification failure aborts cleanly with zero running apps disturbed.
+5. **Graceful Drain (`update.drain`):**
+   - `owod` sends `update.drain` (`{ target_version, deadline_ms }`, `500..=60_000` ms) so each product flushes durable state (`OwO Mux` saves `sessions.json`, `OwO Speak` finishes/commits current utterance, closes sockets) and exits cleanly within `deadline_ms`.
+   - If a product fails to drain before `deadline_ms` expires, `owod` aborts the swap for that product (`outcome: "failed"`, `reason: "drain_timeout"`) without corrupting on-disk state.
+6. **Atomic Swap, Health Verification & Automatic Rollback:**
+   - `owod` stages the previous binary/`.app` to a sibling backup path on the same APFS volume, atomically swaps the verified new artifact via `rename(2)`, and relaunches the target.
+   - `owod` waits for the relaunched product to reconnect on `owod.sock` (`hello` + `register` + `health.report`) reporting `version == target_version` and `status == "healthy"` within the health verification deadline.
+   - If the relaunched product crashes, reports `error`/`degraded`, reports the wrong version, or times out, `owod` automatically swaps the previous backup back into place, relaunches it, and returns `outcome: "rolled_back"` (`rolled_back: true`).
+7. **Deterministic Ordering (`owod` Last):**
+   - `owod` always computes and executes updates in strict dependency order:
+     1. **Leaf products first:** `speak`, `macros`, `print`, `maker`, `harness` (and `hardware` / `owo-hw-broker` when present).
+     2. **Cockpit next:** `mux` (`OwO Mux.app` flushes `sessions.json` and restarts).
+     3. **Hub daemon last:** `owod` updates itself **last** by broadcasting `hub.draining` (`{ target_version, reason: "self_update", deadline_ms, reconnect_after_ms: 150, handoff_mode: "launchd_fd" }`), atomically swapping its binary, and exiting `0` without unlinking `launchd`-managed sockets so `launchd` performs a zero-drop bound-FD handoff (§2.6).
+
+#### Unified `owo update` Flow (CLI, UI & MCP)
+- **CLI:**
+  - `owo update --check [--channel release|homebrew|dev] [--json]` -> `update.check` (`mode: "explicit_user"`).
+  - `owo update [<service>...] [--channel release|homebrew|dev] [--dry-run] [--yes] [--force] [--json]` -> `update.check` + interactive confirmation (or `--yes`) -> `update.apply`.
+- **UI (`owo ui install`):** Displays the live `update.check` diff table (current vs target version, channel, SHA-256 badge, `blocked_reason`), and clicking *Update* stages/consumes a Pillar 5 Micro-Approval Card (`owo ui approve`) before invoking `update.apply`.
+- **MCP (`owo mcp`):** `owo_control_check_updates` maps to `update.check`; `owo_control_apply_update` maps to `update.apply` and ALWAYS resolves to `prompt-user` (1-click Micro-Approval Card), never auto-applying silently.
+
 ---
 
 ## 4. Thin Facades
@@ -245,7 +321,7 @@ The OwO Control view (`owo ui config`) MUST include a built-in **Control Console
 1. **Default Mode — Live Command I/O Stream:**
    - Streams a live, redacted control-plane feed of `owo-ctl/v1` commands and responses flowing through `owod`, backed by a bounded in-memory ring buffer in `owod` (default `256` entries; zero plaintext argument persistence on disk) delivered to `owo ui` over `ui.sock` (or the authenticated loopback session).
    - Every stream row displays:
-     - `ts_ms` (wall/monotonic timestamp), `req_id`, and `method` (`command.invoke`, `abilities.get`, `health.get`, `theme.set`, `config.changed`, `update.status`, `update.drain`, `register`).
+     - `ts_ms` (wall/monotonic timestamp), `req_id`, and `method` (`command.invoke`, `abilities.get`, `health.get`, `theme.set`, `config.changed`, `update.status`, `update.check`, `update.prepare`, `update.drain`, `update.apply`, `hub.draining`, `register`).
      - Target `service_id` and namespaced `command` (e.g. `mux.open_session`, `speak.health`, `print.status`).
      - `caller_origin` badge (`HumanUi`, `LocalCli`, `AgentMcp`, `Product`, `PtyDescendant`).
      - Latency (`duration_ms`), outcome (`ok` or stable error `code`), and `approval_state` (`direct` | `staged` | `approved` | `denied`).
@@ -269,6 +345,7 @@ The OwO Control view (`owo ui config`) MUST include a built-in **Control Console
 | `owo abilities [--service <id>] [--offline] [--json]` | `abilities.get` | LaunchServices `OwOComponent` discovery + direct `0600` `control.sock` Service RPC v1 `service/describe` |
 | `owo health [--service <id>] [--probe-live] [--json]` | `health.get` | Direct `0600` `control.sock` `ping` + `health` (`250 ms` probe timeout) |
 | `owo run <service>.<command> [--args '<json>'] [--approval-token <apr_...>] [--timeout-ms <n>] [--json]` | `command.invoke` | Direct `0600` `control.sock` `tools/call` with local fail-closed `mcp-policy.toml` + on-disk `approvals/apr_*.json` check |
+| `owo update [--check] [<service>...] [--channel release\|homebrew\|dev] [--dry-run] [--yes] [--force] [--json]` | `update.check` / `update.apply` (orchestrates `update.prepare`, `update.drain`, `hub.draining`) | Direct Zone B2 `owo-fetch` + Zone B3 offline verifier + per-service `control.sock` drain fallback when `owod` is absent |
 | `owo daemon install [--dry-run]` | Writes LaunchAgent plist (`384` = `0o600`), `launchctl bootout` + `bootstrap gui/<uid>` | N/A |
 | `owo daemon uninstall [--dry-run]` | `update.drain` + `launchctl bootout` + remove plist | N/A |
 | `owo daemon status [--json]` | Connects to `owod.sock` (`hello` + `health.get`) | Reports `stopped` / `not_installed` (`exit 0` in `--json`) |
@@ -279,7 +356,7 @@ The OwO Control view (`owo ui config`) MUST include a built-in **Control Console
 2. **Clean fallback triggers:** Only `ENOENT`, `ECONNREFUSED`, or `UNAVAILABLE` (daemon draining) trigger fallback to legacy per-service `control.sock` (Service RPC v1).
 3. **Never fall back on security errors:** `UNAUTHORIZED`, `PTY_ANCESTRY_DENIED`, `POLICY_DENIED`, `APPROVAL_REQUIRED`, `SECRET_REJECTED`, `PeerUidMismatch`, `SymlinkRefused`, or `InsecurePermissions` MUST fail closed immediately and MUST NEVER fall back to legacy sockets (preventing policy downgrade attacks).
 4. **Wire cross-talk immunity:** Legacy NDJSON sockets begin with `{` (`0x7B`), which decodes as `>= 0x7B000000` (`> 2 GiB >> 262_144` B) on `owod.sock`'s `u32 BE` framing and is rejected before allocation (`FRAME_TOO_LARGE`).
-5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`{ target_version: env!("CARGO_PKG_VERSION"), timeout_ms: 2000 }`) and retries once so `launchd` activates the new `owod` binary seamlessly.
+5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`{ target_version: env!("CARGO_PKG_VERSION"), deadline_ms: 2000 }`) and retries once so `launchd` activates the new `owod` binary seamlessly.
 
 ---
 

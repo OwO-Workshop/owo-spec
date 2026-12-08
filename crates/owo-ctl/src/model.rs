@@ -70,6 +70,23 @@ pub fn is_valid_blake3_hex(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// Validates `^[0-9a-f]{64}$` (`update.schema.json#/$defs/sha256Hex`).
+#[must_use]
+pub fn is_valid_sha256_hex(s: &str) -> bool {
+    is_valid_blake3_hex(s)
+}
+
+/// Validates `^upd_[0-9a-f]{16,64}$` (`update.schema.json#/$defs/updatePlanId`).
+#[must_use]
+pub fn is_valid_update_plan_id(s: &str) -> bool {
+    s.strip_prefix("upd_").is_some_and(|hex| {
+        (16..=64).contains(&hex.len())
+            && hex
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+
 /// Validates `^#[0-9A-Fa-f]{6}$`.
 #[must_use]
 pub fn is_valid_accent_hex(s: &str) -> bool {
@@ -1070,6 +1087,99 @@ pub enum UpdateCheckMode {
     ExplicitUser,
 }
 
+/// Configured update channel (`update.schema.json#/$defs/updateChannel`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum UpdateChannel {
+    Release,
+    Homebrew,
+    Dev,
+}
+
+/// Per-service outcome reported by `update.apply` (`update.schema.json#/$defs/updateApplyOutcome`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum UpdateApplyOutcome {
+    Updated,
+    Skipped,
+    RefusedBusy,
+    RolledBack,
+    Planned,
+    Failed,
+}
+
+/// Reason `owod` is broadcasting `hub.draining` (`update.schema.json#/$defs/hubDrainingReason`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum HubDrainingReason {
+    SelfUpdate,
+    DaemonDrain,
+    VersionMismatch,
+    Shutdown,
+}
+
+/// Socket handoff mechanism used when `owod` drains (`update.schema.json#/$defs/hubHandoffMode`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum HubHandoffMode {
+    LaunchdFd,
+    SelfBound,
+}
+
+/// Per-service version diff returned by `update.check` (`update.schema.json#/$defs/updateServiceDiff`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateServiceDiff {
+    pub service_id: String,
+    pub current_version: String,
+    pub target_version: String,
+    pub channel: UpdateChannel,
+    pub sha256: String,
+    pub requires_restart: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked_reason: Option<String>,
+}
+
+impl UpdateServiceDiff {
+    /// Validates `UpdateServiceDiff` fields against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_service_id(&self.service_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{}'",
+                self.service_id
+            )));
+        }
+        if self.current_version.is_empty() || self.current_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "current_version length must be 1..=64".into(),
+            ));
+        }
+        if self.target_version.is_empty() || self.target_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "target_version length must be 1..=64".into(),
+            ));
+        }
+        if !is_valid_sha256_hex(&self.sha256) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid sha256 hex '{}'",
+                self.sha256
+            )));
+        }
+        if let Some(ref reason) = self.blocked_reason
+            && (reason.is_empty() || reason.len() > 128)
+        {
+            return Err(CtlError::InvalidParams(
+                "blocked_reason length must be 1..=128".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Per-component update record (`update.schema.json#/$defs/componentUpdateRecord`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1124,8 +1234,13 @@ pub struct UpdateStatusResult {
 pub struct UpdateCheckParams {
     pub mode: UpdateCheckMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<UpdateChannel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub components: Option<Vec<String>>,
 }
+
+/// Alias matching the issue/spec short name `UpdateCheck`.
+pub type UpdateCheck = UpdateCheckParams;
 
 impl UpdateCheckParams {
     /// Validates `update.check` params against `update.schema.json`.
@@ -1155,7 +1270,31 @@ pub struct UpdateCheckResult {
     pub mode: UpdateCheckMode,
     pub checked_at_unix_ms: u64,
     pub updates_available: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<UpdateChannel>,
     pub components: Vec<ComponentUpdateRecord>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diffs: Vec<UpdateServiceDiff>,
+}
+
+impl UpdateCheckResult {
+    /// Validates `update.check` result bounds and nested service diffs.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.components.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "update.check components exceeds maxItems 64".into(),
+            ));
+        }
+        if self.diffs.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "update.check diffs exceeds maxItems 64".into(),
+            ));
+        }
+        for diff in &self.diffs {
+            diff.validate()?;
+        }
+        Ok(())
+    }
 }
 
 /// `update.readiness` notification params (`update.schema.json#/$defs/updateReadinessParams`).
@@ -1188,15 +1327,88 @@ impl UpdateReadinessParams {
     }
 }
 
+/// `update.prepare` request params (`update.schema.json#/$defs/updatePrepareParams`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdatePrepareParams {
+    pub target_version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub force: Option<bool>,
+}
+
+/// Alias matching the issue/spec short name `UpdatePrepare`.
+pub type UpdatePrepare = UpdatePrepareParams;
+
+impl UpdatePrepareParams {
+    /// Validates `update.prepare` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.target_version.is_empty() || self.target_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "target_version length must be 1..=64".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// `update.prepare` response result (`update.schema.json#/$defs/updatePrepareResult`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdatePrepareResult {
+    pub ready: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub busy_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_after_ms: Option<u64>,
+}
+
+impl UpdatePrepareResult {
+    /// Validates `update.prepare` result against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if let Some(ref reason) = self.busy_reason
+            && (reason.is_empty() || reason.len() > 128)
+        {
+            return Err(CtlError::InvalidParams(
+                "busy_reason length must be 1..=128".into(),
+            ));
+        }
+        if let Some(ms) = self.retry_after_ms
+            && !(100..=300_000).contains(&ms)
+        {
+            return Err(CtlError::InvalidParams(format!(
+                "update.prepare retry_after_ms {ms} outside 100..=300000"
+            )));
+        }
+        Ok(())
+    }
+}
+
 /// `update.drain` request params (`update.schema.json#/$defs/updateDrainParams`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UpdateDrainParams {
     pub target_version: String,
-    pub timeout_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deadline_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub force: Option<bool>,
 }
 
+/// Alias matching the issue/spec short name `UpdateDrain`.
+pub type UpdateDrain = UpdateDrainParams;
+
 impl UpdateDrainParams {
+    /// Returns the effective drain deadline in milliseconds (`deadline_ms` or legacy `timeout_ms`).
+    #[must_use]
+    pub const fn effective_deadline_ms(&self) -> Option<u64> {
+        match self.deadline_ms {
+            Some(ms) => Some(ms),
+            None => self.timeout_ms,
+        }
+    }
+
     /// Validates `update.drain` params against `update.schema.json`.
     pub fn validate(&self) -> Result<(), CtlError> {
         if self.target_version.is_empty() || self.target_version.len() > 64 {
@@ -1204,10 +1416,23 @@ impl UpdateDrainParams {
                 "target_version length must be 1..=64".into(),
             ));
         }
-        if !(500..=60_000).contains(&self.timeout_ms) {
+        let ms = match (self.deadline_ms, self.timeout_ms) {
+            (Some(d), None) => d,
+            (None, Some(t)) => t,
+            (Some(_), Some(_)) => {
+                return Err(CtlError::InvalidParams(
+                    "update.drain must specify only one of deadline_ms or timeout_ms".into(),
+                ));
+            }
+            (None, None) => {
+                return Err(CtlError::InvalidParams(
+                    "update.drain requires deadline_ms (or legacy timeout_ms)".into(),
+                ));
+            }
+        };
+        if !(500..=60_000).contains(&ms) {
             return Err(CtlError::InvalidParams(format!(
-                "update.drain timeout_ms {} outside 500..=60000",
-                self.timeout_ms
+                "update.drain deadline_ms {ms} outside 500..=60000"
             )));
         }
         Ok(())
@@ -1220,7 +1445,213 @@ impl UpdateDrainParams {
 pub struct UpdateDrainResult {
     pub ready: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flushed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exiting: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busy_reason: Option<String>,
+}
+
+impl UpdateDrainResult {
+    /// Validates `update.drain` result against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if let Some(ref reason) = self.busy_reason
+            && (reason.is_empty() || reason.len() > 128)
+        {
+            return Err(CtlError::InvalidParams(
+                "busy_reason length must be 1..=128".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Per-service execution result inside `update.apply` responses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateApplyServiceResult {
+    pub service_id: String,
+    pub from_version: String,
+    pub to_version: String,
+    pub outcome: UpdateApplyOutcome,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rolled_back: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_sha256: Option<String>,
+}
+
+impl UpdateApplyServiceResult {
+    /// Validates a single `update.apply` service result against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_service_id(&self.service_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{}'",
+                self.service_id
+            )));
+        }
+        if self.from_version.is_empty() || self.from_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "from_version length must be 1..=64".into(),
+            ));
+        }
+        if self.to_version.is_empty() || self.to_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "to_version length must be 1..=64".into(),
+            ));
+        }
+        if let Some(ref reason) = self.reason
+            && (reason.is_empty() || reason.len() > 256)
+        {
+            return Err(CtlError::InvalidParams(
+                "reason length must be 1..=256".into(),
+            ));
+        }
+        if let Some(ref digest) = self.verified_sha256
+            && !is_valid_sha256_hex(digest)
+        {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid verified_sha256 '{digest}'"
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// `update.apply` request params (`update.schema.json#/$defs/updateApplyParams`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateApplyParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub components: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<UpdateChannel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub force: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dry_run: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirmed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_token: Option<String>,
+}
+
+/// Alias matching the issue/spec short name `UpdateApply`.
+pub type UpdateApply = UpdateApplyParams;
+
+impl UpdateApplyParams {
+    /// Validates `update.apply` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if let Some(ref comps) = self.components {
+            if comps.is_empty() || comps.len() > 32 {
+                return Err(CtlError::InvalidParams(
+                    "update.apply components length must be 1..=32".into(),
+                ));
+            }
+            for (idx, sid) in comps.iter().enumerate() {
+                if !is_valid_service_id(sid) {
+                    return Err(CtlError::InvalidParams(format!(
+                        "invalid component service_id '{sid}'"
+                    )));
+                }
+                if comps[idx + 1..].contains(sid) {
+                    return Err(CtlError::InvalidParams(format!(
+                        "duplicate component service_id '{sid}'"
+                    )));
+                }
+            }
+        }
+        if let Some(ref token) = self.approval_token
+            && !is_valid_approval_id(token)
+        {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid approval_token '{token}'"
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// `update.apply` response result (`update.schema.json#/$defs/updateApplyResult`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateApplyResult {
+    pub plan_id: String,
+    pub dry_run: bool,
+    pub order: Vec<String>,
+    pub results: Vec<UpdateApplyServiceResult>,
+}
+
+impl UpdateApplyResult {
+    /// Validates `update.apply` result against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_update_plan_id(&self.plan_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid plan_id '{}'",
+                self.plan_id
+            )));
+        }
+        if self.order.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "update.apply order exceeds maxItems 64".into(),
+            ));
+        }
+        for sid in &self.order {
+            if !is_valid_service_id(sid) {
+                return Err(CtlError::InvalidParams(format!(
+                    "invalid order service_id '{sid}'"
+                )));
+            }
+        }
+        if self.results.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "update.apply results exceeds maxItems 64".into(),
+            ));
+        }
+        for item in &self.results {
+            item.validate()?;
+        }
+        Ok(())
+    }
+}
+
+/// `hub.draining` notification params (`update.schema.json#/$defs/hubDrainingParams`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubDrainingParams {
+    pub target_version: String,
+    pub reason: HubDrainingReason,
+    pub deadline_ms: u64,
+    pub reconnect_after_ms: u64,
+    pub handoff_mode: HubHandoffMode,
+}
+
+/// Alias matching the issue/spec short name `HubDraining`.
+pub type HubDraining = HubDrainingParams;
+
+impl HubDrainingParams {
+    /// Validates `hub.draining` params against `update.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.target_version.is_empty() || self.target_version.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "target_version length must be 1..=64".into(),
+            ));
+        }
+        if !(500..=30_000).contains(&self.deadline_ms) {
+            return Err(CtlError::InvalidParams(format!(
+                "hub.draining deadline_ms {} outside 500..=30000",
+                self.deadline_ms
+            )));
+        }
+        if !(50..=10_000).contains(&self.reconnect_after_ms) {
+            return Err(CtlError::InvalidParams(format!(
+                "hub.draining reconnect_after_ms {} outside 50..=10000",
+                self.reconnect_after_ms
+            )));
+        }
+        Ok(())
+    }
 }
 
 /// Allowlisted metadata-only pub/sub event topics (`event.schema.json#/$defs/eventTopic`).

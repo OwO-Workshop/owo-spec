@@ -75,6 +75,12 @@ Must execute with zero filesystem/socket syscalls and zero wall-clock sleeps:
    - `on_dir_event()` cancels `WaitingBackoff` immediately to `Disconnected`; `on_handshake_complete()` resets `attempt == 0`.
 7. **Golden Conformance Fixtures:**
    - Both Rust (`crates/owo-ctl`) and Swift (`owo-macros/tests/tests.swift`) validate every vector in `protocols/owo-ctl/v1/fixtures/valid-frames.json` (exact `frame_hex` + round-trip) and `invalid-frames.json` (exact expected error code).
+8. **Centralized Update Model Boundaries (`model.rs` — `update.*` & `hub.draining`):**
+   - `UpdateServiceDiff`: valid 64-lowercase-hex `sha256` -> `Ok`; uppercase/short `sha256`, invalid `service_id`, or unknown `channel` -> `Err(CtlError::InvalidParams(_))`.
+   - `UpdatePrepareResult`: `ready: false` with `busy_reason` (`1..=128` B) and `retry_after_ms` in `100..=300_000` -> `Ok`; `retry_after_ms == 99` or `300_001` -> `Err(CtlError::InvalidParams(_))`.
+   - `UpdateDrainParams`: exactly one of `deadline_ms` or legacy `timeout_ms` in `500..=60_000` -> `Ok`; neither, both, `499`, or `60_001` -> `Err(CtlError::InvalidParams(_))`.
+   - `UpdateApplyParams` & `UpdateApplyResult`: unique valid `components`, valid `approval_token` (`^apr_[0-9a-f]{16,64}$`), valid `plan_id` (`^upd_[0-9a-f]{16,64}$`), and valid per-service `verified_sha256` -> `Ok`; duplicates or malformed tokens -> `Err(CtlError::InvalidParams(_))`.
+   - `HubDrainingParams`: `deadline_ms` in `500..=30_000` and `reconnect_after_ms` in `50..=10_000` with canonical `reason` and `handoff_mode` -> `Ok`; out-of-bounds values -> `Err(CtlError::InvalidParams(_))`.
 
 ---
 
@@ -115,6 +121,12 @@ Must execute with zero filesystem/socket syscalls and zero wall-clock sleeps:
    - Assert security denials (`PolicyDenied`, `ApprovalRequired`, `PtyAncestryDenied`, `Unauthorized`, `SecretRejected`) NEVER trigger fallback to legacy `control.sock`.
 8. **Tier 3 Sim-Transcript Drift Replay (`PROG-006`):**
    - Replay recorded Tier 3 simulation transcripts (wire frames crossing the `CtlTransport` / `PeerAuth` seam) against real `owod` over real Darwin `AF_UNIX` sockets and assert identical `Envelope` responses, `ErrorCode`s, and final registry/epoch state (`0` sim-to-real drift).
+9. **Centralized Update Orchestration (`update.check`, `update.prepare`, `update.drain`, `update.apply`, `hub.draining`):**
+   - **Pillar 5 gate:** `update.apply` from `AgentMcp` or `HumanUi` without `approval_token` (or from `LocalCli` without `confirmed: true`) fails closed with `ErrorCode::ApprovalRequired` and stages a Micro-Approval Card; replaying a consumed `approval_token` fails with `ErrorCode::Unauthorized`.
+   - **Busy-product refusal (`update.prepare` `ready: false`):** Mock `print` replies `{ ready: false, busy_reason: "active_print_job", retry_after_ms: 5000 }`; assert `owod` skips draining/swapping `print` (`outcome: "refused_busy"`), leaves the mock `print` process untouched, and only proceeds when `force: true` is explicitly confirmed.
+   - **Drain timeout (`update.drain` `deadline_ms`):** Mock product accepts `update.prepare` (`ready: true`) but stalls on `update.drain` past `deadline_ms` (`500 ms`); assert `owod` aborts the swap (`outcome: "failed"`, `reason: "drain_timeout"`) and preserves the original binary untouched on disk.
+   - **Failed-health rollback:** Swap a mock product binary with a deliberately broken target (exits non-zero or reconnects reporting `status: "error"` / wrong version); assert `owod` detects health verification failure/timeout, atomically restores the previous backup, relaunches it until `healthy`, and reports `outcome: "rolled_back"` (`rolled_back: true`).
+   - **`owod` self-update-last `hub.draining` handoff:** Run `update.apply` across `["speak", "mux", "owod"]`; assert deterministic execution order (`speak` -> `mux` -> `owod` last), broadcast of `hub.draining` (`reason: "self_update"`, `handoff_mode: "launchd_fd"`), zero unlink of inherited sockets, and clean re-registration of all products after handoff.
 
 ---
 
@@ -127,7 +139,12 @@ All Tier 3 scenarios run in-process over `InMemoryTransport`, `InMemoryListener`
 2. **Half-Open Sockets:** Freeze a peer (stops reading and writing without sending EOF/FIN); advance `SimClock` past `WRITE_TIMEOUT_MS` (`2_000 ms`) and `LIVENESS_TIMEOUT_MS` (`45_000 ms`, 3 missed pongs) -> assert `owod` reaps the peer, frees its connection slot, and updates `HealthTable`.
 3. **Concurrent Fan-Out Races:** Interleave `theme.set` and `config.changed` updates with `event.subscribe`, `event.unsubscribe`, and abrupt disconnects across `10` products -> assert monotonic `generation` delivery, latest-wins coalescing for `theme.set`/`config.changed`, and zero deadlocks or `CtlError::LockPoisoned`.
 4. **20-Client Thundering Herd Reconnect:** Drop `owod` with `20` connected products -> restart -> assert seeded jitter spreads reconnect timestamps across `[188 ms, 312 ms]` initial window, `MAX_CONNECTIONS` (`64`) cap holds, and `RESERVED_HEALTH_SLOTS` (`4`) continue answering `health.get` during peak storm.
-5. **Graceful Drain During In-Flight RPCs:** Trigger `update.drain` (`timeout_ms: 2_000`) / `SIGTERM` while `10` `command.invoke` RPCs are in flight -> assert `owod` emits `ctl.evicted` (`reason: "hub_draining"`), rejects new non-health RPCs with `ErrorCode::Unavailable` (`retryable: true`), completes or deterministically fails every in-flight RPC within `timeout_ms`, and exits cleanly without unlinking `launchd`-owned sockets.
+5. **Graceful Drain During In-Flight RPCs:** Trigger `update.drain` (`deadline_ms: 2_000`) / `SIGTERM` while `10` `command.invoke` RPCs are in flight -> assert `owod` emits `hub.draining` (and `ctl.evicted` `{ reason: "hub_draining" }`), rejects new non-health RPCs with `ErrorCode::Unavailable` (`retryable: true`), completes or deterministically fails every in-flight RPC within `deadline_ms`, and exits cleanly without unlinking `launchd`-owned sockets.
+6. **Centralized Update Chaos (Busy Refusal, Drain Timeout, Failed-Health Rollback & Self-Update-Last Handoff):**
+   - Inject randomized `update.prepare` refusals (`ready: false`, `busy_reason: "active_dictation"` / `"active_print_job"`, `retry_after_ms`) and assert busy products are never drained unless `force: true`.
+   - Advance `SimClock` past `update.drain` `deadline_ms` on stalled peers -> assert swap is aborted with zero partial disk mutation.
+   - Inject post-swap health verification failures (`status: "error"`, wrong version, or reconnect timeout under `SimClock`) -> assert automatic rollback restores the previous version and re-establishes `healthy` status.
+   - Verify across all seeds that `update.apply` executes leaf products first (`speak`, `macros`, `print`, `maker`, `harness`), then `mux`, and `owod` **last** via `hub.draining` + `launchd_fd` handoff with zero dropped registrations once calm.
 
 #### Mandatory Calm Phase & Post-Calm Invariants
 After every fault-injection sequence, disable faults, advance `SimClock` through a calm window, and assert **all 6 invariants**:

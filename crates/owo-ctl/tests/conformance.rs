@@ -16,13 +16,15 @@ use owo_ctl::{
     CommandInvokeParams, ConfigChangedParams, CtlClient, CtlError, CtlServerSession,
     CtlUnixListener, DirWatcher, Envelope, ErrorCode, ErrorObject, EventEmitParams,
     EventSubscribeParams, FrameDecoder, HealthGetParams, HealthGetResult, HealthReportParams,
-    HelloParams, HelloResult, HelloSnapshot, INVALID_AUDIT_TOKEN, MAX_FRAME_BYTES, MAX_JSON_DEPTH,
-    MAX_SUN_PATH_BYTES, PeerAuthPolicy, PeerCodeSigningIdentity, PeerRole, PollInterest,
-    ReconnectMachine, ReconnectState, RegisterParams, ServerConfig, SplitStream, ThemePreset,
-    ThemeSetParams, UpdateCheckParams, UpdateDrainParams, check_json_depth, decode_frame,
-    encode_frame, ensure_socket_dir, is_pid_descendant_of, resolve_socket_path_with,
-    validate_audit_token_fields, validate_peer_code_signing, validate_socket_path,
-    verify_socket_file, wait_ready,
+    HelloParams, HelloResult, HelloSnapshot, HubDrainingParams, HubDrainingReason, HubHandoffMode,
+    INVALID_AUDIT_TOKEN, MAX_FRAME_BYTES, MAX_JSON_DEPTH, MAX_SUN_PATH_BYTES, PeerAuthPolicy,
+    PeerCodeSigningIdentity, PeerRole, PollInterest, ReconnectMachine, ReconnectState,
+    RegisterParams, ServerConfig, SplitStream, ThemePreset, ThemeSetParams, UpdateApplyParams,
+    UpdateApplyResult, UpdateChannel, UpdateCheckMode, UpdateCheckParams, UpdateCheckResult,
+    UpdateDrainParams, UpdateDrainResult, UpdatePrepareParams, UpdatePrepareResult,
+    UpdateServiceDiff, check_json_depth, decode_frame, encode_frame, ensure_socket_dir,
+    is_pid_descendant_of, resolve_socket_path_with, validate_audit_token_fields,
+    validate_peer_code_signing, validate_socket_path, verify_socket_file, wait_ready,
 };
 use serde_json::{Map, Value};
 
@@ -175,8 +177,36 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     let parsed: UpdateCheckParams = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
+                "update.schema.json#/$defs/updateCheckResult" => {
+                    let parsed: UpdateCheckResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/updatePrepareParams" => {
+                    let parsed: UpdatePrepareParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/updatePrepareResult" => {
+                    let parsed: UpdatePrepareResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
                 "update.schema.json#/$defs/updateDrainParams" => {
                     let parsed: UpdateDrainParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/updateDrainResult" => {
+                    let parsed: UpdateDrainResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/updateApplyParams" => {
+                    let parsed: UpdateApplyParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/updateApplyResult" => {
+                    let parsed: UpdateApplyResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "update.schema.json#/$defs/hubDrainingParams" => {
+                    let parsed: HubDrainingParams = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
                 "event.schema.json#/$defs/eventSubscribeParams" => {
@@ -286,6 +316,31 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         }
                         "event.schema.json#/$defs/eventEmitParams" => {
                             serde_json::from_value::<EventEmitParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "update.schema.json#/$defs/updateCheckParams" => {
+                            serde_json::from_value::<UpdateCheckParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "update.schema.json#/$defs/updateCheckResult" => {
+                            serde_json::from_value::<UpdateCheckResult>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "update.schema.json#/$defs/updateDrainParams" => {
+                            serde_json::from_value::<UpdateDrainParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "update.schema.json#/$defs/updateApplyParams" => {
+                            serde_json::from_value::<UpdateApplyParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "update.schema.json#/$defs/hubDrainingParams" => {
+                            serde_json::from_value::<HubDrainingParams>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
                                 .and_then(|p| p.validate())
                         }
@@ -591,6 +646,118 @@ fn uds_hardened_listener_handshake_and_bidirectional_flow() -> TestResult {
         return Err("broken symlink dir must return SymlinkRefused".into());
     }
     let _ = fs::remove_file(&broken_link);
+
+    Ok(())
+}
+
+#[test]
+fn centralized_update_models_enforce_validation_boundaries() -> TestResult {
+    // UpdateCheckResult validates nested sha256 and service_id.
+    let valid_diff = UpdateServiceDiff {
+        service_id: "speak".into(),
+        current_version: "0.3.1".into(),
+        target_version: "0.4.0".into(),
+        channel: UpdateChannel::Release,
+        sha256: "a".repeat(64),
+        requires_restart: true,
+        blocked_reason: None,
+    };
+    valid_diff.validate()?;
+    let bad_diff = UpdateServiceDiff {
+        sha256: "A".repeat(64),
+        ..valid_diff.clone()
+    };
+    if bad_diff.validate().is_ok() {
+        return Err("uppercase sha256 must be rejected".into());
+    }
+    let check_res = UpdateCheckResult {
+        mode: UpdateCheckMode::ExplicitUser,
+        checked_at_unix_ms: 1_765_225_220_000,
+        updates_available: 1,
+        channel: Some(UpdateChannel::Dev),
+        components: Vec::new(),
+        diffs: vec![valid_diff],
+    };
+    check_res.validate()?;
+
+    // UpdatePrepareResult enforces retry_after_ms bounds.
+    let busy_prepare = UpdatePrepareResult {
+        ready: false,
+        busy_reason: Some("active_dictation".into()),
+        retry_after_ms: Some(100),
+    };
+    busy_prepare.validate()?;
+    let too_fast_retry = UpdatePrepareResult {
+        ready: false,
+        busy_reason: Some("active_dictation".into()),
+        retry_after_ms: Some(99),
+    };
+    if too_fast_retry.validate().is_ok() {
+        return Err("retry_after_ms < 100 must be rejected".into());
+    }
+
+    // UpdateDrainParams enforces exactly one of deadline_ms or timeout_ms in 500..=60000.
+    let drain_deadline = UpdateDrainParams {
+        target_version: "0.4.0".into(),
+        deadline_ms: Some(500),
+        timeout_ms: None,
+        force: Some(false),
+    };
+    drain_deadline.validate()?;
+    if drain_deadline.effective_deadline_ms() != Some(500) {
+        return Err("effective_deadline_ms mismatch".into());
+    }
+    let drain_both = UpdateDrainParams {
+        target_version: "0.4.0".into(),
+        deadline_ms: Some(5000),
+        timeout_ms: Some(5000),
+        force: None,
+    };
+    if drain_both.validate().is_ok() {
+        return Err("update.drain with both deadline_ms and timeout_ms must be rejected".into());
+    }
+    let drain_neither = UpdateDrainParams {
+        target_version: "0.4.0".into(),
+        deadline_ms: None,
+        timeout_ms: None,
+        force: None,
+    };
+    if drain_neither.validate().is_ok() {
+        return Err("update.drain with neither deadline_ms nor timeout_ms must be rejected".into());
+    }
+
+    // UpdateApplyParams enforces unique valid components and approval_token format.
+    let dup_apply = UpdateApplyParams {
+        components: Some(vec!["speak".into(), "speak".into()]),
+        ..UpdateApplyParams::default()
+    };
+    if dup_apply.validate().is_ok() {
+        return Err("duplicate components in update.apply must be rejected".into());
+    }
+    let bad_token_apply = UpdateApplyParams {
+        approval_token: Some("apr_short".into()),
+        ..UpdateApplyParams::default()
+    };
+    if bad_token_apply.validate().is_ok() {
+        return Err("short approval_token in update.apply must be rejected".into());
+    }
+
+    // HubDrainingParams enforces deadline_ms (500..=30000) and reconnect_after_ms (50..=10000).
+    let hub_drain = HubDrainingParams {
+        target_version: "0.2.0".into(),
+        reason: HubDrainingReason::SelfUpdate,
+        deadline_ms: 2_000,
+        reconnect_after_ms: 150,
+        handoff_mode: HubHandoffMode::LaunchdFd,
+    };
+    hub_drain.validate()?;
+    let bad_hub_drain = HubDrainingParams {
+        reconnect_after_ms: 49,
+        ..hub_drain
+    };
+    if bad_hub_drain.validate().is_ok() {
+        return Err("hub.draining reconnect_after_ms < 50 must be rejected".into());
+    }
 
     Ok(())
 }
