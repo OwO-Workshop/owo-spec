@@ -108,7 +108,7 @@ printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
 printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -183,7 +183,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies products/owo-macros.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -489,7 +489,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "rea
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real owo-spec syncs products/owo-macros.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -677,7 +677,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy"]
+expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -735,32 +735,38 @@ for allowed_ip in ("192.168.1.42", "169.254.1.20", "169.254.169.253", "169.254.1
     if not lan_ip_pattern.search(allowed_ip) or allowed_ip in lan_ip_not_enum:
         raise SystemExit(f"print.schema.json: lan_ip must allow valid LAN/link-local IP {allowed_ip}")
 
-# Verify mcp-policy.schema.json registers services.print and profiles.*.services.print
+# Verify mcp-policy.schema.json preserves hardened core services and uses open-world patternProperties
 mcp_doc = json.loads((schema_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
-print_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("print", {})
+svc_id_pat = "^[a-z0-9][a-z0-9_-]{0,31}$"
+services_obj = mcp_doc.get("properties", {}).get("services", {})
+if services_obj.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: properties.services must set additionalProperties=false")
+if services_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/genericServicePolicy":
+    raise SystemExit("mcp-policy.schema.json: properties.services.patternProperties must map service_id pattern to #/$defs/genericServicePolicy")
+print_svc = services_obj.get("properties", {}).get("print", {})
 if print_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
     raise SystemExit("mcp-policy.schema.json: services.print.mode must default to 'prompt-user' or 'read-only'")
-profile_svcs = mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get("^[a-z0-9][a-z0-9_-]{0,31}$", {}).get("properties", {}).get("services", {}).get("properties", {})
-if "print" not in profile_svcs:
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'print'")
-macros_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("macros", {})
+profile_svcs_obj = mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get(svc_id_pat, {}).get("properties", {}).get("services", {})
+if profile_svcs_obj.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services must set additionalProperties=false")
+if "properties" in profile_svcs_obj:
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services must use open-world patternProperties instead of closed properties")
+if profile_svcs_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/policyTier":
+    raise SystemExit("mcp-policy.schema.json: profiles.*.services.patternProperties must map service_id pattern to #/$defs/policyTier")
+macros_svc = services_obj.get("properties", {}).get("macros", {})
 if macros_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
     raise SystemExit("mcp-policy.schema.json: services.macros.mode must default to 'prompt-user' or 'read-only'")
 if macros_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
     raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_writes must be const false")
 if macros_svc.get("properties", {}).get("allow_unapproved_exec", {}).get("const") is not False:
     raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_exec must be const false")
-if "macros" not in profile_svcs:
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'macros'")
-maker_svc = mcp_doc.get("properties", {}).get("services", {}).get("properties", {}).get("maker", {})
+maker_svc = services_obj.get("properties", {}).get("maker", {})
 if maker_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
     raise SystemExit("mcp-policy.schema.json: services.maker.mode must default to 'prompt-user' or 'read-only'")
 if maker_svc.get("properties", {}).get("allow_cloud_upload", {}).get("const") is not False:
     raise SystemExit("mcp-policy.schema.json: services.maker.allow_cloud_upload must be const false")
 if maker_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
     raise SystemExit("mcp-policy.schema.json: services.maker.allow_unapproved_writes must be const false")
-if "maker" not in profile_svcs:
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services must include 'maker'")
 profiles_desc = mcp_doc.get("properties", {}).get("profiles", {}).get("description", "")
 for persona in ("dev", "maker", "hardware"):
     if persona not in profiles_desc:
@@ -1476,6 +1482,226 @@ then
   pass "maker.schema.json validates local-only ADR-0014 MCAD/ECAD/Blender/DFM configs fail-closed"
 else
   fail "maker.schema.json validation test failed"
+fi
+
+# Test 20: Validate component-manifest.schema.json, open-world mcp-policy.schema.json, and owo.schema.json [updates]
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schemas_dir = repo_root / "schemas" / "v1"
+
+# 1. component-manifest.schema.json
+cm_schema = json.loads((schemas_dir / "component-manifest.schema.json").read_text(encoding="utf-8"))
+cm_valid = [
+    (
+        "minimal required component manifest",
+        {
+            "schema_version": 1,
+            "service_id": "synth",
+            "display_name": "OwO Synth",
+            "binary_path": "libexec/owo-synthd",
+            "default_policy_tier": "off",
+            "purge_metadata": {"runtime_dir": "synth"},
+        },
+    ),
+    (
+        "full .app cask component manifest",
+        {
+            "schema_version": 1,
+            "service_id": "speak",
+            "display_name": "OwO Speak",
+            "binary_path": "Contents/MacOS/OwO Speak",
+            "direct_socket": "~/Library/Application Support/owo/speak/control.sock",
+            "config_file": "speak.toml",
+            "config_schema_path": "Contents/Resources/speak.schema.json",
+            "ui_surface": {
+                "surface": "speak",
+                "title": "OwO Speak",
+                "description": "Local encrypted dictation and meeting transcription.",
+                "bundle_dir": "Contents/Resources/ui",
+                "icon": "owo-speak",
+            },
+            "default_policy_tier": "off",
+            "purge_metadata": {
+                "runtime_dir": "speak",
+                "bundle_id": "dev.constdecimalserrno.owo-speak",
+                "keychain_service": "dev.constdecimalserrno.owo-speak.vault",
+                "tcc_reset": True,
+            },
+            "cold_start": {
+                "kind": "app_bundle",
+                "label": "dev.constdecimalserrno.owo-speak",
+            },
+        },
+    ),
+    (
+        "libexec formula with launchd cold_start",
+        {
+            "schema_version": 1,
+            "service_id": "hardware",
+            "display_name": "OwO Hardware",
+            "binary_path": "libexec/owo-hw-broker",
+            "direct_socket": "~/Library/Application Support/owo/hardware/broker.sock",
+            "config_file": "hardware.toml",
+            "config_schema_path": "share/owo/schemas/hardware.schema.json",
+            "default_policy_tier": "allow",
+            "purge_metadata": {
+                "runtime_dir": "hardware",
+                "tcc_reset": False,
+            },
+            "cold_start": {
+                "kind": "launchd",
+                "label": "dev.constdecimalserrno.owo-hw-broker",
+            },
+        },
+    ),
+]
+for label, doc in cm_valid:
+    errs = validate(cm_schema, cm_schema, doc)
+    if errs:
+        raise SystemExit(f"component-manifest valid case {label!r} failed: {errs}")
+
+cm_base = cm_valid[0][1]
+cm_invalid = [
+    ("wrong schema_version", {**cm_base, "schema_version": 2}),
+    ("missing purge_metadata", {k: v for k, v in cm_base.items() if k != "purge_metadata"}),
+    ("unknown top-level property", {**cm_base, "extra": True}),
+    ("uppercase service_id", {**cm_base, "service_id": "Synth"}),
+    ("leading-dash service_id", {**cm_base, "service_id": "-synth"}),
+    ("binary_path traversal", {**cm_base, "binary_path": "../bin/evil"}),
+    ("binary_path nested traversal", {**cm_base, "binary_path": "libexec/../evil"}),
+    ("direct_socket traversal", {**cm_base, "direct_socket": "~/../evil.sock"}),
+    ("direct_socket >103 bytes", {**cm_base, "direct_socket": "/" + "a" * 103}),
+    ("config_file not .toml", {**cm_base, "config_file": "synth.json"}),
+    ("config_file uppercase", {**cm_base, "config_file": "Synth.toml"}),
+    ("config_schema_path traversal", {**cm_base, "config_schema_path": "schemas/../../etc/passwd"}),
+    ("ui_surface missing bundle_dir", {**cm_base, "ui_surface": {"surface": "synth", "title": "Synth", "description": "Desc"}}),
+    ("ui_surface bundle_dir traversal", {**cm_base, "ui_surface": {"surface": "synth", "title": "Synth", "description": "Desc", "bundle_dir": "ui/../secret"}}),
+    ("ui_surface unknown property", {**cm_base, "ui_surface": {"surface": "synth", "title": "Synth", "description": "Desc", "bundle_dir": "ui", "extra": 1}}),
+    ("invalid default_policy_tier", {**cm_base, "default_policy_tier": "admin"}),
+    ("purge_metadata traversal runtime_dir", {**cm_base, "purge_metadata": {"runtime_dir": "../other"}}),
+    ("purge_metadata unknown property", {**cm_base, "purge_metadata": {"runtime_dir": "synth", "extra": 1}}),
+    ("cold_start invalid kind", {**cm_base, "cold_start": {"kind": "shell"}}),
+    ("cold_start unknown property", {**cm_base, "cold_start": {"kind": "libexec", "extra": 1}}),
+]
+for label, doc in cm_invalid:
+    errs = validate(cm_schema, cm_schema, doc)
+    if not errs:
+        raise SystemExit(f"component-manifest invalid case {label!r} unexpectedly passed!")
+
+# 2. mcp-policy.schema.json (open-world drop-in services + hardened core invariants)
+mcp_schema = json.loads((schemas_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
+mcp_valid = [
+    (
+        "hardened known service (print) + drop-in service (synth) + open-world profile",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "print": {
+                    "mode": "prompt-user",
+                    "require_approval_for_physical_actions": True,
+                    "allow_unapproved_gcode": False,
+                    "allow_public_ip_connections": False,
+                },
+                "synth": {
+                    "mode": "read-only",
+                },
+            },
+            "profiles": {
+                "dev": {
+                    "services": {
+                        "print": "prompt-user",
+                        "synth": "read-only",
+                    }
+                }
+            },
+        },
+    ),
+]
+for label, doc in mcp_valid:
+    errs = validate(mcp_schema, mcp_schema, doc)
+    if errs:
+        raise SystemExit(f"mcp-policy valid case {label!r} failed: {errs}")
+
+mcp_invalid = [
+    (
+        "hardened print const violated (allow_unapproved_gcode=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"print": {"mode": "prompt-user", "allow_unapproved_gcode": True}}},
+    ),
+    (
+        "invalid extra property on known service (print)",
+        {"schema_version": 1, "default_action": "off", "services": {"print": {"mode": "prompt-user", "bogus_extra": True}}},
+    ),
+    (
+        "drop-in service missing required mode",
+        {"schema_version": 1, "default_action": "off", "services": {"synth": {}}},
+    ),
+    (
+        "drop-in service invalid mode",
+        {"schema_version": 1, "default_action": "off", "services": {"synth": {"mode": "root"}}},
+    ),
+    (
+        "invalid uppercase service key in services",
+        {"schema_version": 1, "default_action": "off", "services": {"BadService": {"mode": "off"}}},
+    ),
+    (
+        "traversal service key in services",
+        {"schema_version": 1, "default_action": "off", "services": {"../evil": {"mode": "off"}}},
+    ),
+    (
+        "invalid service key in profiles.*.services",
+        {"schema_version": 1, "default_action": "off", "profiles": {"dev": {"services": {"BadService": "off"}}}},
+    ),
+    (
+        "invalid policy tier in profiles.*.services",
+        {"schema_version": 1, "default_action": "off", "profiles": {"dev": {"services": {"synth": "root"}}}},
+    ),
+]
+for label, doc in mcp_invalid:
+    errs = validate(mcp_schema, mcp_schema, doc)
+    if not errs:
+        raise SystemExit(f"mcp-policy invalid case {label!r} unexpectedly passed!")
+
+# 3. owo.schema.json [updates]
+owo_schema = json.loads((schemas_dir / "owo.schema.json").read_text(encoding="utf-8"))
+updates_def = owo_schema.get("$defs", {}).get("updates", {})
+if updates_def.get("additionalProperties") is not False:
+    raise SystemExit("owo.schema.json: $defs.updates must set additionalProperties=false")
+if updates_def.get("properties", {}).get("auto_check", {}).get("default") is not False:
+    raise SystemExit("owo.schema.json: $defs.updates.properties.auto_check must default to false")
+if updates_def.get("properties", {}).get("auto_apply", {}).get("default") is not False:
+    raise SystemExit("owo.schema.json: $defs.updates.properties.auto_apply must default to false")
+
+for label, doc in [
+    ("omitted updates", {"schema_version": 1}),
+    ("empty updates", {"schema_version": 1, "updates": {}}),
+    ("explicit updates defaults", {"schema_version": 1, "updates": {"auto_check": False, "auto_apply": False}}),
+    ("updates auto_check enabled", {"schema_version": 1, "updates": {"auto_check": True, "auto_apply": False}}),
+]:
+    errs = validate(owo_schema, owo_schema, doc)
+    if errs:
+        raise SystemExit(f"owo.schema.json valid case {label!r} failed: {errs}")
+
+for label, doc in [
+    ("unknown key under updates", {"schema_version": 1, "updates": {"channel": "beta"}}),
+    ("non-boolean auto_check", {"schema_version": 1, "updates": {"auto_check": "false"}}),
+    ("non-boolean auto_apply", {"schema_version": 1, "updates": {"auto_apply": 1}}),
+]:
+    errs = validate(owo_schema, owo_schema, doc)
+    if not errs:
+        raise SystemExit(f"owo.schema.json invalid case {label!r} unexpectedly passed!")
+PY
+then
+  pass "component-manifest.schema.json, open-world mcp-policy.schema.json, and owo.schema.json [updates] validate fail-closed"
+else
+  fail "component-manifest / mcp-policy / owo [updates] schema validation test failed"
 fi
 
 if python3 - "$REPO_ROOT" <<'PY'

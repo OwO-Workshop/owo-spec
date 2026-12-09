@@ -39,7 +39,7 @@ jobs:
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md \
-            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
@@ -79,7 +79,7 @@ jobs:
           import pathlib
 
           schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
-          assert len(schema_files) == 9, f"expected 9 v1 schemas, got {len(schema_files)}"
+          assert len(schema_files) == 10, f"expected 10 v1 schemas, got {len(schema_files)}"
           for path in schema_files:
               doc = json.loads(path.read_text(encoding="utf-8"))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
@@ -87,6 +87,106 @@ jobs:
               assert doc.get("additionalProperties") is False, path
               assert doc.get("properties", {}).get("schema_version", {}).get("const") == 1, path
           print(f"Validated {len(schema_files)} JSON Schema Draft 2020-12 files.")
+          PY
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+
+          def resolve_ref(root, ref):
+              node = root
+              for part in ref[2:].split("/"):
+                  node = node[part]
+              return node
+
+          def validate(root, sub, inst, path="$"):
+              if "$ref" in sub:
+                  sub = resolve_ref(root, sub["$ref"])
+              errs = []
+              if "const" in sub and inst != sub["const"]:
+                  return [f"{path}: const mismatch"]
+              t = sub.get("type")
+              if t is not None:
+                  ok = (
+                      (t == "object" and isinstance(inst, dict))
+                      or (t == "string" and isinstance(inst, str))
+                      or (t == "boolean" and isinstance(inst, bool))
+                      or (t == "integer" and isinstance(inst, int) and not isinstance(inst, bool))
+                  )
+                  if not ok:
+                      return [f"{path}: type {t}"]
+              if "enum" in sub and inst not in sub["enum"]:
+                  errs.append(f"{path}: enum")
+              if isinstance(inst, str):
+                  if "minLength" in sub and len(inst) < sub["minLength"]:
+                      errs.append(f"{path}: minLength")
+                  if "maxLength" in sub and len(inst) > sub["maxLength"]:
+                      errs.append(f"{path}: maxLength")
+                  if "pattern" in sub and re.search(sub["pattern"].replace("$", r"\Z"), inst) is None:
+                      errs.append(f"{path}: pattern")
+              if isinstance(inst, dict):
+                  for req in sub.get("required", []):
+                      if req not in inst:
+                          errs.append(f"{path}: required {req}")
+                  props = sub.get("properties", {})
+                  pats = sub.get("patternProperties", {})
+                  addl = sub.get("additionalProperties", True)
+                  for k, v in inst.items():
+                      matched = False
+                      if k in props:
+                          matched = True
+                          errs.extend(validate(root, props[k], v, f"{path}.{k}"))
+                      for pat, psub in pats.items():
+                          if re.search(pat.replace("$", r"\Z"), k) is not None:
+                              matched = True
+                              errs.extend(validate(root, psub, v, f"{path}.{k}"))
+                      if not matched and addl is False:
+                          errs.append(f"{path}: additional {k}")
+              if "not" in sub and not validate(root, sub["not"], inst, path):
+                  errs.append(f"{path}: not")
+              return errs
+
+          sdir = pathlib.Path("schemas/v1")
+          cm = json.loads((sdir / "component-manifest.schema.json").read_text(encoding="utf-8"))
+          owo = json.loads((sdir / "owo.schema.json").read_text(encoding="utf-8"))
+          mcp = json.loads((sdir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
+
+          assert not validate(cm, cm, {
+              "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
+              "binary_path": "libexec/owo-synthd", "default_policy_tier": "off",
+              "purge_metadata": {"runtime_dir": "synth"},
+              "ui_surface": {"surface": "synth", "title": "Synth", "description": "Audio synth", "bundle_dir": "ui"},
+              "cold_start": {"kind": "libexec"},
+          })
+          assert validate(cm, cm, {
+              "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
+              "binary_path": "../evil", "default_policy_tier": "off",
+              "purge_metadata": {"runtime_dir": "synth"},
+          })
+          assert not validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": False, "auto_apply": False}})
+          assert validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": "nope"}})
+          assert validate(owo, owo, {"schema_version": 1, "updates": {"unknown": True}})
+          assert not validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {
+                  "print": {"mode": "prompt-user", "allow_unapproved_gcode": False},
+                  "synth": {"mode": "read-only"},
+              },
+              "profiles": {"dev": {"services": {"print": "prompt-user", "synth": "read-only"}}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"print": {"mode": "prompt-user", "extra_prop": True}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"BadKey": {"mode": "off"}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "profiles": {"dev": {"services": {"BadKey": "off"}}},
+          })
+          print("Verified sample instances against component-manifest, owo [updates], and open-world mcp-policy schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           if grep -q "certain conditions" LICENSE templates/LICENSE-APACHE-2.0; then
