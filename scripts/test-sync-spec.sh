@@ -770,8 +770,31 @@ if maker_svc.get("properties", {}).get("allow_cloud_upload", {}).get("const") is
     raise SystemExit("mcp-policy.schema.json: services.maker.allow_cloud_upload must be const false")
 if maker_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
     raise SystemExit("mcp-policy.schema.json: services.maker.allow_unapproved_writes must be const false")
+engine_svc = services_obj.get("properties", {}).get("engine", {})
+if engine_svc.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.engine must set additionalProperties=false")
+if "mode" not in engine_svc.get("required", []):
+    raise SystemExit("mcp-policy.schema.json: services.engine must require 'mode'")
+if engine_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
+    raise SystemExit("mcp-policy.schema.json: services.engine.mode must default to 'read-only'")
+for lock_key in (
+    "allow_unapproved_baseline_update",
+    "allow_unapproved_publish_wasm",
+    "allow_unapproved_config_write",
+    "allow_network_access",
+):
+    lock_prop = engine_svc.get("properties", {}).get(lock_key, {})
+    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
+        raise SystemExit(f"mcp-policy.schema.json: services.engine.{lock_key} must set const=false and default=false")
+engine_profile = mcp_doc.get("properties", {}).get("profiles", {}).get("properties", {}).get("engine", {})
+if engine_profile.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: profiles.engine must set additionalProperties=false")
+canonical_profiles = mcp_doc.get("$defs", {}).get("canonicalProfile", {}).get("enum", [])
+for persona in ("dev", "maker", "hardware", "engine"):
+    if persona not in canonical_profiles:
+        raise SystemExit(f"mcp-policy.schema.json: $defs.canonicalProfile must include {persona!r}")
 profiles_desc = mcp_doc.get("properties", {}).get("profiles", {}).get("description", "")
-for persona in ("dev", "maker", "hardware"):
+for persona in ("dev", "maker", "hardware", "engine"):
     if persona not in profiles_desc:
         raise SystemExit(f"mcp-policy.schema.json: profiles description must document persona profile {persona!r}")
 PY
@@ -1627,6 +1650,47 @@ mcp_valid = [
             },
         },
     ),
+    (
+        "minimal hardened engine service (read-only)",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "engine": {
+                    "mode": "read-only",
+                },
+            },
+        },
+    ),
+    (
+        "full hardened engine service + engine profile composition",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "engine": {
+                    "mode": "read-only",
+                    "allow_unapproved_baseline_update": False,
+                    "allow_unapproved_publish_wasm": False,
+                    "allow_unapproved_config_write": False,
+                    "allow_network_access": False,
+                },
+                "control": {"mode": "prompt-user", "require_approval_for_writes": True},
+                "maker": {"mode": "read-only", "allow_cloud_upload": False, "allow_unapproved_writes": False},
+            },
+            "profiles": {
+                "engine": {
+                    "description": "OwO Engine local authoring + headless sim profile",
+                    "services": {
+                        "engine": "read-only",
+                        "control": "prompt-user",
+                        "maker": "read-only",
+                    },
+                    "tool_allowlist": ["owo_engine_scene_query", "owo_engine_sim_run"],
+                }
+            },
+        },
+    ),
 ]
 for label, doc in mcp_valid:
     errs = validate(mcp_schema, mcp_schema, doc)
@@ -1665,6 +1729,34 @@ mcp_invalid = [
     (
         "invalid policy tier in profiles.*.services",
         {"schema_version": 1, "default_action": "off", "profiles": {"dev": {"services": {"synth": "root"}}}},
+    ),
+    (
+        "hardened engine const violated (allow_unapproved_baseline_update=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_baseline_update": True}}},
+    ),
+    (
+        "hardened engine const violated (allow_unapproved_publish_wasm=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_publish_wasm": True}}},
+    ),
+    (
+        "hardened engine const violated (allow_unapproved_config_write=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_config_write": True}}},
+    ),
+    (
+        "hardened engine const violated (allow_network_access=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_network_access": True}}},
+    ),
+    (
+        "hardened engine missing required mode",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {}}},
+    ),
+    (
+        "unknown capability flag in services.engine",
+        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_debug_eval": True}}},
+    ),
+    (
+        "unknown property in profiles.engine",
+        {"schema_version": 1, "default_action": "off", "profiles": {"engine": {"services": {"engine": "read-only"}, "unknown_flag": True}}},
     ),
 ]
 for label, doc in mcp_invalid:
