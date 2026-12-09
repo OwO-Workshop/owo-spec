@@ -39,7 +39,7 @@ jobs:
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md \
-            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/hardware-viewer-state.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
@@ -91,7 +91,7 @@ jobs:
           import pathlib
 
           schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
-          assert len(schema_files) == 12, f"expected 12 v1 schemas, got {len(schema_files)}"
+          assert len(schema_files) == 13, f"expected 13 v1 schemas, got {len(schema_files)}"
           for path in schema_files:
               doc = json.loads(path.read_text(encoding="utf-8"))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
@@ -102,6 +102,7 @@ jobs:
           PY
           python3 - <<'PY'
           import json
+          import math
           import pathlib
           import re
 
@@ -128,6 +129,7 @@ jobs:
                       or (t == "string" and isinstance(inst, str))
                       or (t == "boolean" and isinstance(inst, bool))
                       or (t == "integer" and isinstance(inst, int) and not isinstance(inst, bool))
+                      or (t == "number" and isinstance(inst, (int, float)) and not isinstance(inst, bool) and math.isfinite(inst))
                   )
                   if not ok:
                       return [f"{path}: type {t}"]
@@ -367,7 +369,28 @@ jobs:
           assert validate(pix, pix, {"schema_version": 1, "canvas": {"max_frames": 99999}})
           assert validate(pix, pix, {"schema_version": 1, "history": {"max_undo_steps": 99999}})
           assert validate(pix, pix, {"schema_version": 1, "takeover_lock": {"allow_agent_release": True}})
-          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, engine, and pixel schemas.")
+          hvs = json.loads((sdir / "hardware-viewer-state.schema.json").read_text(encoding="utf-8"))
+          hvs_ok = {
+              "schema_version": 1, "revision": 1, "applied_revision": 1, "mode": "3d",
+              "model": {"asset_id": "docked_pair", "variant": "real_cad"},
+              "camera": {"preset": "iso_front"},
+              "blowout": {"mode": "assembled", "factor": 0.0, "show_cables": True},
+              "selection": {"selected": [], "isolated": [], "hidden": [], "xray": []},
+              "schematic": {"board": "terminal", "sheet": "root", "zoom": 1.0, "pan": {"x": 0.0, "y": 0.0}, "highlight_designators": []},
+          }
+          assert not validate(hvs, hvs, hvs_ok)
+          assert not validate(hvs, hvs, {**hvs_ok, "mode": "split", "camera": {"position": [100.0, -120.0, 80.0], "target": [0.0, 0.0, 20.0], "fov": 45.0}, "blowout": {"mode": "full_blowout", "factor": 1.0, "show_cables": False}})
+          assert not validate(hvs, hvs, {**hvs_ok, "mode": "schematic", "camera": {"azimuth_deg": 45.0, "elevation_deg": 30.0, "distance_mm": 150.0, "target": [0.0, 0.0, 0.0]}, "blowout": {"mode": "pcb_ic_blowout", "factor": 0.5, "show_cables": True}})
+          assert validate(hvs, hvs, {**hvs_ok, "blowout": {"mode": "cutaway", "factor": -0.1, "show_cables": True}})
+          assert validate(hvs, hvs, {**hvs_ok, "blowout": {"mode": "cutaway", "factor": 1.01, "show_cables": True}})
+          assert validate(hvs, hvs, {**hvs_ok, "blowout": {"mode": "cutaway", "factor": float("nan"), "show_cables": True}})
+          assert validate(hvs, hvs, {**hvs_ok, "mode": "invalid"})
+          assert validate(hvs, hvs, {**hvs_ok, "unknown_key": True})
+          shot_schema = hvs["$defs"]["screenshotResult"]
+          assert not validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/rev-1.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
+          assert validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/../../etc/passwd.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
+          assert validate(hvs, shot_schema, {"path": "/tmp/shot.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
+          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, engine, pixel, and hardware-viewer-state schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           cmp -s TRADEMARK.md templates/TRADEMARK.md

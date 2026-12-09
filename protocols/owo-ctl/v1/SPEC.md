@@ -204,7 +204,7 @@ All payloads are normatively defined by Draft 2020-12 JSON Schemas under [`schem
 | `OwO Speak` decrypted transcripts & `.owoe` vaults | **NO** | `~/Library/Application Support/owo/speak/*.owoe` | Opaque `record_id` only |
 | `OwO Print` camera JPEG frames, `.3mf`, `.stl`, G-code | **NO** | `owo-printd` worker ring & `0700` dirs | Opaque `snapshot_id` / validated path |
 | `OwO Maker` CAD/STEP/GLB/KiCad blobs | **NO** | Local workspace & `0700` artifact dirs | Opaque artifact ID / validated path |
-| `OwO Hardware` AMOLED pixel buffers & `.uf2`/firmware | **NO** | `owo-hw-broker` USB CDC / Zone B3 staging | Asset ID / verified digest |
+| `OwO Hardware` AMOLED pixel buffers, `.uf2`/firmware & viewer screenshots | **NO** | `owo-hw-broker` USB CDC / Zone B3 staging / `0700` `~/Library/Caches/owo/hardware/viewer-screenshots/` (`0600` PNGs) | Asset ID / verified digest / validated cache path only (zero base64 blobs over `owod.sock` or `ui_http.rs` `64 KiB` cap) |
 | `owo ui` HTML/CSS/JS/WOFF2 assets | **NO** | `owo-ui://` (`AF_UNIX`) or loopback `127.0.0.1` | Surface route `<surface>/<path>` |
 | Secrets, API keys, Keychain keys, SSH keys, printer Access Codes (`RULE-036`) | **NEVER** | macOS Keychain / Secure Enclave | Forbidden (`SECRET_REJECTED`) |
 
