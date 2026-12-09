@@ -19,7 +19,7 @@
 
 ---
 
-Maintained by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`), this repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, runtime `assets/owo-buddies/`, and `assets/product-icons/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
+Maintained by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`), this repository is the live single source of truth that every engineer and coding agent relies back on across [`OwO-Workshop`](https://github.com/OwO-Workshop). We dogfood `OwO-Workshop/owo-harness` to build every product and keep `CHARTER.md`, `policies/`, `products/`, `protocols/owo-ctl/v1/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `crates/owo-ctl/`, runtime `assets/owo-buddies/`, and `assets/product-icons/` mirrored into each repo's `.owo-spec/` via `scripts/sync-spec.sh` with automated zero-drift CI.
 
 ## The Six Non-Negotiable Pillars
 
@@ -79,7 +79,8 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [products/owo-macros.md](products/owo-macros.md) | Product design doc: **OwO Macros** (Layer 2 headless global-hotkey & macro daemon, `owo ui macros`, `owo_macros_*` MCP) | Yes |
 | [products/owo-maker.md](products/owo-maker.md) | Product design doc: **OwO Maker** (Layer 2 local-only `ADR-0014` `build123d` MCAD, `KiCad 10` ECAD, `Blender` & offline PCBWay/DFM, `owo ui maker`, `owo_maker_*` MCP) | Yes |
 | [products/owo-print.md](products/owo-print.md) | Product design doc: **OwO Print** (Layer 2 lean standalone LAN-only 3D printer control, headless slicing, `owo ui print`, `owo_print_*` MCP) | Yes |
-| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `maker`, `harness`, `mcp-policy`) | Yes |
+| [protocols/owo-ctl/v1/](protocols/owo-ctl/v1/SPEC.md) | Normative `owo-ctl/v1` control-plane protocol spec, `OWOD.md`, `MIGRATION.md`, `VERIFICATION.md`, 10 Draft 2020-12 schemas, and golden fixtures | Yes |
+| [schemas/v1/](schemas/v1/) | Canonical JSON Schema Draft 2020-12 files (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `maker`, `harness`, `mcp-policy`, `component-manifest`) | Yes |
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/release-and-versioning.md](policies/release-and-versioning.md) | SemVer `vX.Y.Z` tags, `SHA256SUMS.txt`, keyless SLSA Sigstore provenance, and CI self-verification | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
@@ -89,6 +90,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [themes/themes.css](themes/themes.css) | Generated `:root` + `[data-owo-theme="<id>"]` CSS custom properties matching `themes.json` | Yes |
 | [ui-kit/](ui-kit/) | Shared zero-network local WebView design system (`owo-ui.css`, `owo-ui.js`, `<30 kB` self-hosted OFL `fonts/`, `README.md`) | Yes |
 | [templates/](templates/) | Canonical `README.md`, `LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md` | Yes |
+| [crates/owo-ctl/](crates/owo-ctl/) | Handrolled zero-async `owo-ctl` Rust protocol crate (`Cargo.toml` + `src/`, `MIT OR Apache-2.0`) | Yes (`Cargo.toml` + `src/`) |
 | [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, README identity, portfolio, and trademark brand bible | Hub only |
 | [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 16-character 2-color Pincer-family sprite atlas (`512x4096`), markers, manifest (`2.1.0`), 16 SVGs, strips, and generator | Yes (runtime sheet, markers, manifest & SVGs; `concepts/`, `strips/` & generator stay hub-only) |
 | [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 12 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
@@ -114,11 +116,11 @@ jobs:
 # Check for drift against this checkout of owo-spec
 bash scripts/sync-spec.sh --check --target /path/to/repo
 
-# Sync canonical charter, policies, product docs, JSON schemas, tokens, themes, ui-kit, templates, runtime assets/owo-buddies/, assets/product-icons/, and SPEC_VERSION into <repo>/.owo-spec/
+# Sync canonical charter, policies, product docs, protocols/owo-ctl/v1/, JSON schemas, tokens, themes, ui-kit, templates, crates/owo-ctl/, runtime assets/owo-buddies/, assets/product-icons/, and SPEC_VERSION into <repo>/.owo-spec/
 bash scripts/sync-spec.sh --target /path/to/repo
 
 # Run the sync script, theme parity & JSON schema validation test suite
 bash scripts/test-sync-spec.sh
 ```
 
-Changes merged to `CHARTER.md`, `policies/`, `products/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `assets/owo-buddies/`, `assets/product-icons/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset). Downstream packages (`OwO Mux`, `OwO Control`, etc.) read `.owo-spec/themes/`, `.owo-spec/ui-kit/`, `.owo-spec/assets/owo-buddies/`, and `.owo-spec/assets/product-icons/` directly with zero duplicated branding or UI assets.
+Changes merged to `CHARTER.md`, `policies/`, `products/`, `protocols/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `crates/owo-ctl/`, `assets/owo-buddies/`, `assets/product-icons/`, or `scripts/sync-spec.sh` on `main` trigger `.github/workflows/propagate-spec.yml` to open sync PRs across downstream `OwO-Workshop/*` repositories (when `OWO_SPEC_SYNC_TOKEN` is configured; degrades cleanly with a summary notice when unset). Downstream packages (`OwO Mux`, `OwO Control`, etc.) read `.owo-spec/themes/`, `.owo-spec/ui-kit/`, `.owo-spec/assets/owo-buddies/`, and `.owo-spec/assets/product-icons/` directly with zero duplicated branding or UI assets.
