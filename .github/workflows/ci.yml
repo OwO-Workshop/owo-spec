@@ -46,7 +46,7 @@ jobs:
             ui-kit/owo-ui.css ui-kit/owo-ui.js ui-kit/README.md \
             ui-kit/fonts/sub-SpaceGrotesk-700.woff2 ui-kit/fonts/sub-JetBrainsMono-400.woff2 \
             ui-kit/fonts/OFL-SpaceGrotesk.txt ui-kit/fonts/OFL-JetBrainsMono.txt \
-            scripts/check-themes.py scripts/validate-owo-ctl.py \
+            scripts/check-themes.py scripts/validate-owo-ctl.py scripts/check-product-icons.py \
             templates/README.md \
             assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py \
             assets/product-icons/manifest.json assets/product-icons/svg/owo-maker.svg; do
@@ -60,6 +60,8 @@ jobs:
           python3 -m json.tool assets/product-icons/manifest.json > /dev/null
           python3 scripts/check-themes.py --check
           python3 scripts/validate-owo-ctl.py
+          python3 scripts/check-product-icons.py --self-test
+          python3 scripts/check-product-icons.py
           node --check ui-kit/owo-ui.js
           python3 - <<'PY'
           import pathlib, re
