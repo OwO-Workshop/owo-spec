@@ -109,6 +109,7 @@ printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
+printf '# OwO Pixel\n' > "${MOCK_SPEC}/products/owo-pixel.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
@@ -185,6 +186,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies p
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-pixel.md" "sync copies products/owo-pixel.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
@@ -492,6 +494,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real 
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-pixel.md" "real owo-spec syncs products/owo-pixel.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
@@ -2267,6 +2270,141 @@ then
   pass "engine.schema.json validates local-only Zone B1 sim/render/blender/telemetry configs fail-closed"
 else
   fail "engine.schema.json validation test failed"
+fi
+
+# Test 23: Validate OwO Pixel product doc, Charter/Catalog/Brand/Trademark registration, markdown links, zero-WASM CSP invariant, and negative fuzz probes
+if python3 - "$REPO_ROOT" <<'PY'
+import pathlib
+import re
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+
+def validate_pixel_registration(docs):
+    pixel_doc = docs.get("products/owo-pixel.md", "")
+    if not pixel_doc:
+        raise ValueError("missing products/owo-pixel.md")
+
+    required_headings = [
+        "# Product Design Document: OwO Pixel",
+        "## 1. Product Description",
+        "## 2. Canonical Identity",
+        "## 3. Canvas2D Zero-WASM Surface & Deterministic Core",
+        "## 4. Presets, Formats & Asset Interoperability",
+        "## 5. `owo_pixel_*` 3-Surface Parity & Live Watchable Agent Painting",
+        "## 6. 4-Tier Testing Contract (RULE-030)",
+        "## 7. Security-to-a-Fault Threat Model & Invariants",
+        "## 8. Interfaces & Integration Points",
+    ]
+    for heading in required_headings:
+        if heading not in pixel_doc:
+            raise ValueError(f"products/owo-pixel.md: missing required heading {heading!r}")
+
+    required_terms = [
+        "OwO-Workshop/owo-pixel",
+        "libexec/owo-pixeld",
+        "owo ui pixel",
+        "Canvas2D",
+        "wasm-unsafe-eval",
+        "csp_opt_in",
+        "toroidal",
+        "64x64",
+        "128x128",
+        "4-bit",
+        "8-bit",
+        "CLUT",
+        "16x16",
+        "OwO Buddy",
+        "owo_pixel_",
+        "Cmd+Z",
+        "Instant Human Takeover Lock",
+        ".opix",
+        "PNG",
+        "GIF",
+        "JSON",
+        ".aseprite",
+        "local_only",
+    ]
+    for term in required_terms:
+        if term not in pixel_doc:
+            raise ValueError(f"products/owo-pixel.md: missing required contract term {term!r}")
+
+    # Zero-WASM CSP invariant: reject any unauthorized claim that owo-pixel requires or enables wasm-unsafe-eval
+    if re.search(r'csp_opt_in["\']?\s*[:=]\s*\[\s*["\']wasm-unsafe-eval["\']', pixel_doc):
+        raise ValueError("products/owo-pixel.md: unauthorized wasm-unsafe-eval CSP opt-in for owo-pixel")
+
+    # Namespace consistency: reject conflicting owo_pix_ or owo_sprite_ prefixes
+    if re.search(r"\bowo_(?:pix|sprite|paint)_[a-z0-9_]+\b", pixel_doc):
+        raise ValueError("products/owo-pixel.md: conflicting non-canonical MCP namespace prefix detected")
+
+    # Charter registration
+    charter = docs.get("CHARTER.md", "")
+    for needle in ("owo_pixel_*", "OwO-Workshop/owo-pixel", "owo-pixeld"):
+        if needle not in charter:
+            raise ValueError(f"CHARTER.md: missing OwO Pixel registration term {needle!r}")
+
+    # Catalog, README, and Brand Kit registration
+    for rel in ("products/README.md", "README.md", "BRAND-KIT.md"):
+        text = docs.get(rel, "")
+        for needle in ("OwO Pixel", "OwO-Workshop/owo-pixel"):
+            if needle not in text:
+                raise ValueError(f"{rel}: missing OwO Pixel registration {needle!r}")
+
+    # TRADEMARK.md and templates/TRADEMARK.md parity + OwO Pixel mark
+    tm_root = docs.get("TRADEMARK.md", "")
+    tm_tpl = docs.get("templates/TRADEMARK.md", "")
+    if tm_root != tm_tpl:
+        raise ValueError("TRADEMARK.md and templates/TRADEMARK.md must be byte-identical")
+    if "OwO Pixel" not in tm_root:
+        raise ValueError("TRADEMARK.md: missing OwO Pixel mark")
+
+tracked = [
+    "products/owo-pixel.md",
+    "CHARTER.md",
+    "products/README.md",
+    "README.md",
+    "BRAND-KIT.md",
+    "TRADEMARK.md",
+    "templates/TRADEMARK.md",
+]
+docs = {
+    rel: (repo_root / rel).read_text(encoding="utf-8") if (repo_root / rel).is_file() else ""
+    for rel in tracked
+}
+
+# Positive validation against live repo
+validate_pixel_registration(docs)
+
+# Validate local relative markdown links in products/owo-pixel.md
+link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+pixel_path = repo_root / "products" / "owo-pixel.md"
+for match in link_re.finditer(docs["products/owo-pixel.md"]):
+    target = match.group(1).strip()
+    if not target or target.startswith(("http://", "https://", "mailto:")):
+        continue
+    resolved = (pixel_path.parent / target).resolve()
+    if not resolved.exists():
+        raise SystemExit(f"products/owo-pixel.md: broken relative link target {target!r} -> {resolved}")
+
+# Negative fuzz probes: verify missing registration, conflicting prefix, and unauthorized WASM CSP are caught
+fuzz_cases = [
+    ("missing charter registration", {**docs, "CHARTER.md": docs["CHARTER.md"].replace("owo_pixel_*", "")}),
+    ("missing trademark parity", {**docs, "templates/TRADEMARK.md": docs["templates/TRADEMARK.md"].replace("OwO Pixel", "")}),
+    ("conflicting namespace prefix", {**docs, "products/owo-pixel.md": docs["products/owo-pixel.md"] + "\nowo_pix_draw\n"}),
+    ("unauthorized wasm-unsafe-eval opt-in", {**docs, "products/owo-pixel.md": docs["products/owo-pixel.md"] + '\n`csp_opt_in: ["wasm-unsafe-eval"]`\n'}),
+]
+for label, mutated in fuzz_cases:
+    try:
+        validate_pixel_registration(mutated)
+    except ValueError:
+        pass
+    else:
+        raise SystemExit(f"expected fuzz probe {label!r} to fail, but it passed!")
+PY
+then
+  pass "OwO Pixel product doc, Charter/Catalog/Brand/Trademark registration, zero-WASM CSP invariant, and fuzz probes pass"
+else
+  fail "OwO Pixel registration / zero-WASM CSP / fuzz validation failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
