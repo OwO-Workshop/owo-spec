@@ -87,7 +87,7 @@ Every procedural texture runs through a pure-integer deterministic value/Worley/
   - Export emits palette-indexed PNG + CLUT JSON metadata directly consumable by `owo-engine-asset`.
 - **`OwO Spec` `16x16` OwO Buddy Presets:**
   - Dimensions: `16x16` logical pixel grid (`@4x` `64x64` Retina preview), 4 animation poses x 8 frames (`32` frames per character).
-  - Invariant: Strict **2-color** palette (foreground ink + transparent background) validated before export, matching `assets/owo-buddies/` in `OwO-Workshop/owo-spec`.
+  - Invariant: Strict **2-color** opaque palette (up to 2 opaque colors per frame — 1 flat signature color from `tokens/tokens.json` + Pure White `#FFFFFF` — on a transparent RGBA background) validated before export, matching `assets/owo-buddies/` in `OwO-Workshop/owo-spec`.
 
 ### Supported Formats
 

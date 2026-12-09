@@ -2330,7 +2330,7 @@ def validate_pixel_registration(docs):
             raise ValueError(f"products/owo-pixel.md: missing required contract term {term!r}")
 
     # Zero-WASM CSP invariant: reject any unauthorized claim that owo-pixel requires or enables wasm-unsafe-eval
-    if re.search(r'csp_opt_in["\']?\s*[:=]\s*\[\s*["\']wasm-unsafe-eval["\']', pixel_doc):
+    if re.search(r"""csp_opt_in["']?\s*[:=]\s*\[[^\]]*["']'?wasm-unsafe-eval'?["']""", pixel_doc):
         raise ValueError("products/owo-pixel.md: unauthorized wasm-unsafe-eval CSP opt-in for owo-pixel")
 
     # Namespace consistency: reject conflicting owo_pix_ or owo_sprite_ prefixes
@@ -2392,6 +2392,7 @@ fuzz_cases = [
     ("missing trademark parity", {**docs, "templates/TRADEMARK.md": docs["templates/TRADEMARK.md"].replace("OwO Pixel", "")}),
     ("conflicting namespace prefix", {**docs, "products/owo-pixel.md": docs["products/owo-pixel.md"] + "\nowo_pix_draw\n"}),
     ("unauthorized wasm-unsafe-eval opt-in", {**docs, "products/owo-pixel.md": docs["products/owo-pixel.md"] + '\n`csp_opt_in: ["wasm-unsafe-eval"]`\n'}),
+    ("unauthorized multi-element quoted wasm-unsafe-eval opt-in", {**docs, "products/owo-pixel.md": docs["products/owo-pixel.md"] + '\n`csp_opt_in: ["other", "\'wasm-unsafe-eval\'"]`\n'}),
 ]
 for label, mutated in fuzz_cases:
     try:

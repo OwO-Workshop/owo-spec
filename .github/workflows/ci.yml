@@ -409,12 +409,6 @@ jobs:
               if needle not in charter:
                   raise SystemExit(f"CHARTER.md missing required OwO Pixel entry: {needle!r}")
 
-          pixel_doc = pathlib.Path("products/owo-pixel.md").read_text(encoding="utf-8")
-          if re.search(r'csp_opt_in["\']?\s*[:=]\s*\[\s*["\']wasm-unsafe-eval["\']', pixel_doc):
-              raise SystemExit("products/owo-pixel.md must not claim wasm-unsafe-eval CSP opt-in (Zero-WASM Canvas2D invariant)")
-          if re.search(r"\bowo_(?:pix|sprite|paint)_[a-z0-9_]+\b", pixel_doc):
-              raise SystemExit("products/owo-pixel.md contains conflicting non-canonical MCP namespace prefix")
-
           print("Trademark retirement & OwO Engine / OwO Pixel registration guard passed.")
           PY
 
