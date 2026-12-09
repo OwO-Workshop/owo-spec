@@ -96,7 +96,6 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 12 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
 | [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
 | [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
-| [tickets/README.md](tickets/README.md) | Historical migration ticket index (`BK-*`, `MUX-*`, `TERM-*`, `HARN-*`) | Hub only |
 
 ## Propagation & Drift Checks
 

@@ -224,35 +224,14 @@ jobs:
       - name: Privacy & secret leak gate (ADR-0002)
         run: |
           set -euo pipefail
-          PATHS=(
-            CHARTER.md
-            README.md
-            BRAND-KIT.md
-            SECURITY.md
-            CONTRIBUTING.md
-            TRADEMARK.md
-            policies
-            products
-            protocols
-            schemas
-            tokens
-            themes
-            ui-kit
-            templates
-            crates
-            scripts
-            .github
-            assets
-            migration-guides/AGENT-ONBOARDING.md
-          )
           LEAK_PATTERN='/(Users|Volumes)/[a-zA-Z0-9._-]+/|(^|[^0-9])100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[po]_[A-Za-z0-9]{20,}|sk-(ant|proj)-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}'
-          MATCHES="$(git grep -n -I -E "$LEAK_PATTERN" -- "${PATHS[@]}" | grep -vE '100\.64\.0\.0/10' || true)"
+          MATCHES="$(git grep -n -I -E "$LEAK_PATTERN" | grep -vE '100\.64\.0\.0/10' || true)"
           if [ -n "$MATCHES" ]; then
             printf '%s\n' "$MATCHES" >&2
             printf 'Privacy or secret leak detected above.\n' >&2
             exit 1
           fi
-          printf 'Privacy leak gate passed (0 matches).\n'
+          printf 'Privacy leak gate passed (0 matches across entire tracked repository).\n'
 
       - name: One-CLI regression guard (zero retired <product> mcp or owo-mux ctl refs)
         run: |
