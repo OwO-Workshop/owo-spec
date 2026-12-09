@@ -18,6 +18,7 @@ import pathlib
 import re
 import struct
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -120,8 +121,13 @@ def check_svg_text(svg_text: str, label: str) -> list[str]:
     if local_tag(root.tag) != "svg":
         return [f"{label}: root element is <{local_tag(root.tag)}>, expected <svg>"]
 
-    vb_w, vb_h = parse_viewbox_size(root)
+    vb = root.attrib.get("viewBox")
+    vb_nums = [float(n) for n in NUM_RE.findall(vb)] if vb else []
     errors: list[str] = []
+    if len(vb_nums) != 4 or vb_nums != [0.0, 0.0, 256.0, 256.0]:
+        errors.append(f"{label}: expected viewBox='0 0 256 256', got {vb!r}")
+
+    vb_w, vb_h = parse_viewbox_size(root)
 
     def walk(
         node: ET.Element,
@@ -349,16 +355,23 @@ def check_manifest_assets(icons_dir: pathlib.Path) -> tuple[int, int, list[str]]
     svg_count = 0
     png_count = 0
     errors: list[str] = []
+    seen_slugs: set[str] = set()
+    manifest_svgs: set[str] = set()
 
     for idx, entry in enumerate(icons):
         if not isinstance(entry, dict):
             errors.append(f"{manifest_path}: icons[{idx}] must be a JSON object")
             continue
         slug = entry.get("slug", f"icons[{idx}]")
+        if isinstance(slug, str):
+            if slug in seen_slugs:
+                errors.append(f"{manifest_path}: duplicate icon slug {slug!r}")
+            seen_slugs.add(slug)
         svg_rel = entry.get("svg")
         if not isinstance(svg_rel, str) or not svg_rel:
             errors.append(f"{slug}: missing svg path in manifest")
         else:
+            manifest_svgs.add(svg_rel)
             svg_path = icons_dir / svg_rel
             if not svg_path.is_file():
                 errors.append(f"{slug}: missing SVG file {svg_rel}")
@@ -387,6 +400,13 @@ def check_manifest_assets(icons_dir: pathlib.Path) -> tuple[int, int, list[str]]
                         errors.append(f"{png_rel}: failed to read PNG ({exc})")
                     else:
                         errors.extend(check_png_bytes(png_bytes, png_rel))
+
+    svg_dir = icons_dir / "svg"
+    if svg_dir.is_dir():
+        for svg_file in sorted(svg_dir.glob("*.svg")):
+            rel = f"svg/{svg_file.name}"
+            if rel not in manifest_svgs:
+                errors.append(f"{rel}: SVG file present on disk but missing from manifest.json")
 
     return (svg_count, png_count, errors)
 
@@ -448,34 +468,71 @@ def run_self_test() -> None:
     assert check_svg_text(inherited_none_svg, "none.svg") == [], "fill=none inherited rect should pass"
 
     bad_e5 = (
-        '<svg xmlns="http://www.w3.org/2000/svg">'
+        '<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">'
         '<rect width="256" height="256" fill="#E5E5E5"/></svg>'
     )
-    assert check_svg_text(bad_e5, "e5.svg"), "banned #E5E5E5 rect should fail"
+    e5_errs = check_svg_text(bad_e5, "e5.svg")
+    assert e5_errs and "#E5E5E5" in e5_errs[0], "banned #E5E5E5 rect should fail"
 
     bad_04 = (
-        '<svg xmlns="http://www.w3.org/2000/svg">'
+        '<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">'
         '<g><rect width="1736" height="1288" transform="translate(-376 -202)" fill="#04050A"/></g></svg>'
     )
-    assert check_svg_text(bad_04, "04.svg"), "banned #04050A rect should fail"
+    b04_errs = check_svg_text(bad_04, "04.svg")
+    assert b04_errs and "#04050A" in b04_errs[0], "banned #04050A rect should fail"
 
     bad_style = (
-        '<svg xmlns="http://www.w3.org/2000/svg">'
+        '<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">'
         '<rect x="1" width="256" height="256" style="fill:#04050A"/></svg>'
     )
-    assert check_svg_text(bad_style, "style.svg"), "style fill:#04050A rect should fail"
+    style_errs = check_svg_text(bad_style, "style.svg")
+    assert style_errs and "#04050A" in style_errs[0], "style fill:#04050A rect should fail"
 
     bad_pct = (
         '<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">'
         '<rect width="100%" height="100%" fill="#112233"/></svg>'
     )
-    assert check_svg_text(bad_pct, "pct.svg"), "100% rect covering (0,0) should fail"
+    pct_errs = check_svg_text(bad_pct, "pct.svg")
+    assert pct_errs and "covers (0, 0)" in pct_errs[0], "100% rect covering (0,0) should fail"
 
     bad_origin = (
-        '<svg xmlns="http://www.w3.org/2000/svg">'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">'
         '<rect x="0" y="0" width="256" height="256" fill="#112233"/></svg>'
     )
-    assert check_svg_text(bad_origin, "origin.svg"), "painted rect covering (0,0) should fail"
+    orig_errs = check_svg_text(bad_origin, "origin.svg")
+    assert orig_errs and "covers (0, 0)" in orig_errs[0], "painted rect covering (0,0) should fail"
+
+    bad_viewbox = (
+        '<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<path d="M10 10H118V118H10Z" fill="#7C5CFF"/></svg>'
+    )
+    vb_errs = check_svg_text(bad_viewbox, "bad-vb.svg")
+    assert vb_errs and "viewBox" in vb_errs[0], "wrong viewBox should fail"
+
+    missing_viewbox = (
+        '<svg width="256" height="256" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<path d="M25 25H231V231H25Z" fill="#7C5CFF"/></svg>'
+    )
+    mvb_errs = check_svg_text(missing_viewbox, "no-vb.svg")
+    assert mvb_errs and "viewBox" in mvb_errs[0], "missing viewBox should fail"
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_icons = pathlib.Path(tmp_dir)
+        (tmp_icons / "svg").mkdir()
+        (tmp_icons / "svg" / "a.svg").write_text(clean_svg, encoding="utf-8")
+        (tmp_icons / "svg" / "orphan.svg").write_text(clean_svg, encoding="utf-8")
+        (tmp_icons / "manifest.json").write_text(
+            json.dumps({
+                "icons": [
+                    {"slug": "a", "svg": "svg/a.svg", "png": None},
+                    {"slug": "a", "svg": "svg/a.svg", "png": None},
+                ]
+            }),
+            encoding="utf-8",
+        )
+        _, _, manifest_errs = check_manifest_assets(tmp_icons)
+        assert any("duplicate icon slug" in e for e in manifest_errs), "duplicate slug should fail"
+        assert any("missing from manifest.json" in e for e in manifest_errs), "unregistered SVG should fail"
 
     # Verify all 5 PNG filter types decode identically on a 4x3 RGBA image
     test_rows = [
