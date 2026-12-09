@@ -57,7 +57,7 @@ All OwO Line releases use **two orthogonal cryptographic layers** with zero long
   2. Notarize with `xcrun notarytool submit --wait` and staple both the `.app` and the outer `.dmg` (`xcrun stapler staple` — dual-stapled).
   3. Run the **CI zero-network entitlements lint**: verify `codesign -d --entitlements :-` on every Zone B1 binary contains neither `com.apple.security.network.client` nor `com.apple.security.network.server`.
 - **CLI / Daemon Mach-O binaries (`owo-control`, `owo-print`, `owo-maker`, `owo-harness` companions):**
-  - Unconditionally required on **all published macOS `v*` releases** across all OwO repos (covering CLI/daemon Mach-O binaries as well as `.app`/`.dmg` bundles): sign with **Developer ID Application** (`--options runtime --timestamp`), submit for Apple notarization (`xcrun notarytool submit --wait`), and pass the **CI zero-network entitlements lint** (zero `com.apple.security.network.client` / `com.apple.security.network.server` on Zone B1 binaries). **Ad-hoc signing (`codesign -s -`) is strictly for local dev builds only** and MUST NEVER ship in a published `v*` release.
+  - Unconditionally required on **all published macOS `v*` and `<component>-v*` releases** across all OwO repos (covering CLI/daemon Mach-O binaries as well as `.app`/`.dmg` bundles): sign with **Developer ID Application** (`--options runtime --timestamp`), submit for Apple notarization (`xcrun notarytool submit --wait`), and pass the **CI zero-network entitlements lint** (zero `com.apple.security.network.client` / `com.apple.security.network.server` on Zone B1 binaries). **Ad-hoc signing (`codesign -s -`) is strictly for local dev builds only** and MUST NEVER ship in a published `v*` or `<component>-v*` release.
 
 ---
 

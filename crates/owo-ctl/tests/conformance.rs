@@ -6,7 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -44,11 +44,24 @@ fn is_forbidden_temp_path(path: &Path) -> bool {
     path.starts_with(Path::new("/tmp")) || path.starts_with(Path::new("/private/tmp"))
 }
 
-fn reject_forbidden_temp_base(base: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    if is_forbidden_temp_path(base) {
+fn reject_forbidden_temp_base(base: &Path) -> TestResult {
+    if base
+        .components()
+        .any(|comp| matches!(comp, Component::ParentDir))
+    {
+        return Err(
+            format!("refusing temp directory with '..' traversal: {}", base.display()).into(),
+        );
+    }
+    let resolved = if base.is_absolute() {
+        base.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(base)
+    };
+    if is_forbidden_temp_path(&resolved) {
         return Err(format!("refusing shared temp directory: {}", base.display()).into());
     }
-    for ancestor in base.ancestors() {
+    for ancestor in resolved.ancestors() {
         if let Ok(canon) = fs::canonicalize(ancestor) {
             if is_forbidden_temp_path(&canon) {
                 return Err(format!(
@@ -1315,6 +1328,10 @@ fn temp_test_dir_prefers_darwin_user_temp_dir_and_refuses_shared_tmp() -> TestRe
     }
     if TempTestDir::create_in(&link_to_tmp.join("nested"), "symlink-nested").is_ok() {
         return Err("expected TempTestDir to refuse nested path under symlink to /tmp".into());
+    }
+    let traversal = safe.path().join("nonexistent/../../../../tmp/owo-escape");
+    if TempTestDir::create_in(&traversal, "traversal").is_ok() {
+        return Err("expected TempTestDir to refuse '..' parent traversal".into());
     }
 
     Ok(())
