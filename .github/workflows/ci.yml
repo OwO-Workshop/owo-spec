@@ -39,7 +39,7 @@ jobs:
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md \
-            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
@@ -90,7 +90,7 @@ jobs:
           import pathlib
 
           schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
-          assert len(schema_files) == 11, f"expected 11 v1 schemas, got {len(schema_files)}"
+          assert len(schema_files) == 12, f"expected 12 v1 schemas, got {len(schema_files)}"
           for path in schema_files:
               doc = json.loads(path.read_text(encoding="utf-8"))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
@@ -315,7 +315,58 @@ jobs:
           assert validate(eng, eng, {"schema_version": 1, "sim": {"tick_rate_hz": 999}})
           assert validate(eng, eng, {"schema_version": 1, "render": {"max_visible_tris": 999999}})
           assert validate(eng, eng, {"schema_version": 1, "telemetry": {"local_only": False}})
-          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, and engine schemas.")
+          assert not validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {
+                  "pixel": {
+                      "mode": "read-only",
+                      "allow_unapproved_baseline_overwrite": False,
+                      "allow_unapproved_outside_workspace_export": False,
+                      "allow_unapproved_config_write": False,
+                      "allow_network_access": False,
+                  }
+              },
+          })
+          for lock in (
+              "allow_unapproved_baseline_overwrite",
+              "allow_unapproved_outside_workspace_export",
+              "allow_unapproved_config_write",
+              "allow_network_access",
+          ):
+              assert validate(mcp, mcp, {
+                  "schema_version": 1, "default_action": "off",
+                  "services": {"pixel": {"mode": "read-only", lock: True}},
+              }), f"expected services.pixel.{lock}=True to fail"
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"pixel": {}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"pixel": {"mode": "read-only", "unknown_flag": True}},
+          })
+          pix = json.loads((sdir / "pixel.schema.json").read_text(encoding="utf-8"))
+          assert not validate(pix, pix, {"schema_version": 1})
+          assert not validate(pix, pix, {
+              "schema_version": 1,
+              "local_only": True,
+              "control_socket_path": "~/Library/Application Support/owo/pixel/control.sock",
+              "canvas": {"max_width": 1024, "max_height": 1024, "max_frames": 256, "max_layers": 64},
+              "history": {"max_undo_steps": 100, "collapse_agent_batches": True},
+              "export": {"allowed_roots": ["~/Projects/pixel-art"], "reject_symlinks": True, "atomic_writes": True},
+              "takeover_lock": {"enabled": True, "allow_agent_release": False, "idle_release_secs": 30, "engage_on_pointer_down": True},
+          })
+          assert validate(pix, pix, {"schema_version": 2})
+          assert validate(pix, pix, {"schema_version": 1, "local_only": False})
+          assert validate(pix, pix, {"schema_version": 1, "unknown_key": True})
+          assert validate(pix, pix, {"schema_version": 1, "export": {"allowed_roots": ["../../etc"]}})
+          assert validate(pix, pix, {"schema_version": 1, "export": {"allowed_roots": ["~/../etc"]}})
+          assert validate(pix, pix, {"schema_version": 1, "export": {"allowed_roots": ["/workspace/a\x00b"]}})
+          assert validate(pix, pix, {"schema_version": 1, "canvas": {"max_width": 99999}})
+          assert validate(pix, pix, {"schema_version": 1, "canvas": {"max_frames": 99999}})
+          assert validate(pix, pix, {"schema_version": 1, "history": {"max_undo_steps": 99999}})
+          assert validate(pix, pix, {"schema_version": 1, "takeover_lock": {"allow_agent_release": True}})
+          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, engine, and pixel schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           cmp -s TRADEMARK.md templates/TRADEMARK.md

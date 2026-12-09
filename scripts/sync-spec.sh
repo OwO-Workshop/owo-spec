@@ -247,7 +247,7 @@ for required_product in README.md owo-harness.md owo-control.md owo-mux.md owo-s
     die "spec directory missing regular file products/${required_product}: ${SPEC_DIR}"
   fi
 done
-for required_schema in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
+for required_schema in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
   if [ -L "${SPEC_DIR}/schemas/v1/${required_schema}.schema.json" ] || [ ! -f "${SPEC_DIR}/schemas/v1/${required_schema}.schema.json" ]; then
     die "spec directory missing regular file schemas/v1/${required_schema}.schema.json: ${SPEC_DIR}"
   fi

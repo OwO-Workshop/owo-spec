@@ -298,6 +298,38 @@
               "description": "Hard Zone B1 zero-network denial: libexec/owo-engined never makes outbound network requests or cloud uploads over MCP."
             }
           }
+        },
+        "pixel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/policyTier",
+              "default": "read-only",
+              "description": "OwO Pixel (`owo_pixel_*`) local-only pixel art, animation, and retro texture daemon. Read-only inspection and frame renders execute per tier; workspace writes obey Instant Human Takeover Lock; baseline overwrites, outside-workspace exports, and config writes always resolve to 'prompt-user' Micro-Approval Cards."
+            },
+            "allow_unapproved_baseline_overwrite": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked golden sprite or texture baseline overwrites always resolve to 'prompt-user' Micro-Approval Card confirmation."
+            },
+            "allow_unapproved_outside_workspace_export": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked exports outside configured workspace roots always resolve to 'prompt-user' Micro-Approval Card confirmation."
+            },
+            "allow_unapproved_config_write": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked writes to ~/.config/owo/pixel.toml always resolve to 'prompt-user' Micro-Approval Card confirmation."
+            },
+            "allow_network_access": {
+              "const": false,
+              "default": false,
+              "description": "Hard Zone B1 zero-network denial: libexec/owo-pixeld never makes outbound network requests or remote asset fetches over MCP."
+            }
+          }
         }
       }
     },
