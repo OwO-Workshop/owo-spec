@@ -1587,6 +1587,48 @@ cm_valid = [
             },
         },
     ),
+    (
+        "engine manifest with scoped WASM CSP opt-in and Mux Metal Stage",
+        {
+            "schema_version": 1,
+            "service_id": "engine",
+            "display_name": "OwO Engine",
+            "binary_path": "libexec/owo-engined",
+            "direct_socket": "~/Library/Application Support/owo/engine/control.sock",
+            "config_file": "engine.toml",
+            "config_schema_path": "share/owo/schemas/engine.schema.json",
+            "ui_surface": {
+                "surface": "engine",
+                "title": "OwO Engine",
+                "description": "Deterministic low-poly 3D game engine and authoring editor.",
+                "bundle_dir": "share/owo/ui/engine",
+                "icon": "owo-engine",
+            },
+            "csp_opt_in": ["wasm-unsafe-eval"],
+            "supports_mux_metal_stage": True,
+            "default_policy_tier": "read-only",
+            "purge_metadata": {
+                "runtime_dir": "engine",
+                "tcc_reset": False,
+            },
+            "cold_start": {
+                "kind": "libexec",
+            },
+        },
+    ),
+    (
+        "explicit empty csp_opt_in and false supports_mux_metal_stage",
+        {
+            "schema_version": 1,
+            "service_id": "synth",
+            "display_name": "OwO Synth",
+            "binary_path": "libexec/owo-synthd",
+            "csp_opt_in": [],
+            "supports_mux_metal_stage": False,
+            "default_policy_tier": "off",
+            "purge_metadata": {"runtime_dir": "synth"},
+        },
+    ),
 ]
 for label, doc in cm_valid:
     errs = validate(cm_schema, cm_schema, doc)
@@ -1615,6 +1657,17 @@ cm_invalid = [
     ("purge_metadata unknown property", {**cm_base, "purge_metadata": {"runtime_dir": "synth", "extra": 1}}),
     ("cold_start invalid kind", {**cm_base, "cold_start": {"kind": "shell"}}),
     ("cold_start unknown property", {**cm_base, "cold_start": {"kind": "libexec", "extra": 1}}),
+    ("csp_opt_in unsafe-eval banned", {**cm_base, "csp_opt_in": ["unsafe-eval"]}),
+    ("csp_opt_in unsafe-inline banned", {**cm_base, "csp_opt_in": ["unsafe-inline"]}),
+    ("csp_opt_in quoted unsafe-eval banned", {**cm_base, "csp_opt_in": ["'unsafe-eval'"]}),
+    ("csp_opt_in whitespace-padded unsafe-eval banned", {**cm_base, "csp_opt_in": [" 'unsafe-eval' "]}),
+    ("csp_opt_in mixed-case token banned", {**cm_base, "csp_opt_in": ["Wasm-Unsafe-Eval"]}),
+    ("csp_opt_in wildcard banned", {**cm_base, "csp_opt_in": ["*"]}),
+    ("csp_opt_in duplicate entries banned", {**cm_base, "csp_opt_in": ["wasm-unsafe-eval", "wasm-unsafe-eval"]}),
+    ("csp_opt_in non-array string banned", {**cm_base, "csp_opt_in": "wasm-unsafe-eval"}),
+    ("csp_opt_in non-string item banned", {**cm_base, "csp_opt_in": [123]}),
+    ("supports_mux_metal_stage string banned", {**cm_base, "supports_mux_metal_stage": "true"}),
+    ("supports_mux_metal_stage int banned", {**cm_base, "supports_mux_metal_stage": 1}),
 ]
 for label, doc in cm_invalid:
     errs = validate(cm_schema, cm_schema, doc)
