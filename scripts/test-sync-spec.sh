@@ -110,7 +110,7 @@ printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
 printf '# OwO Pixel\n' > "${MOCK_SPEC}/products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -187,7 +187,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies pr
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-pixel.md" "sync copies products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -495,7 +495,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real o
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-pixel.md" "real owo-spec syncs products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -684,7 +684,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine"]
+expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine", "pixel"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -790,6 +790,22 @@ for lock_key in (
     lock_prop = engine_svc.get("properties", {}).get(lock_key, {})
     if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
         raise SystemExit(f"mcp-policy.schema.json: services.engine.{lock_key} must set const=false and default=false")
+pixel_svc = services_obj.get("properties", {}).get("pixel", {})
+if pixel_svc.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.pixel must set additionalProperties=false")
+if "mode" not in pixel_svc.get("required", []):
+    raise SystemExit("mcp-policy.schema.json: services.pixel must require 'mode'")
+if pixel_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
+    raise SystemExit("mcp-policy.schema.json: services.pixel.mode must default to 'read-only'")
+for lock_key in (
+    "allow_unapproved_baseline_overwrite",
+    "allow_unapproved_outside_workspace_export",
+    "allow_unapproved_config_write",
+    "allow_network_access",
+):
+    lock_prop = pixel_svc.get("properties", {}).get(lock_key, {})
+    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
+        raise SystemExit(f"mcp-policy.schema.json: services.pixel.{lock_key} must set const=false and default=false")
 engine_profile = mcp_doc.get("properties", {}).get("profiles", {}).get("properties", {}).get("engine", {})
 if engine_profile.get("additionalProperties") is not False:
     raise SystemExit("mcp-policy.schema.json: profiles.engine must set additionalProperties=false")
@@ -1748,6 +1764,45 @@ mcp_valid = [
             },
         },
     ),
+    (
+        "minimal hardened pixel service (read-only)",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "pixel": {
+                    "mode": "read-only",
+                },
+            },
+        },
+    ),
+    (
+        "full hardened pixel service + profile composition",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "pixel": {
+                    "mode": "read-only",
+                    "allow_unapproved_baseline_overwrite": False,
+                    "allow_unapproved_outside_workspace_export": False,
+                    "allow_unapproved_config_write": False,
+                    "allow_network_access": False,
+                },
+                "engine": {"mode": "read-only"},
+            },
+            "profiles": {
+                "engine": {
+                    "description": "OwO Engine + OwO Pixel retro texture authoring profile",
+                    "services": {
+                        "engine": "read-only",
+                        "pixel": "read-only",
+                    },
+                    "tool_allowlist": ["owo_pixel_doc_inspect", "owo_pixel_frame_render"],
+                }
+            },
+        },
+    ),
 ]
 for label, doc in mcp_valid:
     errs = validate(mcp_schema, mcp_schema, doc)
@@ -1814,6 +1869,30 @@ mcp_invalid = [
     (
         "unknown property in profiles.engine",
         {"schema_version": 1, "default_action": "off", "profiles": {"engine": {"services": {"engine": "read-only"}, "unknown_flag": True}}},
+    ),
+    (
+        "hardened pixel const violated (allow_unapproved_baseline_overwrite=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_baseline_overwrite": True}}},
+    ),
+    (
+        "hardened pixel const violated (allow_unapproved_outside_workspace_export=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_outside_workspace_export": True}}},
+    ),
+    (
+        "hardened pixel const violated (allow_unapproved_config_write=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_config_write": True}}},
+    ),
+    (
+        "hardened pixel const violated (allow_network_access=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_network_access": True}}},
+    ),
+    (
+        "hardened pixel missing required mode",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {}}},
+    ),
+    (
+        "unknown capability flag in services.pixel",
+        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_bypass_takeover_lock": True}}},
     ),
 ]
 for label, doc in mcp_invalid:
@@ -2406,6 +2485,227 @@ then
   pass "OwO Pixel product doc, Charter/Catalog/Brand/Trademark registration, zero-WASM CSP invariant, and fuzz probes pass"
 else
   fail "OwO Pixel registration / zero-WASM CSP / fuzz validation failed"
+fi
+
+# Test 24: Validate pixel.schema.json (local-only Zone B1, bounded canvas/frames/undo, safe export roots, takeover lock) fail-closed
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "pixel.schema.json").read_text(encoding="utf-8"))
+
+root_props = schema.get("properties", {})
+if root_props.get("local_only", {}).get("const") is not True:
+    raise SystemExit("pixel.schema.json: properties.local_only must be const true")
+if root_props.get("export", {}).get("properties", {}).get("reject_symlinks", {}).get("const") is not True:
+    raise SystemExit("pixel.schema.json: properties.export.properties.reject_symlinks must be const true")
+if root_props.get("export", {}).get("properties", {}).get("atomic_writes", {}).get("const") is not True:
+    raise SystemExit("pixel.schema.json: properties.export.properties.atomic_writes must be const true")
+if root_props.get("takeover_lock", {}).get("properties", {}).get("enabled", {}).get("const") is not True:
+    raise SystemExit("pixel.schema.json: properties.takeover_lock.properties.enabled must be const true")
+if root_props.get("takeover_lock", {}).get("properties", {}).get("allow_agent_release", {}).get("const") is not False:
+    raise SystemExit("pixel.schema.json: properties.takeover_lock.properties.allow_agent_release must be const false")
+for section in ("canvas", "history", "export", "takeover_lock"):
+    sec = root_props.get(section)
+    if not isinstance(sec, dict) or sec.get("type") != "object" or sec.get("additionalProperties") is not False:
+        raise SystemExit(f"pixel.schema.json: properties.{section} must be an object with additionalProperties=false")
+
+valid_cases = [
+    ("minimal pixel config", {"schema_version": 1}),
+    (
+        "full local-only Zone B1 pixel config",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "~/Library/Application Support/owo/pixel/control.sock",
+            "canvas": {
+                "max_width": 1024,
+                "max_height": 1024,
+                "max_frames": 256,
+                "max_layers": 64,
+            },
+            "history": {
+                "max_undo_steps": 100,
+                "collapse_agent_batches": True,
+            },
+            "export": {
+                "allowed_roots": ["~/Projects/pixel-art", "/workspace/assets"],
+                "reject_symlinks": True,
+                "atomic_writes": True,
+            },
+            "takeover_lock": {
+                "enabled": True,
+                "allow_agent_release": False,
+                "idle_release_secs": 30,
+                "engage_on_pointer_down": True,
+            },
+        },
+    ),
+    (
+        "lower boundary values",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "/a",
+            "canvas": {
+                "max_width": 8,
+                "max_height": 8,
+                "max_frames": 1,
+                "max_layers": 1,
+            },
+            "history": {
+                "max_undo_steps": 1,
+                "collapse_agent_batches": False,
+            },
+            "export": {
+                "allowed_roots": ["~/exports"],
+                "reject_symlinks": True,
+                "atomic_writes": True,
+            },
+            "takeover_lock": {
+                "enabled": True,
+                "allow_agent_release": False,
+                "idle_release_secs": 0,
+                "engage_on_pointer_down": False,
+            },
+        },
+    ),
+    (
+        "upper boundary values",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "/" + "a" * 511,
+            "canvas": {
+                "max_width": 2048,
+                "max_height": 2048,
+                "max_frames": 1024,
+                "max_layers": 128,
+            },
+            "history": {
+                "max_undo_steps": 500,
+                "collapse_agent_batches": True,
+            },
+            "export": {
+                "allowed_roots": [f"~/root-{i}" for i in range(16)],
+                "reject_symlinks": True,
+                "atomic_writes": True,
+            },
+            "takeover_lock": {
+                "enabled": True,
+                "allow_agent_release": False,
+                "idle_release_secs": 3600,
+                "engage_on_pointer_down": True,
+            },
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid pixel case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    for label, toml_src in [
+        ("minimal TOML", "schema_version = 1\n"),
+        (
+            "full TOML",
+            """
+schema_version = 1
+local_only = true
+control_socket_path = "~/Library/Application Support/owo/pixel/control.sock"
+
+[canvas]
+max_width = 1024
+max_height = 1024
+max_frames = 256
+max_layers = 64
+
+[history]
+max_undo_steps = 100
+collapse_agent_batches = true
+
+[export]
+allowed_roots = ["~/Projects/pixel-art", "/workspace/assets"]
+reject_symlinks = true
+atomic_writes = true
+
+[takeover_lock]
+enabled = true
+allow_agent_release = false
+idle_release_secs = 30
+engage_on_pointer_down = true
+""",
+        ),
+    ]:
+        toml_doc = tomllib.loads(toml_src)
+        errs = validate(schema, schema, toml_doc)
+        if errs:
+            raise SystemExit(f"expected parsed {label} pixel config to pass, got: {errs}")
+
+invalid_cases = [
+    ("missing schema_version", {}),
+    ("schema_version=2 rejected", {"schema_version": 2}),
+    ("schema_version boolean rejected", {"schema_version": True}),
+    ("local_only=false rejected", {"schema_version": 1, "local_only": False}),
+    ("unknown top-level property rejected", {"schema_version": 1, "cloud_sync": True}),
+    ("unknown canvas property rejected", {"schema_version": 1, "canvas": {"allow_4k": True}}),
+    ("unknown history property rejected", {"schema_version": 1, "history": {"unlimited": True}}),
+    ("unknown export property rejected", {"schema_version": 1, "export": {"allow_remote_upload": True}}),
+    ("unknown takeover_lock property rejected", {"schema_version": 1, "takeover_lock": {"override_token": "x"}}),
+    ("control_socket_path traversal ../ rejected", {"schema_version": 1, "control_socket_path": "~/../etc/passwd"}),
+    ("control_socket_path NUL byte rejected", {"schema_version": 1, "control_socket_path": "/var/run/owo\x00pixel.sock"}),
+    ("control_socket_path relative rejected", {"schema_version": 1, "control_socket_path": "owo/pixel/control.sock"}),
+    ("export.allowed_roots relative traversal ../../etc rejected", {"schema_version": 1, "export": {"allowed_roots": ["../../etc"]}}),
+    ("export.allowed_roots home traversal ~/../etc rejected", {"schema_version": 1, "export": {"allowed_roots": ["~/../etc"]}}),
+    ("export.allowed_roots absolute traversal /workspace/../etc rejected", {"schema_version": 1, "export": {"allowed_roots": ["/workspace/../etc"]}}),
+    ("export.allowed_roots root traversal /.. rejected", {"schema_version": 1, "export": {"allowed_roots": ["/.."]}}),
+    ("export.allowed_roots NUL byte rejected", {"schema_version": 1, "export": {"allowed_roots": ["/workspace/a\x00b"]}}),
+    ("export.allowed_roots double slash rejected", {"schema_version": 1, "export": {"allowed_roots": ["/workspace//assets"]}}),
+    ("export.allowed_roots trailing slash rejected", {"schema_version": 1, "export": {"allowed_roots": ["/workspace/assets/"]}}),
+    ("export.allowed_roots trailing space rejected", {"schema_version": 1, "export": {"allowed_roots": ["/workspace/assets "]}}),
+    ("export.allowed_roots empty array rejected", {"schema_version": 1, "export": {"allowed_roots": []}}),
+    ("export.allowed_roots >16 entries rejected", {"schema_version": 1, "export": {"allowed_roots": [f"~/r{i}" for i in range(17)]}}),
+    ("export.allowed_roots duplicate entries rejected", {"schema_version": 1, "export": {"allowed_roots": ["~/assets", "~/assets"]}}),
+    ("export.reject_symlinks=false rejected", {"schema_version": 1, "export": {"reject_symlinks": False}}),
+    ("export.atomic_writes=false rejected", {"schema_version": 1, "export": {"atomic_writes": False}}),
+    ("takeover_lock.enabled=false rejected", {"schema_version": 1, "takeover_lock": {"enabled": False}}),
+    ("takeover_lock.allow_agent_release=true rejected", {"schema_version": 1, "takeover_lock": {"allow_agent_release": True}}),
+    ("takeover_lock.idle_release_secs negative rejected", {"schema_version": 1, "takeover_lock": {"idle_release_secs": -1}}),
+    ("takeover_lock.idle_release_secs above max rejected", {"schema_version": 1, "takeover_lock": {"idle_release_secs": 3601}}),
+    ("canvas.max_width below min rejected", {"schema_version": 1, "canvas": {"max_width": 7}}),
+    ("canvas.max_width above max rejected", {"schema_version": 1, "canvas": {"max_width": 2049}}),
+    ("canvas.max_width float rejected", {"schema_version": 1, "canvas": {"max_width": 64.5}}),
+    ("canvas.max_height below min rejected", {"schema_version": 1, "canvas": {"max_height": 7}}),
+    ("canvas.max_height above max rejected", {"schema_version": 1, "canvas": {"max_height": 2049}}),
+    ("canvas.max_frames below min rejected", {"schema_version": 1, "canvas": {"max_frames": 0}}),
+    ("canvas.max_frames above max rejected", {"schema_version": 1, "canvas": {"max_frames": 1025}}),
+    ("canvas.max_layers below min rejected", {"schema_version": 1, "canvas": {"max_layers": 0}}),
+    ("canvas.max_layers above max rejected", {"schema_version": 1, "canvas": {"max_layers": 129}}),
+    ("history.max_undo_steps below min rejected", {"schema_version": 1, "history": {"max_undo_steps": 0}}),
+    ("history.max_undo_steps above max rejected", {"schema_version": 1, "history": {"max_undo_steps": 501}}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid pixel case {label!r} to fail, but it passed!")
+PY
+then
+  pass "pixel.schema.json validates local-only Zone B1 canvas/history/export/takeover_lock configs fail-closed"
+else
+  fail "pixel.schema.json validation test failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
