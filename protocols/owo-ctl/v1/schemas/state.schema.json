@@ -7,7 +7,6 @@
     { "$ref": "#/$defs/statePublishParams" },
     { "$ref": "#/$defs/stateGetParams" },
     { "$ref": "#/$defs/stateGetResult" },
-    { "$ref": "#/$defs/stateWatchParams" },
     { "$ref": "#/$defs/stateWatchResult" },
     { "$ref": "#/$defs/stateDeltaParams" }
   ],
