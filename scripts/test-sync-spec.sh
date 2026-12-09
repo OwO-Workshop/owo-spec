@@ -109,7 +109,7 @@ printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -185,7 +185,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies p
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -492,7 +492,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real 
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
+for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -680,7 +680,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest"]
+expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -1856,6 +1856,271 @@ then
   pass "OwO Engine product doc, Charter/Catalog/Trademark registration, markdown links, and owo-gaming retirement pass"
 else
   fail "OwO Engine registration / trademark / markdown link validation failed"
+fi
+
+# Test 22: Validate engine.schema.json (local-only Zone B1, safe paths, bounded sim/render/blender/telemetry) fail-closed
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "engine.schema.json").read_text(encoding="utf-8"))
+
+root_props = schema.get("properties", {})
+if root_props.get("local_only", {}).get("const") is not True:
+    raise SystemExit("engine.schema.json: properties.local_only must be const true")
+if root_props.get("telemetry", {}).get("properties", {}).get("local_only", {}).get("const") is not True:
+    raise SystemExit("engine.schema.json: properties.telemetry.properties.local_only must be const true")
+if root_props.get("telemetry", {}).get("properties", {}).get("enabled", {}).get("default") is not False:
+    raise SystemExit("engine.schema.json: properties.telemetry.properties.enabled must default to false")
+for section in ("sim", "render", "blender", "telemetry"):
+    sec = root_props.get(section)
+    if not isinstance(sec, dict) or sec.get("type") != "object" or sec.get("additionalProperties") is not False:
+        raise SystemExit(f"engine.schema.json: properties.{section} must be an object with additionalProperties=false")
+
+valid_cases = [
+    ("minimal engine config", {"schema_version": 1}),
+    (
+        "full local-only Zone B1 engine config",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "~/Library/Application Support/owo/engine/control.sock",
+            "sim": {
+                "tick_rate_hz": 60,
+                "max_entities": 4096,
+                "snapshot_ring_len": 300,
+                "rhai_max_operations": 50000,
+                "rhai_max_call_depth": 16,
+            },
+            "render": {
+                "target_fps": 120,
+                "internal_width": 640,
+                "internal_height": 360,
+                "max_visible_tris": 30000,
+                "vertex_snap": True,
+                "bayer_dither": True,
+                "stream_cache_mb": 128,
+                "frame_decode_budget_ms": 2,
+            },
+            "blender": {
+                "enabled": True,
+                "metal_gpu": True,
+                "binary_path": "/Applications/Blender.app/Contents/MacOS/Blender",
+                "timeout_secs": 120,
+            },
+            "telemetry": {
+                "enabled": False,
+                "local_only": True,
+                "jsonl_path": "~/Library/Application Support/owo/engine/telemetry.jsonl",
+                "max_file_mb": 32,
+                "flush_interval_ms": 1000,
+            },
+        },
+    ),
+    (
+        "lower boundary values",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "/a",
+            "sim": {
+                "tick_rate_hz": 15,
+                "max_entities": 64,
+                "snapshot_ring_len": 1,
+                "rhai_max_operations": 1000,
+                "rhai_max_call_depth": 4,
+            },
+            "render": {
+                "target_fps": 30,
+                "internal_width": 160,
+                "internal_height": 120,
+                "max_visible_tris": 1000,
+                "vertex_snap": False,
+                "bayer_dither": False,
+                "stream_cache_mb": 16,
+                "frame_decode_budget_ms": 1,
+            },
+            "blender": {
+                "enabled": False,
+                "metal_gpu": False,
+                "binary_path": "~/bin/blender",
+                "timeout_secs": 5,
+            },
+            "telemetry": {
+                "enabled": True,
+                "local_only": True,
+                "jsonl_path": "/var/log/owo-engine.jsonl",
+                "max_file_mb": 1,
+                "flush_interval_ms": 100,
+            },
+        },
+    ),
+    (
+        "upper boundary values",
+        {
+            "schema_version": 1,
+            "local_only": True,
+            "control_socket_path": "/" + "a" * 511,
+            "sim": {
+                "tick_rate_hz": 240,
+                "max_entities": 65536,
+                "snapshot_ring_len": 3600,
+                "rhai_max_operations": 1000000,
+                "rhai_max_call_depth": 64,
+            },
+            "render": {
+                "target_fps": 240,
+                "internal_width": 1920,
+                "internal_height": 1080,
+                "max_visible_tris": 60000,
+                "vertex_snap": True,
+                "bayer_dither": True,
+                "stream_cache_mb": 512,
+                "frame_decode_budget_ms": 8,
+            },
+            "blender": {
+                "enabled": True,
+                "metal_gpu": True,
+                "timeout_secs": 600,
+            },
+            "telemetry": {
+                "enabled": False,
+                "local_only": True,
+                "max_file_mb": 256,
+                "flush_interval_ms": 60000,
+            },
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid engine case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    for label, toml_src in [
+        ("minimal TOML", "schema_version = 1\n"),
+        (
+            "full TOML",
+            """
+schema_version = 1
+local_only = true
+control_socket_path = "~/Library/Application Support/owo/engine/control.sock"
+
+[sim]
+tick_rate_hz = 60
+max_entities = 4096
+snapshot_ring_len = 300
+rhai_max_operations = 50000
+rhai_max_call_depth = 16
+
+[render]
+target_fps = 120
+internal_width = 640
+internal_height = 360
+max_visible_tris = 30000
+vertex_snap = true
+bayer_dither = true
+stream_cache_mb = 128
+frame_decode_budget_ms = 2
+
+[blender]
+enabled = true
+metal_gpu = true
+binary_path = "/Applications/Blender.app/Contents/MacOS/Blender"
+timeout_secs = 120
+
+[telemetry]
+enabled = false
+local_only = true
+jsonl_path = "~/Library/Application Support/owo/engine/telemetry.jsonl"
+max_file_mb = 32
+flush_interval_ms = 1000
+""",
+        ),
+    ]:
+        toml_doc = tomllib.loads(toml_src)
+        errs = validate(schema, schema, toml_doc)
+        if errs:
+            raise SystemExit(f"expected parsed {label} engine config to pass, got: {errs}")
+
+invalid_cases = [
+    ("missing schema_version", {}),
+    ("schema_version=2 rejected", {"schema_version": 2}),
+    ("schema_version boolean rejected", {"schema_version": True}),
+    ("local_only=false rejected", {"schema_version": 1, "local_only": False}),
+    ("telemetry.local_only=false rejected", {"schema_version": 1, "telemetry": {"local_only": False}}),
+    ("unknown top-level property rejected", {"schema_version": 1, "cloud_sync": True}),
+    ("unknown sim property rejected", {"schema_version": 1, "sim": {"use_floats": True}}),
+    ("unknown render property rejected", {"schema_version": 1, "render": {"raytracing": True}}),
+    ("unknown blender property rejected", {"schema_version": 1, "blender": {"cloud_render": True}}),
+    ("unknown telemetry property rejected", {"schema_version": 1, "telemetry": {"endpoint_url": "https://example.invalid"}}),
+    ("control_socket_path traversal ../ rejected", {"schema_version": 1, "control_socket_path": "~/../etc/passwd"}),
+    ("control_socket_path root traversal /.. rejected", {"schema_version": 1, "control_socket_path": "/.."}),
+    ("control_socket_path home traversal ~/.. rejected", {"schema_version": 1, "control_socket_path": "~/.."}),
+    ("control_socket_path nested traversal rejected", {"schema_version": 1, "control_socket_path": "~/Library/../control.sock"}),
+    ("control_socket_path NUL byte rejected", {"schema_version": 1, "control_socket_path": "/var/run/owo\x00engine.sock"}),
+    ("control_socket_path newline rejected", {"schema_version": 1, "control_socket_path": "/var/run/engine.sock\n"}),
+    ("control_socket_path relative rejected", {"schema_version": 1, "control_socket_path": "owo/engine/control.sock"}),
+    ("control_socket_path double slash rejected", {"schema_version": 1, "control_socket_path": "/var//engine.sock"}),
+    ("control_socket_path trailing slash rejected", {"schema_version": 1, "control_socket_path": "/var/run/engine/"}),
+    ("control_socket_path trailing space rejected", {"schema_version": 1, "control_socket_path": "/var/run/engine.sock "}),
+    ("control_socket_path bare root rejected", {"schema_version": 1, "control_socket_path": "/"}),
+    ("control_socket_path bare home rejected", {"schema_version": 1, "control_socket_path": "~/"}),
+    ("control_socket_path >512 chars rejected", {"schema_version": 1, "control_socket_path": "/" + "a" * 512}),
+    ("blender.binary_path traversal rejected", {"schema_version": 1, "blender": {"binary_path": "/Applications/../bin/sh"}}),
+    ("telemetry.jsonl_path traversal rejected", {"schema_version": 1, "telemetry": {"jsonl_path": "~/../telemetry.jsonl"}}),
+    ("sim.tick_rate_hz below min rejected", {"schema_version": 1, "sim": {"tick_rate_hz": 14}}),
+    ("sim.tick_rate_hz above max rejected", {"schema_version": 1, "sim": {"tick_rate_hz": 241}}),
+    ("sim.tick_rate_hz float rejected", {"schema_version": 1, "sim": {"tick_rate_hz": 60.5}}),
+    ("sim.max_entities below min rejected", {"schema_version": 1, "sim": {"max_entities": 63}}),
+    ("sim.max_entities above max rejected", {"schema_version": 1, "sim": {"max_entities": 65537}}),
+    ("sim.snapshot_ring_len below min rejected", {"schema_version": 1, "sim": {"snapshot_ring_len": 0}}),
+    ("sim.snapshot_ring_len above max rejected", {"schema_version": 1, "sim": {"snapshot_ring_len": 3601}}),
+    ("sim.rhai_max_operations below min rejected", {"schema_version": 1, "sim": {"rhai_max_operations": 999}}),
+    ("sim.rhai_max_operations above max rejected", {"schema_version": 1, "sim": {"rhai_max_operations": 1000001}}),
+    ("sim.rhai_max_call_depth below min rejected", {"schema_version": 1, "sim": {"rhai_max_call_depth": 3}}),
+    ("sim.rhai_max_call_depth above max rejected", {"schema_version": 1, "sim": {"rhai_max_call_depth": 65}}),
+    ("render.target_fps below min rejected", {"schema_version": 1, "render": {"target_fps": 29}}),
+    ("render.target_fps above max rejected", {"schema_version": 1, "render": {"target_fps": 241}}),
+    ("render.internal_width below min rejected", {"schema_version": 1, "render": {"internal_width": 159}}),
+    ("render.internal_width above max rejected", {"schema_version": 1, "render": {"internal_width": 1921}}),
+    ("render.internal_height below min rejected", {"schema_version": 1, "render": {"internal_height": 119}}),
+    ("render.internal_height above max rejected", {"schema_version": 1, "render": {"internal_height": 1081}}),
+    ("render.max_visible_tris below min rejected", {"schema_version": 1, "render": {"max_visible_tris": 999}}),
+    ("render.max_visible_tris above max rejected", {"schema_version": 1, "render": {"max_visible_tris": 60001}}),
+    ("render.stream_cache_mb below min rejected", {"schema_version": 1, "render": {"stream_cache_mb": 15}}),
+    ("render.stream_cache_mb above max rejected", {"schema_version": 1, "render": {"stream_cache_mb": 513}}),
+    ("render.frame_decode_budget_ms below min rejected", {"schema_version": 1, "render": {"frame_decode_budget_ms": 0}}),
+    ("render.frame_decode_budget_ms above max rejected", {"schema_version": 1, "render": {"frame_decode_budget_ms": 9}}),
+    ("blender.timeout_secs below min rejected", {"schema_version": 1, "blender": {"timeout_secs": 4}}),
+    ("blender.timeout_secs above max rejected", {"schema_version": 1, "blender": {"timeout_secs": 601}}),
+    ("telemetry.max_file_mb below min rejected", {"schema_version": 1, "telemetry": {"max_file_mb": 0}}),
+    ("telemetry.max_file_mb above max rejected", {"schema_version": 1, "telemetry": {"max_file_mb": 257}}),
+    ("telemetry.flush_interval_ms below min rejected", {"schema_version": 1, "telemetry": {"flush_interval_ms": 99}}),
+    ("telemetry.flush_interval_ms above max rejected", {"schema_version": 1, "telemetry": {"flush_interval_ms": 60001}}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid engine case {label!r} to fail, but it passed!")
+PY
+then
+  pass "engine.schema.json validates local-only Zone B1 sim/render/blender/telemetry configs fail-closed"
+else
+  fail "engine.schema.json validation test failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"

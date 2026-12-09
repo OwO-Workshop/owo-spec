@@ -39,7 +39,7 @@ jobs:
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md \
-            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
@@ -79,7 +79,7 @@ jobs:
           import pathlib
 
           schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
-          assert len(schema_files) == 10, f"expected 10 v1 schemas, got {len(schema_files)}"
+          assert len(schema_files) == 11, f"expected 11 v1 schemas, got {len(schema_files)}"
           for path in schema_files:
               doc = json.loads(path.read_text(encoding="utf-8"))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
@@ -127,6 +127,11 @@ jobs:
                       errs.append(f"{path}: maxLength")
                   if "pattern" in sub and re.search(anchor(sub["pattern"]), inst) is None:
                       errs.append(f"{path}: pattern")
+              if isinstance(inst, (int, float)) and not isinstance(inst, bool):
+                  if "minimum" in sub and inst < sub["minimum"]:
+                      errs.append(f"{path}: minimum")
+                  if "maximum" in sub and inst > sub["maximum"]:
+                      errs.append(f"{path}: maximum")
               if isinstance(inst, dict):
                   for req in sub.get("required", []):
                       if req not in inst:
@@ -145,6 +150,8 @@ jobs:
                               errs.extend(validate(root, psub, v, f"{path}.{k}"))
                       if not matched and addl is False:
                           errs.append(f"{path}: additional {k}")
+              if "anyOf" in sub and not any(not validate(root, br, inst, path) for br in sub["anyOf"]):
+                  errs.append(f"{path}: anyOf")
               if "not" in sub and not validate(root, sub["not"], inst, path):
                   errs.append(f"{path}: not")
               return errs
@@ -189,7 +196,26 @@ jobs:
               "schema_version": 1, "default_action": "off",
               "profiles": {"dev": {"services": {"BadKey": "off"}}},
           })
-          print("Verified sample instances against component-manifest, owo [updates], and open-world mcp-policy schemas.")
+          eng = json.loads((sdir / "engine.schema.json").read_text(encoding="utf-8"))
+          assert not validate(eng, eng, {"schema_version": 1})
+          assert not validate(eng, eng, {
+              "schema_version": 1,
+              "local_only": True,
+              "control_socket_path": "~/Library/Application Support/owo/engine/control.sock",
+              "sim": {"tick_rate_hz": 60, "max_entities": 4096, "snapshot_ring_len": 300, "rhai_max_operations": 50000, "rhai_max_call_depth": 16},
+              "render": {"target_fps": 120, "internal_width": 640, "internal_height": 360, "max_visible_tris": 30000, "vertex_snap": True, "bayer_dither": True, "stream_cache_mb": 128, "frame_decode_budget_ms": 2},
+              "blender": {"enabled": True, "metal_gpu": True, "timeout_secs": 120},
+              "telemetry": {"enabled": False, "local_only": True, "max_file_mb": 32, "flush_interval_ms": 1000},
+          })
+          assert validate(eng, eng, {"schema_version": 2})
+          assert validate(eng, eng, {"schema_version": 1, "local_only": False})
+          assert validate(eng, eng, {"schema_version": 1, "unknown_key": True})
+          assert validate(eng, eng, {"schema_version": 1, "control_socket_path": "~/../evil.sock"})
+          assert validate(eng, eng, {"schema_version": 1, "control_socket_path": "/var/run/a\x00b.sock"})
+          assert validate(eng, eng, {"schema_version": 1, "sim": {"tick_rate_hz": 999}})
+          assert validate(eng, eng, {"schema_version": 1, "render": {"max_visible_tris": 999999}})
+          assert validate(eng, eng, {"schema_version": 1, "telemetry": {"local_only": False}})
+          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, and engine schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           cmp -s TRADEMARK.md templates/TRADEMARK.md
