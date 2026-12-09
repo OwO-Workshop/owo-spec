@@ -2,7 +2,7 @@
 """Zero-dependency validator for protocols/owo-ctl/v1 Draft 2020-12 schemas and wire fixtures.
 
 Validates:
-1. Required protocol spec, 9 Draft 2020-12 schemas, and golden valid/invalid fixtures.
+1. Required protocol spec, 10 Draft 2020-12 schemas, and golden valid/invalid fixtures.
 2. Schema metadata ($schema, $id, title, description) and cross-file $ref resolution.
 3. Exact theme preset parity between themes/themes.json and theme-config.schema.json.
 4. Wire framing (u32 BE length 1..=262_144, exact byte count, UTF-8, no trailing CR/LF, depth <= 64).
@@ -25,6 +25,7 @@ SCHEMA_ID_PREFIX = "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1
 
 MAX_FRAME_BYTES = 262_144
 MAX_EVENT_PAYLOAD_BYTES = 4_096
+MAX_STATE_PAYLOAD_BYTES = 4_096
 MAX_JSON_DEPTH = 64
 
 EXPECTED_SCHEMAS = [
@@ -35,6 +36,7 @@ EXPECTED_SCHEMAS = [
     "event.schema.json",
     "health.schema.json",
     "hello.schema.json",
+    "state.schema.json",
     "theme-config.schema.json",
     "update.schema.json",
 ]
@@ -339,6 +341,27 @@ def build_adversarial_frame(spec: dict[str, Any]) -> bytes:
     raise ValueError(f"unsupported adversarial frame spec: {spec}")
 
 
+def _payload_size_violation(envelope: dict[str, Any]) -> tuple[str, int, int] | None:
+    """Return (label, actual_bytes, limit_bytes) if an event/state payload exceeds its 4 KiB cap."""
+    msg_type = envelope.get("type")
+    method = envelope.get("method")
+    params = envelope.get("params")
+    if not isinstance(params, dict) or "payload" not in params:
+        return None
+    if msg_type == "notify" and method == "event.emit":
+        limit = MAX_EVENT_PAYLOAD_BYTES
+        label = "event"
+    elif msg_type in ("req", "notify") and method in ("state.publish", "state.delta"):
+        limit = MAX_STATE_PAYLOAD_BYTES
+        label = "state"
+    else:
+        return None
+    raw = json.dumps(params["payload"], separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if len(raw) > limit:
+        return (label, len(raw), limit)
+    return None
+
+
 def validate_repo(repo_root: pathlib.Path) -> None:
     proto_root = repo_root / "protocols" / "owo-ctl" / "v1"
     spec_md = proto_root / "SPEC.md"
@@ -425,15 +448,13 @@ def validate_repo(repo_root: pathlib.Path) -> None:
                     f"valid vector '{vid}' failed {payload_schema}: {p_errors}",
                 )
 
-        if decoded.get("type") == "notify" and decoded.get("method") == "event.emit":
-            ev_payload = json.dumps(
-                decoded["params"]["payload"], separators=(",", ":"), ensure_ascii=False
-            ).encode("utf-8")
-            if len(ev_payload) > MAX_EVENT_PAYLOAD_BYTES:
-                raise ValidationError(
-                    "FRAME_TOO_LARGE",
-                    f"valid vector '{vid}' event payload exceeds {MAX_EVENT_PAYLOAD_BYTES} B",
-                )
+        violation = _payload_size_violation(decoded)
+        if violation is not None:
+            label, actual_len, limit = violation
+            raise ValidationError(
+                "FRAME_TOO_LARGE",
+                f"valid vector '{vid}' {label} payload ({actual_len} B) exceeds {limit} B",
+            )
 
     for vec in invalid_vectors:
         vid = vec["id"]
@@ -466,23 +487,17 @@ def validate_repo(repo_root: pathlib.Path) -> None:
                 else:
                     payload_errors = [f"missing field '{field}'"]
 
-            ev_too_large = False
-            if (
-                not env_errors
-                and not payload_errors
-                and envelope.get("type") == "notify"
-                and envelope.get("method") == "event.emit"
-            ):
-                ev_bytes = json.dumps(
-                    envelope["params"]["payload"], separators=(",", ":"), ensure_ascii=False
-                ).encode("utf-8")
-                ev_too_large = len(ev_bytes) > MAX_EVENT_PAYLOAD_BYTES
+            violation = (
+                _payload_size_violation(envelope)
+                if (not env_errors and not payload_errors)
+                else None
+            )
 
             if expected_error == "FRAME_TOO_LARGE":
-                if not ev_too_large:
+                if violation is None:
                     raise ValidationError(
                         "INVALID_VECTOR_ACCEPTED",
-                        f"invalid vector '{vid}' did not exceed {MAX_EVENT_PAYLOAD_BYTES} B",
+                        f"invalid vector '{vid}' did not exceed its 4096 B payload cap",
                     )
             elif expected_error == "SCHEMA_VIOLATION":
                 if not env_errors and not payload_errors:

@@ -14,17 +14,20 @@ use std::time::Duration;
 use owo_ctl::{
     AbilitiesGetParams, AbilitiesGetResult, AbilityManifest, AuditToken, BackoffConfig,
     ClientIdentity, CommandInvokeParams, CommandInvokeResult, CommandSpec, ConfigChangedParams,
-    CtlClient, CtlError, CtlServerSession, CtlUnixListener, DirWatcher, Envelope, ErrorCode,
-    ErrorObject, EventEmitParams, EventSubscribeParams, FrameDecoder, HealthGetParams,
-    HealthGetResult, HealthReportParams, HelloParams, HelloResult, HelloSnapshot,
-    HubDrainingParams, HubDrainingReason, HubHandoffMode, INVALID_AUDIT_TOKEN, MAX_FRAME_BYTES,
-    MAX_JSON_DEPTH, MAX_SUN_PATH_BYTES, PeerAuthPolicy, PeerCodeSigningIdentity, PeerRole,
-    PollInterest, ProductAbilitiesRecord, ReconnectMachine, ReconnectState, RegisterParams,
-    RiskTier, ServerConfig, SplitStream, ThemePreset, ThemeSetParams, UpdateApplyParams,
+    ConfigGetParams, ConfigGetResult, CtlClient, CtlError, CtlServerSession, CtlUnixListener,
+    DirWatcher, Envelope, ErrorCode, ErrorObject, EventEmitParams, EventSubscribeParams,
+    FrameDecoder, HealthGetParams, HealthGetResult, HealthReportParams, HelloParams, HelloResult,
+    HelloSnapshot, HubDrainingParams, HubDrainingReason, HubHandoffMode, INVALID_AUDIT_TOKEN,
+    MAX_FRAME_BYTES, MAX_JSON_DEPTH, MAX_STATE_PAYLOAD_BYTES, MAX_SUN_PATH_BYTES, PeerAuthPolicy,
+    PeerCodeSigningIdentity, PeerRole, PollInterest, ProductAbilitiesRecord, ReconnectMachine,
+    ReconnectState, RegisterParams, RiskTier, ServerConfig, SplitStream, StateDeltaParams,
+    StateEntry, StateGetParams, StateGetResult, StatePublishParams, StateWatchParams,
+    StateWatchResult, SummaryState, ThemePreset, ThemeSetParams, UpdateApplyParams,
     UpdateApplyResult, UpdateChannel, UpdateCheckMode, UpdateCheckParams, UpdateCheckResult,
     UpdateDrainParams, UpdateDrainResult, UpdatePrepareParams, UpdatePrepareResult,
     UpdateServiceDiff, check_json_depth, decode_frame, encode_frame, ensure_socket_dir,
-    is_pid_descendant_of, resolve_socket_path_with, validate_audit_token_fields,
+    event_topic_matches_service, is_pid_descendant_of, is_valid_config_file, is_valid_event_topic,
+    is_valid_state_key, is_valid_surface_id, resolve_socket_path_with, validate_audit_token_fields,
     validate_peer_code_signing, validate_socket_path, verify_socket_file, wait_ready,
 };
 use serde_json::{Map, Value};
@@ -175,8 +178,40 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     let parsed: ThemeSetParams = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
+                "theme-config.schema.json#/$defs/configGetParams" => {
+                    let parsed: ConfigGetParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "theme-config.schema.json#/$defs/configGetResult" => {
+                    let parsed: ConfigGetResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
                 "theme-config.schema.json#/$defs/configChangedParams" => {
                     let parsed: ConfigChangedParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/statePublishParams" => {
+                    let parsed: StatePublishParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/stateGetParams" => {
+                    let parsed: StateGetParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/stateGetResult" => {
+                    let parsed: StateGetResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/stateWatchParams" => {
+                    let parsed: StateWatchParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/stateWatchResult" => {
+                    let parsed: StateWatchResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "state.schema.json#/$defs/stateDeltaParams" => {
+                    let parsed: StateDeltaParams = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
                 "update.schema.json#/$defs/updateCheckParams" => {
@@ -310,6 +345,11 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         .unwrap_or("params");
                     let payload_val = env_val.get(field).ok_or("missing payload_field")?.clone();
                     let payload_res: Result<(), CtlError> = match payload_schema {
+                        "hello.schema.json#/$defs/registerParams" => {
+                            serde_json::from_value::<RegisterParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
                         "abilities.schema.json#/$defs/abilitiesGetResult" => {
                             serde_json::from_value::<AbilitiesGetResult>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
@@ -327,6 +367,26 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         }
                         "theme-config.schema.json#/$defs/themeSetParams" => {
                             serde_json::from_value::<ThemeSetParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "theme-config.schema.json#/$defs/configGetParams" => {
+                            serde_json::from_value::<ConfigGetParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "theme-config.schema.json#/$defs/configChangedParams" => {
+                            serde_json::from_value::<ConfigChangedParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "state.schema.json#/$defs/statePublishParams" => {
+                            serde_json::from_value::<StatePublishParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "state.schema.json#/$defs/stateDeltaParams" => {
+                            serde_json::from_value::<StateDeltaParams>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
                                 .and_then(|p| p.validate())
                         }
@@ -1002,6 +1062,172 @@ fn sim_traits_and_handshake_error_paths() -> TestResult {
     ) {
         Err(CtlError::UnsupportedVersion { .. }) => {}
         other => return Err(format!("expected UnsupportedVersion, got {other:?}").into()),
+    }
+    Ok(())
+}
+
+#[test]
+fn open_world_validators_accept_valid_and_reject_adversarial_inputs() -> TestResult {
+    for good in ["owo.toml", "mcp-policy.toml", "synth.toml", "a.toml", "a_b-1.toml"] {
+        if !is_valid_config_file(good) {
+            return Err(format!("expected valid config file '{good}'").into());
+        }
+    }
+    for bad in [
+        "",
+        ".toml",
+        "../etc/passwd",
+        "foo.json",
+        "Owo.toml",
+        "-bad.toml",
+        "a/b.toml",
+        &format!("{}.toml", "a".repeat(33)),
+    ] {
+        if is_valid_config_file(bad) {
+            return Err(format!("expected invalid config file '{bad}'").into());
+        }
+    }
+
+    for good in [
+        "synth.state.changed",
+        "ctl.evicted",
+        "registry.changed",
+        "config.synth.changed",
+        "a.b.c.d",
+    ] {
+        if !is_valid_event_topic(good) {
+            return Err(format!("expected valid event topic '{good}'").into());
+        }
+    }
+    for bad in [
+        "",
+        "single",
+        "a.b.c.d.e",
+        "Mux.Bad-Topic",
+        "speak.*",
+        "1num.topic",
+        &format!("a.{}", "b".repeat(63)),
+    ] {
+        if is_valid_event_topic(bad) {
+            return Err(format!("expected invalid event topic '{bad}'").into());
+        }
+    }
+
+    for good in ["config", "synth", "my_plugin-2", "0surface"] {
+        if !is_valid_surface_id(good) {
+            return Err(format!("expected valid surface_id '{good}'").into());
+        }
+    }
+    for bad in ["", "../bad", "Bad", "-dash", "a/b", &"s".repeat(33)] {
+        if is_valid_surface_id(bad) {
+            return Err(format!("expected invalid surface_id '{bad}'").into());
+        }
+    }
+
+    for good in ["engine.status", "job-1_state", "a", &"k".repeat(64)] {
+        if !is_valid_state_key(good) {
+            return Err(format!("expected valid state key '{good}'").into());
+        }
+    }
+    for bad in ["", ".leading", "-leading", "Upper.Key", "a/b", &"k".repeat(65)] {
+        if is_valid_state_key(bad) {
+            return Err(format!("expected invalid state key '{bad}'").into());
+        }
+    }
+
+    // Namespace ownership: product X may only emit X.*; hub (owod/control) may emit ctl.*, registry.*, config.*.
+    for (topic, svc) in [
+        ("synth.state.changed", "synth"),
+        ("ctl.evicted", "owod"),
+        ("registry.changed", "owod"),
+        ("config.synth.changed", "owod"),
+        ("ctl.evicted", "control"),
+        ("registry.changed", "control"),
+        ("config.owo.changed", "control"),
+    ] {
+        if !event_topic_matches_service(topic, svc) {
+            return Err(format!("expected '{svc}' to own topic '{topic}'").into());
+        }
+    }
+    for (topic, svc) in [
+        ("speak.state.changed", "synth"),
+        ("ctl.evicted", "synth"),
+        ("registry.changed", "mux"),
+        ("config.synth.changed", "synth"),
+        ("Mux.Bad-Topic", "mux"),
+        ("synth.state.changed", "../bad"),
+    ] {
+        if event_topic_matches_service(topic, svc) {
+            return Err(format!("expected '{svc}' NOT to own topic '{topic}'").into());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn state_publish_and_delta_enforce_4kib_payload_cap() -> TestResult {
+    // Exact 4_096 B serialized payload: {"k":"<4088 bytes>"} => 6 + 4088 + 2 = 4096 bytes.
+    let mut exact_payload = Map::new();
+    exact_payload.insert("k".into(), Value::String("a".repeat(MAX_STATE_PAYLOAD_BYTES - 8)));
+    let ok_publish = StatePublishParams {
+        service_id: "synth".into(),
+        key: "engine.status".into(),
+        summary_state: Some(SummaryState::Working),
+        payload: exact_payload.clone(),
+    };
+    ok_publish.validate()?;
+
+    let mut over_payload = Map::new();
+    over_payload.insert("k".into(), Value::String("a".repeat(MAX_STATE_PAYLOAD_BYTES - 7)));
+    let bad_publish = StatePublishParams {
+        service_id: "synth".into(),
+        key: "engine.status".into(),
+        summary_state: Some(SummaryState::Alert),
+        payload: over_payload.clone(),
+    };
+    match bad_publish.validate() {
+        Err(CtlError::FrameTooLarge { len, max })
+            if len == MAX_STATE_PAYLOAD_BYTES + 1 && max == MAX_STATE_PAYLOAD_BYTES => {}
+        other => return Err(format!("expected FrameTooLarge on state.publish, got {other:?}").into()),
+    }
+
+    let bad_delta = StateDeltaParams {
+        service_id: "synth".into(),
+        key: "engine.status".into(),
+        removed: false,
+        summary_state: Some(SummaryState::Thinking),
+        payload: Some(over_payload),
+        updated_at_unix_ms: 1_765_225_260_000,
+    };
+    match bad_delta.validate() {
+        Err(CtlError::FrameTooLarge { .. }) => {}
+        other => return Err(format!("expected FrameTooLarge on state.delta, got {other:?}").into()),
+    }
+
+    let removed_delta = StateDeltaParams {
+        service_id: "synth".into(),
+        key: "engine.status".into(),
+        removed: true,
+        summary_state: None,
+        payload: None,
+        updated_at_unix_ms: 1_765_225_261_000,
+    };
+    removed_delta.validate()?;
+
+    let entry = StateEntry {
+        service_id: "synth".into(),
+        key: "engine.status".into(),
+        summary_state: Some(SummaryState::Sleeping),
+        payload: exact_payload,
+        updated_at_unix_ms: 1_765_225_262_000,
+    };
+    entry.validate()?;
+
+    let too_many_entries = StateGetResult {
+        entries: vec![entry; 257],
+    };
+    if too_many_entries.validate().is_ok() {
+        return Err("expected StateGetResult with 257 entries to fail validation".into());
     }
     Ok(())
 }
