@@ -112,6 +112,7 @@ jobs:
               if t is not None:
                   ok = (
                       (t == "object" and isinstance(inst, dict))
+                      or (t == "array" and isinstance(inst, list))
                       or (t == "string" and isinstance(inst, str))
                       or (t == "boolean" and isinstance(inst, bool))
                       or (t == "integer" and isinstance(inst, int) and not isinstance(inst, bool))
@@ -132,6 +133,12 @@ jobs:
                       errs.append(f"{path}: minimum")
                   if "maximum" in sub and inst > sub["maximum"]:
                       errs.append(f"{path}: maximum")
+              if isinstance(inst, list):
+                  if "maxItems" in sub and len(inst) > sub["maxItems"]:
+                      errs.append(f"{path}: maxItems")
+                  if "items" in sub:
+                      for idx, item in enumerate(inst):
+                          errs.extend(validate(root, sub["items"], item, f"{path}[{idx}]"))
               if isinstance(inst, dict):
                   for req in sub.get("required", []):
                       if req not in inst:
@@ -195,6 +202,53 @@ jobs:
           assert validate(mcp, mcp, {
               "schema_version": 1, "default_action": "off",
               "profiles": {"dev": {"services": {"BadKey": "off"}}},
+          })
+          assert not validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"engine": {"mode": "read-only"}},
+          })
+          assert not validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {
+                  "engine": {
+                      "mode": "read-only",
+                      "allow_unapproved_baseline_update": False,
+                      "allow_unapproved_publish_wasm": False,
+                      "allow_unapproved_config_write": False,
+                      "allow_network_access": False,
+                  },
+                  "control": {"mode": "prompt-user", "require_approval_for_writes": True},
+                  "maker": {"mode": "read-only", "allow_cloud_upload": False, "allow_unapproved_writes": False},
+              },
+              "profiles": {
+                  "engine": {
+                      "description": "OwO Engine profile",
+                      "services": {"engine": "read-only", "control": "prompt-user", "maker": "read-only"},
+                      "tool_allowlist": ["owo_engine_scene_query", "owo_engine_sim_run"],
+                  }
+              },
+          })
+          for lock in (
+              "allow_unapproved_baseline_update",
+              "allow_unapproved_publish_wasm",
+              "allow_unapproved_config_write",
+              "allow_network_access",
+          ):
+              assert validate(mcp, mcp, {
+                  "schema_version": 1, "default_action": "off",
+                  "services": {"engine": {"mode": "read-only", lock: True}},
+              }), f"expected {lock}=True to fail"
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"engine": {}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"engine": {"mode": "read-only", "unknown_flag": True}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "profiles": {"engine": {"services": {"engine": "read-only"}, "extra_prop": True}},
           })
           eng = json.loads((sdir / "engine.schema.json").read_text(encoding="utf-8"))
           assert not validate(eng, eng, {"schema_version": 1})
