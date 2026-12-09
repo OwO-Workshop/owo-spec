@@ -149,6 +149,23 @@ jobs:
           fi
           printf 'Privacy leak gate passed (0 matches).\n'
 
+      - name: One-CLI regression guard (zero retired <product> mcp or owo-mux ctl refs)
+        run: |
+          set -euo pipefail
+          RETIRED_PATTERN='(<product>|<service>|owo-[a-z0-9_-]+)[[:space:]]+(mcp|ctl)([^a-z0-9_-]|$)'
+          rc=0
+          MATCHES="$(git grep -n -i -E "$RETIRED_PATTERN" -- CHARTER.md README.md 'products/*.md' 'schemas/v1/*.schema.json')" || rc=$?
+          if [ "$rc" -gt 1 ]; then
+            printf 'One-CLI regression guard failed with git grep exit code %s.\n' "$rc" >&2
+            exit "$rc"
+          fi
+          if [ -n "$MATCHES" ]; then
+            printf '%s\n' "$MATCHES" >&2
+            printf 'Retired standalone <product> mcp or owo-<product> ctl reference detected above.\n' >&2
+            exit 1
+          fi
+          printf 'One-CLI regression guard passed (0 matches across CHARTER.md, README.md, products/*.md, schemas/v1/*.schema.json).\n'
+
   verify-rust:
     name: Verify owo-ctl Rust Crate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

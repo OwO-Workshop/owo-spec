@@ -12,14 +12,15 @@ use std::thread;
 use std::time::Duration;
 
 use owo_ctl::{
-    AbilitiesGetParams, AbilitiesGetResult, AuditToken, BackoffConfig, ClientIdentity,
-    CommandInvokeParams, ConfigChangedParams, CtlClient, CtlError, CtlServerSession,
-    CtlUnixListener, DirWatcher, Envelope, ErrorCode, ErrorObject, EventEmitParams,
-    EventSubscribeParams, FrameDecoder, HealthGetParams, HealthGetResult, HealthReportParams,
-    HelloParams, HelloResult, HelloSnapshot, HubDrainingParams, HubDrainingReason, HubHandoffMode,
-    INVALID_AUDIT_TOKEN, MAX_FRAME_BYTES, MAX_JSON_DEPTH, MAX_SUN_PATH_BYTES, PeerAuthPolicy,
-    PeerCodeSigningIdentity, PeerRole, PollInterest, ReconnectMachine, ReconnectState,
-    RegisterParams, ServerConfig, SplitStream, ThemePreset, ThemeSetParams, UpdateApplyParams,
+    AbilitiesGetParams, AbilitiesGetResult, AbilityManifest, AuditToken, BackoffConfig,
+    ClientIdentity, CommandInvokeParams, CommandInvokeResult, CommandSpec, ConfigChangedParams,
+    CtlClient, CtlError, CtlServerSession, CtlUnixListener, DirWatcher, Envelope, ErrorCode,
+    ErrorObject, EventEmitParams, EventSubscribeParams, FrameDecoder, HealthGetParams,
+    HealthGetResult, HealthReportParams, HelloParams, HelloResult, HelloSnapshot,
+    HubDrainingParams, HubDrainingReason, HubHandoffMode, INVALID_AUDIT_TOKEN, MAX_FRAME_BYTES,
+    MAX_JSON_DEPTH, MAX_SUN_PATH_BYTES, PeerAuthPolicy, PeerCodeSigningIdentity, PeerRole,
+    PollInterest, ProductAbilitiesRecord, ReconnectMachine, ReconnectState, RegisterParams,
+    RiskTier, ServerConfig, SplitStream, ThemePreset, ThemeSetParams, UpdateApplyParams,
     UpdateApplyResult, UpdateChannel, UpdateCheckMode, UpdateCheckParams, UpdateCheckResult,
     UpdateDrainParams, UpdateDrainResult, UpdatePrepareParams, UpdatePrepareResult,
     UpdateServiceDiff, check_json_depth, decode_frame, encode_frame, ensure_socket_dir,
@@ -148,10 +149,15 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     parsed.validate()?;
                 }
                 "abilities.schema.json#/$defs/abilitiesGetResult" => {
-                    let _parsed: AbilitiesGetResult = serde_json::from_value(payload_val)?;
+                    let parsed: AbilitiesGetResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
                 }
                 "command.schema.json#/$defs/commandInvokeParams" => {
                     let parsed: CommandInvokeParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "command.schema.json#/$defs/commandInvokeResult" => {
+                    let parsed: CommandInvokeResult = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
                 "error.schema.json" => {
@@ -304,6 +310,16 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         .unwrap_or("params");
                     let payload_val = env_val.get(field).ok_or("missing payload_field")?.clone();
                     let payload_res: Result<(), CtlError> = match payload_schema {
+                        "abilities.schema.json#/$defs/abilitiesGetResult" => {
+                            serde_json::from_value::<AbilitiesGetResult>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "command.schema.json#/$defs/commandInvokeParams" => {
+                            serde_json::from_value::<CommandInvokeParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
                         "health.schema.json#/$defs/healthGetParams" => {
                             serde_json::from_value::<HealthGetParams>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
@@ -757,6 +773,106 @@ fn centralized_update_models_enforce_validation_boundaries() -> TestResult {
     };
     if bad_hub_drain.validate().is_ok() {
         return Err("hub.draining reconnect_after_ms < 50 must be rejected".into());
+    }
+
+    Ok(())
+}
+
+#[test]
+fn one_cli_abilities_and_command_invoke_validation_boundaries() -> TestResult {
+    let valid_cmd = CommandSpec {
+        name: "print.slice_model".into(),
+        description: "Slice a local 3D model into printer-ready G-code.".into(),
+        input_schema: serde_json::from_value(serde_json::json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input_path"],
+            "properties": {
+                "input_path": { "type": "string", "minLength": 1 },
+                "supports_enabled": { "type": "boolean", "default": false }
+            }
+        }))?,
+        output_schema: Map::new(),
+        risk_tier: RiskTier::ReadOnly,
+        requires_approval: false,
+    };
+    let valid_record = ProductAbilitiesRecord {
+        service_id: "print".into(),
+        version: "0.2.0".into(),
+        online: true,
+        pid: Some(6120),
+        capabilities: vec!["commands".into()],
+        abilities: AbilityManifest {
+            commands: vec![valid_cmd.clone()],
+            events: Vec::new(),
+            surfaces: Vec::new(),
+        },
+    };
+    AbilitiesGetResult {
+        products: vec![valid_record.clone()],
+    }
+    .validate()?;
+
+    let empty_desc = CommandSpec {
+        description: String::new(),
+        ..valid_cmd.clone()
+    };
+    if (AbilityManifest {
+        commands: vec![empty_desc],
+        events: Vec::new(),
+        surfaces: Vec::new(),
+    })
+    .validate()
+    .is_ok()
+    {
+        return Err("empty CommandSpec.description must be rejected".into());
+    }
+
+    let oversized_desc = CommandSpec {
+        description: "a".repeat(513),
+        ..valid_cmd
+    };
+    if (AbilityManifest {
+        commands: vec![oversized_desc],
+        events: Vec::new(),
+        surfaces: Vec::new(),
+    })
+    .validate()
+    .is_ok()
+    {
+        return Err("CommandSpec.description > 512 chars must be rejected".into());
+    }
+
+    let zero_pid = ProductAbilitiesRecord {
+        pid: Some(0),
+        ..valid_record
+    };
+    if zero_pid.validate().is_ok() {
+        return Err("ProductAbilitiesRecord pid == 0 must be rejected".into());
+    }
+
+    let valid_res = CommandInvokeResult {
+        command: "print.slice_model".into(),
+        service_id: "print".into(),
+        duration_ms: Some(420),
+        output: Map::new(),
+    };
+    valid_res.validate()?;
+
+    let bad_res_cmd = CommandInvokeResult {
+        command: "slice_model".into(),
+        ..valid_res.clone()
+    };
+    if bad_res_cmd.validate().is_ok() {
+        return Err("CommandInvokeResult with un-namespaced command must be rejected".into());
+    }
+
+    let bad_res_svc = CommandInvokeResult {
+        service_id: "../etc".into(),
+        ..valid_res
+    };
+    if bad_res_svc.validate().is_ok() {
+        return Err("CommandInvokeResult with invalid service_id must be rejected".into());
     }
 
     Ok(())

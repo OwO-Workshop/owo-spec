@@ -315,6 +315,171 @@
         }
       },
       "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_abilities_command_invalid_name",
+      "kind": "schema",
+      "description": "CommandSpec with non-namespaced/uppercase command name rejected",
+      "payload_schema": "abilities.schema.json#/$defs/abilitiesGetResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 25,
+        "ok": true,
+        "result": {
+          "products": [
+            {
+              "service_id": "print",
+              "version": "0.2.0",
+              "online": true,
+              "capabilities": [
+                "commands"
+              ],
+              "abilities": {
+                "commands": [
+                  {
+                    "name": "Print.Bad-Name",
+                    "description": "Invalid command name.",
+                    "input_schema": {
+                      "type": "object"
+                    },
+                    "output_schema": {
+                      "type": "object"
+                    },
+                    "risk_tier": "read_only",
+                    "requires_approval": false
+                  }
+                ],
+                "events": [],
+                "surfaces": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_abilities_command_empty_description",
+      "kind": "schema",
+      "description": "CommandSpec with empty description violates minLength 1",
+      "payload_schema": "abilities.schema.json#/$defs/abilitiesGetResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 27,
+        "ok": true,
+        "result": {
+          "products": [
+            {
+              "service_id": "print",
+              "version": "0.2.0",
+              "online": true,
+              "capabilities": [
+                "commands"
+              ],
+              "abilities": {
+                "commands": [
+                  {
+                    "name": "print.slice_model",
+                    "description": "",
+                    "input_schema": {
+                      "type": "object"
+                    },
+                    "output_schema": {
+                      "type": "object"
+                    },
+                    "risk_tier": "read_only",
+                    "requires_approval": false
+                  }
+                ],
+                "events": [],
+                "surfaces": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_abilities_command_unknown_field",
+      "kind": "schema",
+      "description": "CommandSpec with unknown field rejected by additionalProperties: false and deny_unknown_fields",
+      "payload_schema": "abilities.schema.json#/$defs/abilitiesGetResult",
+      "payload_field": "result",
+      "envelope": {
+        "type": "res",
+        "id": 29,
+        "ok": true,
+        "result": {
+          "products": [
+            {
+              "service_id": "print",
+              "version": "0.2.0",
+              "online": true,
+              "capabilities": [
+                "commands"
+              ],
+              "abilities": {
+                "commands": [
+                  {
+                    "name": "print.slice_model",
+                    "description": "Slice model.",
+                    "input_schema": {
+                      "type": "object"
+                    },
+                    "output_schema": {
+                      "type": "object"
+                    },
+                    "risk_tier": "read_only",
+                    "requires_approval": false,
+                    "cli_alias": "sm"
+                  }
+                ],
+                "events": [],
+                "surfaces": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_command_invoke_invalid_name",
+      "kind": "schema",
+      "description": "command.invoke with un-namespaced command rejected",
+      "payload_schema": "command.schema.json#/$defs/commandInvokeParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 31,
+        "method": "command.invoke",
+        "params": {
+          "command": "slice_model",
+          "arguments": {}
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_command_invoke_timeout_out_of_range",
+      "kind": "schema",
+      "description": "command.invoke with timeout_ms > 30000 rejected",
+      "payload_schema": "command.schema.json#/$defs/commandInvokeParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "req",
+        "id": 33,
+        "method": "command.invoke",
+        "params": {
+          "command": "print.slice_model",
+          "arguments": {},
+          "timeout_ms": 99999
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
     }
   ]
 }

@@ -647,6 +647,13 @@ impl AbilityManifest {
                     cmd.name
                 )));
             }
+            let desc_len = cmd.description.chars().count();
+            if desc_len == 0 || desc_len > 512 {
+                return Err(CtlError::InvalidParams(format!(
+                    "command '{}' description length {desc_len} outside 1..=512",
+                    cmd.name
+                )));
+            }
         }
         Ok(())
     }
@@ -740,11 +747,58 @@ pub struct ProductAbilitiesRecord {
     pub abilities: AbilityManifest,
 }
 
+impl ProductAbilitiesRecord {
+    /// Validates a product abilities record against `abilities.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_service_id(&self.service_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{}'",
+                self.service_id
+            )));
+        }
+        let ver_len = self.version.chars().count();
+        if ver_len == 0 || ver_len > 64 {
+            return Err(CtlError::InvalidParams(format!(
+                "product '{}' version length {ver_len} outside 1..=64",
+                self.service_id
+            )));
+        }
+        if self.pid == Some(0) {
+            return Err(CtlError::InvalidParams(format!(
+                "product '{}' pid must be >= 1",
+                self.service_id
+            )));
+        }
+        if self.capabilities.len() > 64 {
+            return Err(CtlError::InvalidParams(format!(
+                "product '{}' capabilities exceeds maxItems 64",
+                self.service_id
+            )));
+        }
+        self.abilities.validate()
+    }
+}
+
 /// `abilities.get` response result (`abilities.schema.json#/$defs/abilitiesGetResult`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AbilitiesGetResult {
     pub products: Vec<ProductAbilitiesRecord>,
+}
+
+impl AbilitiesGetResult {
+    /// Validates `abilities.get` result against `abilities.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if self.products.len() > 64 {
+            return Err(CtlError::InvalidParams(
+                "abilities.get products exceeds maxItems 64".into(),
+            ));
+        }
+        for product in &self.products {
+            product.validate()?;
+        }
+        Ok(())
+    }
 }
 
 /// `command.invoke` request params (`command.schema.json#/$defs/commandInvokeParams`).
@@ -798,6 +852,25 @@ pub struct CommandInvokeResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<u64>,
     pub output: Map<String, Value>,
+}
+
+impl CommandInvokeResult {
+    /// Validates `command.invoke` result against `command.schema.json`.
+    pub fn validate(&self) -> Result<(), CtlError> {
+        if !is_valid_command_name(&self.command) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid command name '{}'",
+                self.command
+            )));
+        }
+        if !is_valid_service_id(&self.service_id) {
+            return Err(CtlError::InvalidParams(format!(
+                "invalid service_id '{}'",
+                self.service_id
+            )));
+        }
+        Ok(())
+    }
 }
 
 /// Live health status for a connected service (`health.schema.json#/$defs/serviceHealthStatus`).
