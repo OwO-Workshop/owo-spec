@@ -99,11 +99,14 @@ jobs:
                   node = node[part]
               return node
 
+          def anchor(pat):
+              return pat[:-1] + r"\Z" if pat.endswith("$") and not pat.endswith(r"\$") else pat
+
           def validate(root, sub, inst, path="$"):
               if "$ref" in sub:
                   sub = resolve_ref(root, sub["$ref"])
               errs = []
-              if "const" in sub and inst != sub["const"]:
+              if "const" in sub and (isinstance(inst, bool) != isinstance(sub["const"], bool) or inst != sub["const"]):
                   return [f"{path}: const mismatch"]
               t = sub.get("type")
               if t is not None:
@@ -122,7 +125,7 @@ jobs:
                       errs.append(f"{path}: minLength")
                   if "maxLength" in sub and len(inst) > sub["maxLength"]:
                       errs.append(f"{path}: maxLength")
-                  if "pattern" in sub and re.search(sub["pattern"].replace("$", r"\Z"), inst) is None:
+                  if "pattern" in sub and re.search(anchor(sub["pattern"]), inst) is None:
                       errs.append(f"{path}: pattern")
               if isinstance(inst, dict):
                   for req in sub.get("required", []):
@@ -137,7 +140,7 @@ jobs:
                           matched = True
                           errs.extend(validate(root, props[k], v, f"{path}.{k}"))
                       for pat, psub in pats.items():
-                          if re.search(pat.replace("$", r"\Z"), k) is not None:
+                          if re.search(anchor(pat), k) is not None:
                               matched = True
                               errs.extend(validate(root, psub, v, f"{path}.{k}"))
                       if not matched and addl is False:

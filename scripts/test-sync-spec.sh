@@ -778,7 +778,7 @@ else
   fail "real schemas/v1/*.schema.json validation failed"
 fi
 
-# Shared Draft 2020-12 subset validator used by Tests 16, 17, 18, and 19
+# Shared Draft 2020-12 subset validator used by Tests 16, 17, 18, 19, and 20
 cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
 import json
 import re
@@ -820,7 +820,7 @@ def validate(root, subschema, instance, path="$"):
         subschema = resolve_ref(root, subschema["$ref"])
     errors = []
 
-    if "const" in subschema and instance != subschema["const"]:
+    if "const" in subschema and (isinstance(instance, bool) != isinstance(subschema["const"], bool) or instance != subschema["const"]):
         errors.append(f"{path}: expected const {subschema['const']!r}, got {instance!r}")
         return errors
 
