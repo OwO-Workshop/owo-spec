@@ -148,7 +148,7 @@ printf 'hub-only-strip-bytes' > "${MOCK_SPEC}/assets/owo-buddies/strips/pincer.p
 printf 'hub-only-concept-jpg-bytes' > "${MOCK_SPEC}/assets/owo-buddies/concepts/raw-concept.jpg"
 printf '#!/usr/bin/env python3\n' > "${MOCK_SPEC}/assets/owo-buddies/generate_owo_buddies.py"
 printf '{"schemaVersion":"1.0.0","figma":{"fileKey":"QxpkEf3wXU7xgzUz5RWovq"},"icons":[{"slug":"owo-mux","nodeId":"4:119","svg":"svg/owo-mux.svg","png":"png/owo-mux.png"}]}\n' > "${MOCK_SPEC}/assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-engine owo-harness owo-monitor; do
   printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>\n' > "${MOCK_SPEC}/assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -217,7 +217,7 @@ assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/concepts" "sync skip
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/strips" "sync skips hub-only assets/owo-buddies/strips/"
 assert_not_exists "${TARGET_1}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "sync skips hub-only generate_owo_buddies.py"
 assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/manifest.json" "sync copies assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-engine owo-harness owo-monitor; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "sync copies assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -523,7 +523,7 @@ assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/concepts" "r
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/strips" "real owo-spec skips hub-only strips/"
 assert_not_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/owo-buddies/generate_owo_buddies.py" "real owo-spec skips hub-only generate_owo_buddies.py"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/manifest.json" "real owo-spec syncs assets/product-icons/manifest.json"
-for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-harness owo-monitor; do
+for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-engine owo-harness owo-monitor; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/svg/${icon_slug}.svg" "real owo-spec syncs assets/product-icons/svg/${icon_slug}.svg"
 done
 for app_slug in owo-mux owo-speak owo-macros; do
@@ -547,6 +547,7 @@ expected_nodes = {
     "owo-macros": "4:210",
     "owo-maker": None,
     "owo-print": "4:225",
+    "owo-engine": None,
     "owo-harness": "4:240",
     "owo-monitor": "4:251",
 }
@@ -611,7 +612,7 @@ for png_path in png_files:
         raise SystemExit(f"{png_path.name}: expected 1024x1024, got {w}x{h}")
 PY
 then
-  pass "real synced assets/product-icons/ has valid manifest, 12 clean SVGs (zero external URLs), and 3 1024x1024 PNGs"
+  pass "real synced assets/product-icons/ has valid manifest, 13 clean SVGs (zero external URLs), and 3 1024x1024 PNGs"
 else
   fail "real synced assets/product-icons/ validation failed"
 fi
