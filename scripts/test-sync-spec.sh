@@ -2860,6 +2860,9 @@ valid_screenshot = {
 errs = validate(viewer_schema, screenshot_schema, valid_screenshot)
 if errs:
     raise SystemExit(f"expected valid screenshotResult to pass, got: {errs}")
+errs = validate(viewer_schema, screenshot_schema, {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/a.png"})
+if errs:
+    raise SystemExit(f"expected shortest valid screenshotResult a.png to pass, got: {errs}")
 
 # 2. Integration: Spec cross-reference checks across all 5 normative documents
 spec_assertions = {
@@ -2974,6 +2977,7 @@ invalid_screenshot_cases = [
     ("path traversal ../", {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/../../etc/passwd.png"}),
     ("non-cache prefix /tmp", {**valid_screenshot, "path": "/tmp/shot.png"}),
     ("non-png extension", {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/shot.jpg"}),
+    ("hidden dotfile rejected", {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/.hidden.png"}),
     ("base64 data URI rejected", {**valid_screenshot, "path": "data:image/png;base64," + "A" * 70000}),
     ("extra base64 field rejected", {**valid_screenshot, "png_base64": "iVBORw0KGgo="}),
     ("bad sha256", {**valid_screenshot, "sha256": "not-a-sha256"}),

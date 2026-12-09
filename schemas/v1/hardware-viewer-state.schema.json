@@ -306,9 +306,9 @@
       "properties": {
         "path": {
           "type": "string",
-          "minLength": 55,
+          "minLength": 54,
           "maxLength": 512,
-          "pattern": "^~/Library/Caches/owo/hardware/viewer-screenshots/[A-Za-z0-9._-]+\\.png$",
+          "pattern": "^~/Library/Caches/owo/hardware/viewer-screenshots/[A-Za-z0-9][A-Za-z0-9._-]*\\.png$",
           "not": {
             "pattern": "(^|/)\\.\\.(/|$)|\\u0000|//"
           },
