@@ -35,6 +35,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 | **2. Global Hotkeys & Macros** | `OwO-Workshop/owo-macros` | **OwO Macros** (`OwO Macros.app`, `owo ui macros`, `owo_macros_*`) | Standalone headless `arm64` global-hotkey + macro daemon (`F13` Hop, `F16`–`F18` / `macro_1`–`macro_8`, keypad profiles `owo-pad` / `wooting-uwu` / `custom`, zero settings window, zero menu-bar status item) | Apache-2.0 |
 | **2. Maker / CAD & DFM** | `OwO-Workshop/owo-maker` *(future target)* | **OwO Maker** (`owo-maker`, `owo ui maker`, `owo_maker_*`) | Standalone local-only `ADR-0014` CAD/ECAD/Blender/DFM toolkit (`build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` visuals/GLB, offline PCBWay/DFM checks) | Apache-2.0 |
 | **2. Local Fabrication** | `OwO-Workshop/owo-print` | **OwO Print** (`owo-print`, `owo-printd`, `owo ui print`) | Lean standalone 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live bed camera/telemetry WebView, and Pillar 5 MCP (`owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode | Apache-2.0 |
+| **2. Game Engine & Editor** | `OwO-Workshop/owo-engine` | **OwO Engine** (`libexec/owo-engined`, `owo engine`, `owo ui engine`, `owo_engine_*`) | Standalone local-first deterministic fixed-point (zero-float, zero-`i128`) PS1/N64 low-poly 3D Rust game engine & editor, Rhai (`no_float`) scripting, `SIM`/`RENDER` `.lpak` progressive web streaming, and web-only `wasm32-unknown-unknown` game export (retires `owo-gaming` per `TRADEMARK.md`) | Apache-2.0 |
 | **0. Workflow & Telemetry** | `OwO-Workshop/owo-harness` | **OwO Harness**, **OwO Monitor** | Agent-agnostic rules, skills, guides, status line, and native Apple Silicon Rust TUI dashboard that keeps the machine awake | MIT |
 
 ### Canonical Naming Rules
@@ -50,6 +51,7 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
   - `OwO Macros` - the standalone headless macOS global-hotkey + macro daemon (`OwO-Workshop/owo-macros`, `OwO Macros.app`, `owo ui macros`, `owo_macros_*`) that turns an OwO Pad, Wooting UwU, or custom keypad into a one-hand remote for any agent (replaces `3-key Claude`).
   - `OwO Maker` - the standalone local-only `ADR-0014` CAD/ECAD/Blender/DFM toolkit (`OwO-Workshop/owo-maker`, `owo ui maker`, `owo_maker_*`) pairing with `OwO Print` and official Figma MCP in the **OwO Maker** persona suite.
   - `OwO Print` - the lean standalone 100% local, LAN-only 3D printer control, headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI), live camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo_print_*`) tool targeting Bambu Lab H2C and other LAN printers (`OwO-Workshop/owo-print`).
+  - `OwO Engine` - the standalone local-first deterministic fixed-point (zero-float, zero-`i128`) PS1/N64 low-poly 3D Rust game engine & authoring editor (`OwO-Workshop/owo-engine`, `libexec/owo-engined`, `owo engine`, `owo ui engine`, `owo_engine_*` / `owo_engine_play_*`; web-only `wasm32-unknown-unknown` game export; replaces retired `owo-gaming` per `TRADEMARK.md`).
   - `OwO Harness` - the rules, guides, skills, and workflow loop repo (replaces `const-decimals-harness` and `ai-toolkit`).
   - `OwO Monitor` - the Rust TUI system/session dashboard + status line inside `owo-harness/tools/monitor/` (replaces `system-tui`).
   - `OwO Buddy` - the inline pixel companion sprite in OwO Mux sidebar rows, powered by the 16-character `IconPackId::OwOStandard` default character kit (Wave 1 #1–#8 + Wave 2 #9–#16; replaces Fitness Frenzy sprites).
@@ -60,16 +62,16 @@ Never ship bare `owo` or bare `OwO` as a standalone product name. Always pair `O
 
 Every repo, binary, path, socket, and environment variable follows one predictable contract:
 
-| Surface | OwO Control / `owo` | OwO Mux | OwO Speak | OwO Hardware | OwO Macros | OwO Maker | OwO Print | OwO Harness / Monitor |
-|---|---|---|---|---|---|---|---|---|
-| **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-macros` | `OwO-Workshop/owo-maker` *(future)* | `OwO-Workshop/owo-print` | `OwO-Workshop/owo-harness` |
-| **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `owo-hw-broker` (on macOS) | `OwOMacros` (`brew install --cask owo-macros`) | `owo-maker` | `owo-print`, `owo-printd` | `owo-monitor` |
-| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the one app window)* | `OwO Speak.app` *(tiny floating Metal pill)* | `owo ui hardware` (zero `.app`) | `OwO Macros.app` *(tiny headless hotkey daemon)* | `owo ui maker` (zero `.app`) | `owo ui print` (zero `.app`) | CLI / TUI only |
-| **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - | - | - |
-| **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `hardware.toml` `[macros]` & `actions.json`) | `~/.config/owo/maker.toml` | `~/.config/owo/print.toml` | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
-| **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `~/Library/Application Support/owo/macros/control.sock` | `~/Library/Application Support/owo/maker/control.sock` | `~/Library/Application Support/owo/print/control.sock` | `$OWO_HOME/cache/usage.txt` |
-| **Repo Hook** | - | `.owo-mux/setup.sh` | - | - | - | - | - | - |
-| **Env Vars** | `OWO_CONFIG_DIR`, `OWO_PROFILE` | `OWO_MUX_*` | `OWO_SPEAK_*` | `OWO_SERIAL_PORT` | - | - | `OWO_PRINT_*` | `OWO_HOME`, `OWO_DING_SOUND` |
+| Surface | OwO Control / `owo` | OwO Mux | OwO Speak | OwO Hardware | OwO Macros | OwO Maker | OwO Print | OwO Engine | OwO Harness / Monitor |
+|---|---|---|---|---|---|---|---|---|---|
+| **GitHub repo** | `OwO-Workshop/owo-control` *(future)* | `OwO-Workshop/owo-mux` | `OwO-Workshop/owo-speak` | `OwO-Workshop/owo-hardware` | `OwO-Workshop/owo-macros` | `OwO-Workshop/owo-maker` *(future)* | `OwO-Workshop/owo-print` | `OwO-Workshop/owo-engine` | `OwO-Workshop/owo-harness` |
+| **CLI / Binary** | `owo`, `owo ui`, `owo mcp`, `owo-hw-broker`, `owo-fetch` | `owo-mux` (`owo-mux ctl`, `owo-mux health`) | `owo-speak`, `owo-core.xpc` | `owo-hw-broker` (on macOS) | `OwOMacros` (`brew install --cask owo-macros`) | `owo-maker` | `owo-print`, `owo-printd` | `owo engine`, `libexec/owo-engined` | `owo-monitor` |
+| **macOS App** | CLI + on-demand `owo ui <product>` WebView (`Formula/owo.rb`; no `.app`) | `OwO Mux.app` *(the one app window)* | `OwO Speak.app` *(tiny floating Metal pill)* | `owo ui hardware` (zero `.app`) | `OwO Macros.app` *(tiny headless hotkey daemon)* | `owo ui maker` (zero `.app`) | `owo ui print` (zero `.app`) | `owo ui engine` (zero `.app`; optional Mux Metal Stage) | CLI / TUI only |
+| **Bundle ID** | `dev.constdecimalserrno.owo-fetch` / `*.owo-hw-broker` | `dev.constdecimalserrno.owo-mux` | `dev.constdecimalserrno.owo-speak` (`*.core` XPC) | `dev.constdecimalserrno.owo-hw-broker` | `dev.constdecimalserrno.owo-macros` | - | - | - | - |
+| **Config path** | `~/.config/owo/{owo,mcp-policy}.toml` | `~/.config/owo/mux.toml` | `~/.config/owo/speak.toml` (`public_glossary` only) | `~/.config/owo/hardware.toml` | `~/.config/owo/macros.toml` (migrates `hardware.toml` `[macros]` & `actions.json`) | `~/.config/owo/maker.toml` | `~/.config/owo/print.toml` | `~/.config/owo/engine.toml` | `~/.config/owo/harness.toml` + `$OWO_HOME` (`~/.owo`) |
+| **Runtime / Cache** | `~/Library/Application Support/owo/{hardware/,mcp/}` | `~/Library/Application Support/owo/mux/control.sock` + `$DARWIN_USER_TEMP_DIR/owo-ssh/` | `~/Library/Application Support/owo/speak/{vault/*.owoe,control.sock}` | `owo-hw-broker` USB CDC / IOKit Vial HID | `~/Library/Application Support/owo/macros/control.sock` | `~/Library/Application Support/owo/maker/control.sock` | `~/Library/Application Support/owo/print/control.sock` | `~/Library/Application Support/owo/engine/control.sock` | `$OWO_HOME/cache/usage.txt` |
+| **Repo Hook** | - | `.owo-mux/setup.sh` | - | - | - | - | - | - | - |
+| **Env Vars** | `OWO_CONFIG_DIR`, `OWO_PROFILE` | `OWO_MUX_*` | `OWO_SPEAK_*` | `OWO_SERIAL_PORT` | - | - | `OWO_PRINT_*` | `OWO_ENGINE_*` | `OWO_HOME`, `OWO_DING_SOUND` |
 
 ---
 
@@ -275,6 +277,7 @@ Every repository in **The OwO Line** uses the canonical README template synced t
 | `OwO-Workshop/owo-macros` | `.owo-spec/assets/product-icons/svg/owo-macros.svg` | Layer 2 headless hotkey & macro daemon |
 | `OwO-Workshop/owo-maker` | `.owo-spec/assets/product-icons/svg/owo-maker.svg` | Layer 2 local CAD/ECAD/Blender/DFM toolkit |
 | `OwO-Workshop/owo-print` | `.owo-spec/assets/product-icons/svg/owo-print.svg` | Layer 2 LAN-only 3D printer control & slicing |
+| `OwO-Workshop/owo-engine` | `.owo-spec/assets/product-icons/svg/owo-engine.svg` *(tracked in `SPEC-05`)* | Layer 2 deterministic fixed-point Rust game engine & editor |
 | `OwO-Workshop/owo-harness` | `.owo-spec/assets/product-icons/svg/owo-harness.svg` + `.owo-spec/assets/product-icons/svg/owo-monitor.svg` | Layer 0 workflow harness (`owo-harness.svg` primary; `owo-monitor.svg` for Monitor section/pair) |
 
 #### Standard 6-Section README Cadence
@@ -319,12 +322,14 @@ When an optional integration is specific to one agent (for example, a Claude Cod
 - `owo-macros`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-maker`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-print`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
+- `owo-engine`: **Apache-2.0** (full text in [templates/LICENSE-APACHE-2.0](templates/LICENSE-APACHE-2.0)).
 - `owo-hardware`: **Apache-2.0** for `firmware/`, `host/`, scripts, and docs (`LICENSE-SOFTWARE` / `LICENSE`) + **CERN-OHL-P-2.0** for `hardware/` (`LICENSE-HARDWARE`, full text included, not just a link) + explicit **GPLv2 source offer notice** for any distributed QMK/Vial `.uf2` binaries built from QMK Firmware.
 - `owo-harness`: **MIT** (full text in [templates/LICENSE-MIT](templates/LICENSE-MIT)).
 - **Contributions:** Inbound = Outbound (no CLA). Contributors license PRs under the repo's existing license(s); optional DCO `Signed-off-by` supported.
 
 ### Trademark Guardrails
-1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Control`, `OwO Terminal`, `OwO Pad`, `OwO Macros`, `OwO Maker`, `OwO Print`, `OwO Mux`, `OwO Speak`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
+1. **OWO Haptics non-affiliation:** OWO / OWO Game (Boreal Technology S.L.) manufactures haptic gaming vests under the "OWO" mark. Every OwO Line repo and landing page includes a clear non-affiliation notice in `TRADEMARK.md` (and footer where relevant), and we **never** use bare `OWO` alone - always `OwO Control`, `OwO Terminal`, `OwO Pad`, `OwO Macros`, `OwO Maker`, `OwO Print`, `OwO Engine`, `OwO Mux`, `OwO Speak`, `OwO Harness`, `OwO Monitor`, or `The OwO Line`.
 2. **Third-party agent & hardware marks:** Never imply endorsement by Anthropic (`Claude`), OpenAI (`Codex`), Google (`Antigravity`), or Wooting (`UwU`). Always use third-party product names strictly for nominative compatibility ("works with Claude Code", "compatible with Wooting UwU") and keep the short non-affiliation line in footers/docs.
 3. **CodeBuddy retirement:** `code-buddy` is retired completely in favor of `owo-mux` to avoid collision with third-party "CodeBuddy" IDE/assistant products. No lingering `code-buddy` product branding in docs, app titles, bundle IDs, or sockets.
-4. **Forks welcome, brand protected:** Anyone can fork, modify, and redistribute the code and hardware designs freely under the open licenses, provided forks rename the product and swap out The OwO Line logos and wordmarks (per [templates/TRADEMARK.md](templates/TRADEMARK.md)).
+4. **`owo-gaming` retirement:** `owo-gaming` / `OwO Gaming` is retired completely in favor of `OwO Engine` (`owo-engine`) per `TRADEMARK.md` to avoid gaming-class collision with OWO / OWO Game (Boreal Technology S.L.). No active `owo-gaming` branding, repo slugs, Homebrew formulae, or MCP prefixes.
+5. **Forks welcome, brand protected:** Anyone can fork, modify, and redistribute the code and hardware designs freely under the open licenses, provided forks rename the product and swap out The OwO Line logos and wordmarks (per [templates/TRADEMARK.md](templates/TRADEMARK.md)).
