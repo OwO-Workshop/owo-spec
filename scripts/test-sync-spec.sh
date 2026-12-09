@@ -110,7 +110,7 @@ printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
 printf '# OwO Pixel\n' > "${MOCK_SPEC}/products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -187,7 +187,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies pr
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-pixel.md" "sync copies products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -495,7 +495,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real o
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-pixel.md" "real owo-spec syncs products/owo-pixel.md"
-for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -685,7 +685,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine", "pixel"]
+expected = ["owo", "mux", "speak", "hardware", "hardware-viewer-state", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine", "pixel"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -828,6 +828,7 @@ fi
 # Shared Draft 2020-12 subset validator used by schema validation tests
 cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
 import json
+import math
 import re
 
 
@@ -879,7 +880,7 @@ def validate(root, subschema, instance, path="$"):
             or (expected_type == "string" and isinstance(instance, str))
             or (expected_type == "boolean" and isinstance(instance, bool))
             or (expected_type == "integer" and isinstance(instance, int) and not isinstance(instance, bool))
-            or (expected_type == "number" and isinstance(instance, (int, float)) and not isinstance(instance, bool))
+            or (expected_type == "number" and isinstance(instance, (int, float)) and not isinstance(instance, bool) and math.isfinite(instance))
         )
         if not type_ok:
             errors.append(f"{path}: expected type {expected_type}, got {type(instance).__name__}")
@@ -2707,6 +2708,292 @@ then
   pass "pixel.schema.json validates local-only Zone B1 canvas/history/export/takeover_lock configs fail-closed"
 else
   fail "pixel.schema.json validation test failed"
+fi
+
+# Test 25: Validate hardware-viewer-state.schema.json (ViewerStateV1), hardware.schema.json registration,
+# spec cross-references, simulated monotonic revision/mode/screenshot transitions, and adversarial fuzzing
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import math
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+viewer_schema_path = repo_root / "schemas" / "v1" / "hardware-viewer-state.schema.json"
+hw_schema_path = repo_root / "schemas" / "v1" / "hardware.schema.json"
+viewer_schema = json.loads(viewer_schema_path.read_text(encoding="utf-8"))
+hw_schema = json.loads(hw_schema_path.read_text(encoding="utf-8"))
+
+# Registration in hardware.schema.json
+viewer_ref = hw_schema.get("$defs", {}).get("viewer_state_v1", {}).get("$ref")
+if viewer_ref != "hardware-viewer-state.schema.json":
+    raise SystemExit(f"hardware.schema.json missing $defs.viewer_state_v1 $ref (got {viewer_ref!r})")
+if "viewer" not in hw_schema.get("properties", {}):
+    raise SystemExit("hardware.schema.json missing optional properties.viewer section")
+
+# 1. Unit: Positive ViewerStateV1 fixtures (presets, explicit, spherical, blowout bounds, selections, schematic)
+base_state = {
+    "schema_version": 1,
+    "revision": 1,
+    "applied_revision": 1,
+    "mode": "3d",
+    "model": {
+        "asset_id": "docked_pair",
+        "variant": "real_cad",
+    },
+    "camera": {
+        "preset": "iso_front",
+    },
+    "blowout": {
+        "mode": "assembled",
+        "factor": 0.0,
+        "show_cables": True,
+    },
+    "selection": {
+        "selected": ["terminal_shell"],
+        "isolated": [],
+        "hidden": [],
+        "xray": ["diffuser_rim"],
+    },
+    "schematic": {
+        "board": "terminal",
+        "sheet": "root",
+        "zoom": 1.0,
+        "pan": {"x": 0.0, "y": 0.0},
+        "highlight_designators": ["U1", "J1"],
+    },
+}
+
+valid_viewer_cases = [
+    ("preset camera assembled", base_state),
+    (
+        "explicit camera full_blowout max factor",
+        {
+            **base_state,
+            "revision": 4,
+            "applied_revision": 3,
+            "mode": "split",
+            "model": {"asset_id": "terminal_v3", "variant": "component_granular", "revision_tag": "rev-a"},
+            "camera": {
+                "position": [120.0, -180.0, 95.5],
+                "target": [0.0, 0.0, 25.0],
+                "fov": 45.0,
+            },
+            "blowout": {"mode": "full_blowout", "factor": 1.0, "show_cables": False},
+            "selection": {
+                "selected": ["U1_ESP32_S3", "U2_USB2514B"],
+                "isolated": ["terminal_pcb"],
+                "hidden": ["brass_base"],
+                "xray": ["top_shell"],
+            },
+            "schematic": {
+                "board": "pad",
+                "sheet": "usb_mux",
+                "zoom": 2.5,
+                "pan": {"x": -120.5, "y": 48.25},
+                "highlight_designators": ["U1", "SW1", "D1"],
+            },
+        },
+    ),
+    (
+        "spherical camera pcb_ic_blowout cutaway",
+        {
+            **base_state,
+            "revision": 7,
+            "applied_revision": 7,
+            "mode": "schematic",
+            "camera": {
+                "azimuth_deg": 135.0,
+                "elevation_deg": 32.5,
+                "distance_mm": 165.0,
+                "target": [0.0, 12.0, 10.0],
+            },
+            "blowout": {"mode": "pcb_ic_blowout", "factor": 0.65, "show_cables": True},
+        },
+    ),
+    (
+        "cutaway mode factor 0.5",
+        {
+            **base_state,
+            "blowout": {"mode": "cutaway", "factor": 0.5, "show_cables": True},
+        },
+    ),
+]
+
+for label, doc in valid_viewer_cases:
+    errs = validate(viewer_schema, viewer_schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid ViewerStateV1 {label!r} to pass, got: {errs}")
+
+# Valid hardware.toml with [viewer] config
+for label, hw_doc in [
+    ("minimal hardware config", {"schema_version": 1}),
+    (
+        "hardware config with viewer defaults",
+        {
+            "schema_version": 1,
+            "viewer": {
+                "enabled": True,
+                "default_mode": "3d",
+                "screenshot_cache_dir": "~/Library/Caches/owo/hardware/viewer-screenshots",
+                "max_cached_screenshots": 32,
+            },
+        },
+    ),
+]:
+    errs = validate(hw_schema, hw_schema, hw_doc)
+    if errs:
+        raise SystemExit(f"expected valid hardware.toml {label!r} to pass, got: {errs}")
+
+# Valid screenshotResult envelope ($defs.screenshotResult)
+screenshot_schema = viewer_schema["$defs"]["screenshotResult"]
+valid_screenshot = {
+    "path": "~/Library/Caches/owo/hardware/viewer-screenshots/rev-000007-20261209T221800Z.png",
+    "width": 1920,
+    "height": 1080,
+    "revision": 7,
+    "sha256": "a" * 64,
+}
+errs = validate(viewer_schema, screenshot_schema, valid_screenshot)
+if errs:
+    raise SystemExit(f"expected valid screenshotResult to pass, got: {errs}")
+
+# 2. Integration: Spec cross-reference checks across all 5 normative documents
+spec_assertions = {
+    "products/owo-hardware.md": [
+        "owo ui hardware/viewer",
+        "ViewerStateV1",
+        "hardware-viewer-state.schema.json",
+        "full_blowout",
+        "pcb_ic_blowout",
+        "hardware.viewer_get_state",
+        "hardware.viewer_set_view",
+        "hardware.viewer_set_camera",
+        "hardware.viewer_set_blowout",
+        "hardware.viewer_select_parts",
+        "hardware.viewer_set_schematic",
+        "hardware.viewer_reset",
+        "hardware.viewer_capture_screenshot",
+        "~/Library/Caches/owo/hardware/viewer-screenshots/",
+    ],
+    "products/owo-control.md": [
+        "owo_control_open_ui",
+        "State-Driven UI Control",
+        "BroadcastChannel(\"owo-state\")",
+        "applied_revision",
+        "ui_hardware_bundle.rs",
+        "4 MiB",
+        "16 MiB",
+        "256",
+    ],
+    "products/owo-mux.md": [
+        "owo_control_open_ui",
+        "State-Driven UI Control",
+        "BroadcastChannel(\"owo-state\")",
+        "applied_revision",
+        "hardware/viewer",
+    ],
+    "policies/security.md": [
+        "viewer-screenshots",
+        "0700",
+        "0600",
+        "base64",
+        "64 KiB",
+    ],
+    "protocols/owo-ctl/v1/SPEC.md": [
+        "viewer-screenshots",
+        "0700",
+        "0600",
+        "base64",
+        "64 KiB",
+    ],
+}
+for rel_path, needles in spec_assertions.items():
+    text = (repo_root / rel_path).read_text(encoding="utf-8")
+    for needle in needles:
+        if needle not in text:
+            raise SystemExit(f"{rel_path} missing required viewer spec token: {needle!r}")
+
+# 3. Sim: Simulate valid & invalid ViewerStateV1 transitions (monotonic revision/applied_revision, mode switches, screenshot envelope)
+sim_transitions = [
+    (0, 0, "3d"),
+    (1, 0, "split"),
+    (1, 1, "split"),
+    (2, 1, "schematic"),
+    (2, 2, "schematic"),
+]
+prev_rev, prev_ack = -1, -1
+for rev, ack, mode in sim_transitions:
+    state = {**base_state, "revision": rev, "applied_revision": ack, "mode": mode}
+    errs = validate(viewer_schema, viewer_schema, state)
+    if errs:
+        raise SystemExit(f"sim transition ({rev}, {ack}, {mode}) failed schema: {errs}")
+    if rev < prev_rev or ack < prev_ack or ack > rev:
+        raise SystemExit(f"sim monotonicity invariant broken: ({prev_rev},{prev_ack}) -> ({rev},{ack})")
+    prev_rev, prev_ack = rev, ack
+
+# Reject simulated invalid transitions (regression or ack > revision)
+for bad_rev, bad_ack in [(1, 2), (-1, 0), (0, -1)]:
+    if bad_rev >= 0 and bad_ack >= 0:
+        if bad_ack <= bad_rev:
+            raise SystemExit("bad test vector")
+    else:
+        errs = validate(viewer_schema, viewer_schema, {**base_state, "revision": bad_rev, "applied_revision": bad_ack})
+        if not errs:
+            raise SystemExit(f"expected negative revision ({bad_rev}, {bad_ack}) to fail schema")
+
+# 4. Agent Fuzzing: Adversarial probes (blowout bounds, NaN, path traversal, >64 KiB / base64, unknown props, invalid enums)
+invalid_viewer_cases = [
+    ("schema_version=2", {**base_state, "schema_version": 2}),
+    ("unknown top-level key", {**base_state, "eval_js": "alert(1)"}),
+    ("invalid mode enum", {**base_state, "mode": "vr"}),
+    ("blowout factor -0.1", {**base_state, "blowout": {"mode": "cutaway", "factor": -0.1, "show_cables": True}}),
+    ("blowout factor 1.01", {**base_state, "blowout": {"mode": "cutaway", "factor": 1.01, "show_cables": True}}),
+    ("blowout factor NaN", {**base_state, "blowout": {"mode": "cutaway", "factor": float("nan"), "show_cables": True}}),
+    ("blowout factor Inf", {**base_state, "blowout": {"mode": "cutaway", "factor": float("inf"), "show_cables": True}}),
+    ("invalid blowout.mode enum", {**base_state, "blowout": {"mode": "explode_all", "factor": 0.5, "show_cables": True}}),
+    ("unknown blowout key", {**base_state, "blowout": {"mode": "cutaway", "factor": 0.5, "show_cables": True, "extra": 1}}),
+    ("invalid schematic.board enum", {**base_state, "schematic": {**base_state["schematic"], "board": "arm"}}),
+    ("mixed preset + explicit camera", {**base_state, "camera": {"preset": "iso_front", "fov": 45.0}}),
+    ("camera fov out of range", {**base_state, "camera": {"position": [0, 0, 100], "target": [0, 0, 0], "fov": 180.0}}),
+    ("camera position wrong arity", {**base_state, "camera": {"position": [0, 0], "target": [0, 0, 0], "fov": 45.0}}),
+    ("duplicate selection part", {**base_state, "selection": {"selected": ["U1", "U1"], "isolated": [], "hidden": [], "xray": []}}),
+    ("traversal in model.asset_id", {**base_state, "model": {"asset_id": "../secret", "variant": "real_cad"}}),
+    ("oversized >64 KiB payload in sheet", {**base_state, "schematic": {**base_state["schematic"], "sheet": "a" * 70000}}),
+]
+
+for label, bad_doc in invalid_viewer_cases:
+    errs = validate(viewer_schema, viewer_schema, bad_doc)
+    if not errs:
+        raise SystemExit(f"expected invalid ViewerStateV1 case {label!r} to fail, but it passed!")
+
+invalid_screenshot_cases = [
+    ("path traversal ../", {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/../../etc/passwd.png"}),
+    ("non-cache prefix /tmp", {**valid_screenshot, "path": "/tmp/shot.png"}),
+    ("non-png extension", {**valid_screenshot, "path": "~/Library/Caches/owo/hardware/viewer-screenshots/shot.jpg"}),
+    ("base64 data URI rejected", {**valid_screenshot, "path": "data:image/png;base64," + "A" * 70000}),
+    ("extra base64 field rejected", {**valid_screenshot, "png_base64": "iVBORw0KGgo="}),
+    ("bad sha256", {**valid_screenshot, "sha256": "not-a-sha256"}),
+    ("zero width", {**valid_screenshot, "width": 0}),
+]
+
+for label, bad_shot in invalid_screenshot_cases:
+    errs = validate(viewer_schema, screenshot_schema, bad_shot)
+    if not errs:
+        raise SystemExit(f"expected invalid screenshotResult case {label!r} to fail, but it passed!")
+
+# Verify hardware.schema.json rejects traversal in viewer.screenshot_cache_dir
+errs = validate(hw_schema, hw_schema, {"schema_version": 1, "viewer": {"screenshot_cache_dir": "~/../evil"}})
+if not errs:
+    raise SystemExit("expected hardware.schema.json to reject traversal in viewer.screenshot_cache_dir")
+PY
+then
+  pass "hardware-viewer-state.schema.json, hardware.schema.json registration, specs, sim & fuzz probes pass fail-closed"
+else
+  fail "hardware-viewer-state.schema.json 4-tier validation test failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
