@@ -8,7 +8,7 @@ We dogfood [`OwO-Workshop/owo-harness`](https://github.com/OwO-Workshop/owo-harn
 
 ---
 
-## 1. Complete Product Index (Persona Suites, 10 Core Repositories)
+## 1. Complete Product Index (Persona Suites, 11 Core Repositories)
 
 Every product in The OwO Line works individually (à-la-carte install, zero forced sibling installs) AND composes cleanly into a cohesive ecosystem when paired. Under the **Mandatory Shared Runtime Core Rule**, `owo-spec` is build-time/dev-time only (never installed by end users), `owo-control` (`owo` CLI / `Formula/owo.rb`) is the one lightweight shared runtime core (`depends_on "owo"` in Homebrew so `owo ui <product>`, `owo config`, `owo mcp`, and Micro-Approval Cards always work out of the box), and every other product is 100% optional and à-la-carte (daemons still run standalone if a user hand-edits `~/.config/owo/*.toml`).
 
@@ -19,7 +19,7 @@ Every product in The OwO Line works individually (à-la-carte install, zero forc
 | **OwO Dev** | `owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros` | `owo mcp --profile dev` |
 | **OwO Maker** | `owo-maker`, `owo-print`, + official Figma MCP (used directly, no wrapper) | `owo mcp --profile maker` |
 | **OwO Hardware** | `owo-hardware-terminal`, `owo-hardware-pad` (`owo ui hardware` / `owo-hw-broker`) | `owo mcp --profile hardware` |
-| **OwO Engine** | `owo-engine` (composes optionally with `owo-maker` for Blender `.glb` assets and `owo-mux` for multi-agent + viewport sessions) | `owo mcp --profile engine` |
+| **OwO Engine** | `owo-engine` (composes optionally with `owo-pixel` for PS1/N64 CLUT textures, `owo-maker` for Blender `.glb` assets, and `owo-mux` for multi-agent + viewport sessions) | `owo mcp --profile engine` |
 
 | Layer | Product | Repository / Path | Role | Platform Target | License | Design Doc |
 |---|---|---|---|---|---|---|
@@ -36,6 +36,7 @@ Every product in The OwO Line works individually (à-la-carte install, zero forc
 | **Layer 2 (Maker)** | **OwO Maker** | `OwO-Workshop/owo-maker` | Standalone local-only `ADR-0014` CAD/ECAD/Blender/DFM toolkit (`build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` Metal GPU visuals/GLB, offline PCBWay/DFM checks) extracted from `owo-hardware` (`owo maker <action>`, `owo ui maker`, `OwO Mux` `--surface maker`, `owo mcp --service maker`) | `aarch64-apple-darwin` (`libexec/owo-maker` daemon off `$PATH`) | Apache-2.0 | [owo-maker.md](owo-maker.md) |
 | **Layer 2 (Maker)** | **OwO Print** | `OwO-Workshop/owo-print` | Lean standalone 100% local, LAN-only 3D printer control (`libexec/owo-printd`), headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI via `SlicerBackend`), live bed camera/telemetry WebView (`owo ui print`), CLI (`owo print <action>`), and Pillar 5 MCP (`owo mcp --service print` / `owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode with fail-closed RFC 1918 IP validation and human Micro-Approval Cards for all physical actions | `aarch64-apple-darwin` (`libexec/owo-printd` daemon off `$PATH`) | Apache-2.0 | [owo-print.md](owo-print.md) |
 | **Layer 2 (Engine)** | **OwO Engine** | `OwO-Workshop/owo-engine` | Standalone local-first all-Rust deterministic fixed-point (zero-float, zero-`i128`) PS1/N64 low-poly 3D game engine & editor (`libexec/owo-engined`), Rhai (`no_float`) 3-layer cake scripting, `SIM`/`RENDER` `.lpak` progressive web streaming, 3-surface parity (`owo engine <action>`, `owo ui engine`, `owo mcp --service engine` / `owo_engine_*` + `owo_engine_play_*`), and live watchable agent editing & play (retiring `owo-gaming` per `TRADEMARK.md`) | Host: `aarch64-apple-darwin` (`libexec/owo-engined` off `$PATH`) · Game export: Web only (`wasm32-unknown-unknown`) | Apache-2.0 | [owo-engine.md](owo-engine.md) |
+| **Layer 2 (Pixel)** | **OwO Pixel** | `OwO-Workshop/owo-pixel` | Standalone local-first Aseprite-style pixel art, animation & deterministic PS1/N64 retro texture editor (`libexec/owo-pixeld`), Zero-WASM Canvas2D `owo ui pixel` (strict CSP, zero `'wasm-unsafe-eval'`), pure-integer seeded toroidal noise (8 biome presets), `OwO Engine` `64x64`/`128x128` 4-bit/8-bit CLUT & `OwO Spec` `16x16` Buddy presets, `.opix`/PNG/GIF/JSON/`.aseprite` formats, and `owo_pixel_*` live watchable agent painting with `Cmd+Z` batch undo & Instant Human Takeover Lock | Host: `aarch64-apple-darwin` (`libexec/owo-pixeld` off `$PATH`) · UI: Zero-WASM Canvas2D (`owo ui pixel`) | Apache-2.0 | [owo-pixel.md](owo-pixel.md) |
 
 Supporting org repositories:
 - **`OwO-Workshop/homebrew-owo`** (MIT): À-la-carte distribution tap shipping Apple Silicon (`aarch64-apple-darwin`) casks (`owo-mux`, `owo-speak`, `owo-macros`) and formulae (`owo` via `Formula/owo.rb` as the sole `$PATH` CLI `bin/owo` + `libexec/{owod,owo-hw-broker,owo-fetch}` shared runtime core via `depends_on "owo"`, plus off-`$PATH` `libexec/` formulae `owo-harness`, `owo-maker`, `owo-print`) and 3 Persona Suite meta-formulae (**OwO Dev**, **OwO Maker**, **OwO Hardware**) with zero forced sibling installs and zero silent edits to agent configs.
@@ -69,6 +70,7 @@ flowchart LR
         PRINT["OwO Print (libexec/owo-printd · owo print)\nHeadless OrcaSlicer/BambuStudio CLI wrapper\nPinned RFC 1918 LAN TLS ONLY · 0600 control.sock"]
         MAKER["OwO Maker (libexec/owo-maker · owo maker)\nLocal ADR-0014 build123d + KiCad 10 + Blender\nOffline PCBWay/DFM · 0600 control.sock"]
         ENGINE["OwO Engine (libexec/owo-engined · owo engine)\nZero-float fixed-point Rust + Rhai no_float\nWebGPU wasm32 export · 0600 control.sock"]
+        PIXEL["OwO Pixel (libexec/owo-pixeld · owo pixel)\nZero-WASM Canvas2D + Integer Toroidal Noise\nCLUT/Buddy presets · 0600 control.sock"]
     end
 
     subgraph ZONE_B2["Trust Zone B2: Ephemeral Sandboxed Fetcher (Zero TCC)"]
@@ -94,6 +96,7 @@ flowchart LR
     SPEC -. "sync-spec.sh -> .owo-spec/ (zero drift CI)" .-> PRINT
     SPEC -. "sync-spec.sh -> .owo-spec/ (zero drift CI)" .-> MAKER
     SPEC -. "sync-spec.sh -> .owo-spec/ (zero drift CI)" .-> ENGINE
+    SPEC -. "sync-spec.sh -> .owo-spec/ (zero drift CI)" .-> PIXEL
 
     CONTROL -- "Zone B2 fetch -> Zone B3 verify" --> FETCH
     CONTROL -. "<5ms kqueue ~/.config/owo/*.toml" .-> MUX
@@ -110,9 +113,11 @@ flowchart LR
     MCP -- "read/slice direct + physical prompt-user" --> PRINT
     MCP -- "read/check direct + write prompt-user" --> MAKER
     MCP -- "read/play/write + publish prompt-user" --> ENGINE
+    MCP -- "read/paint + takeover lock + prompt-user" --> PIXEL
     MCP -- "owo_harness_* (read + prompt-user)" --> HARNESS
     MAKER -. "local .step/.stl exports" .-> PRINT
     MAKER -. "local Blender .glb assets" .-> ENGINE
+    PIXEL -. "64x64 / 128x128 CLUT PNG + JSON" .-> ENGINE
     PRINT -- "Pinned RFC 1918 TLS ONLY\n(MQTT :8883 / FTPS :990 / Camera)" --> PRINTER
 
     HARNESS -- "owo-ctl/v1 / 0600 control.sock IPC\n(sessions create / artifact open)" --> MUX
@@ -133,7 +138,7 @@ flowchart LR
 
 0. **Mandatory Per-Product MCP, Three Settings Surfaces & 100% Agent-User Action Parity (`CHARTER.md` Pillar 5):**
    - Every OwO product's settings and configuration are accessible through **three equal surfaces**: **MCP** (`owo_<service>_*`), **standalone WebView** (`owo ui <surface>[/<path>]` in a hardened `127.0.0.1` loopback tab), and as an **`OwO Mux` Session** (`owo-ui://` over `0600` `AF_UNIX`, 0 TCP ports, including click-through from `--surface`-targeted External App Sessions). All WebView and Mux Session surfaces share The OwO Line's visual identity (`.owo-spec/tokens/`, `.owo-spec/themes/`, `.owo-spec/ui-kit/`) while displaying each product's own logo ([normative contract](owo-control.md#3a-owo-ui-launcher-contract-normative)).
-   - Every OwO product MUST expose its own local `0600` `AF_UNIX` `AbilityManifest` / **Service RPC v1** surface (`owo_control_*` / `owo_config_*`, `owo_mux_*`, `owo_speak_*`, `owo_hardware_*`, `owo_macros_*`, `owo_print_*`, `owo_maker_*`, `owo_engine_*`, `owo_harness_*`), routed through **`owo mcp`** (`owo mcp`, `owo mcp --service <product>`, `owo mcp --profile {dev,maker,hardware,engine}`) as the sole user-facing MCP stdio entry point (with direct `control.sock` fallback when `owod` is absent). All user CLI commands dispatch through the sole `$PATH` **`owo`** CLI (`owo <service> <action>`); see [`products/owo-control.md` §3b](owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative).
+   - Every OwO product MUST expose its own local `0600` `AF_UNIX` `AbilityManifest` / **Service RPC v1** surface (`owo_control_*` / `owo_config_*`, `owo_mux_*`, `owo_speak_*`, `owo_hardware_*`, `owo_macros_*`, `owo_print_*`, `owo_maker_*`, `owo_engine_*`, `owo_pixel_*`, `owo_harness_*`), routed through **`owo mcp`** (`owo mcp`, `owo mcp --service <product>`, `owo mcp --profile {dev,maker,hardware,engine}`) as the sole user-facing MCP stdio entry point (with direct `control.sock` fallback when `owod` is absent). All user CLI commands dispatch through the sole `$PATH` **`owo`** CLI (`owo <service> <action>`); see [`products/owo-control.md` §3b](owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative).
    - Anything a human user can do in an OwO product MUST be invokable by an agent via MCP through the exact same core command layer — zero GUI-only capabilities.
    - Everyday/non-destructive actions execute directly per `mcp-policy.toml`; privileged or trust-boundary actions (software installs, `mcp-policy.toml` edits, enabling `allow_orchestrate`, unlocking encrypted `OwO Speak` transcripts/vaults, destructive hardware resets/flashes, Vial EEPROM writes, and `OwO Print` physical actions `start_print` / `set_temps` / `stop_print` / `send_gcode`) remain 100% agent-invokable and resolve to **`prompt-user`**, staging the exact diff/action (including live bed camera frame, temps, and Vortek/AMS mapping for `OwO Print`) into a 1-click human **Micro-Approval Card** (`owo ui` / `OwO Mux` `WKWebView`) or macOS Touch ID confirmation so prompt-injected agents never silently cross trust boundaries.
 1. **Zero-Network OwO Core & 3-Zone Installer Separation (Zones B1 / B2 / B3):**
@@ -168,7 +173,7 @@ flowchart LR
 | **Six Non-Negotiable Pillars & Target Matrix** | `owo-spec/CHARTER.md` | `.owo-spec/` zero-drift CI (`check-owo-spec.yml`) |
 | **Security-to-a-Fault Invariants** | `owo-spec/policies/security.md` | CodeQL, `clippy -D warnings`, `cargo audit`, `npm audit`, `ADR-0002` privacy gate |
 | **Apple Silicon Performance & SIMD/ASM Gate** | `owo-spec/policies/apple-silicon-performance.md` | `macos-15` CI, `-C target-cpu=apple-m1`, committed microbenchmarks + scalar equivalence tests |
-| **Product Catalog & Design Docs** | `owo-spec/products/` (`README.md`, `owo-harness.md`, `owo-control.md`, `owo-mux.md`, `owo-speak.md`, `owo-hardware.md`, `owo-macros.md`, `owo-maker.md`, `owo-print.md`, `owo-engine.md`) | Synced into every repo's `.owo-spec/products/` via `scripts/sync-spec.sh` |
+| **Product Catalog & Design Docs** | `owo-spec/products/` (`README.md`, `owo-harness.md`, `owo-control.md`, `owo-mux.md`, `owo-speak.md`, `owo-hardware.md`, `owo-macros.md`, `owo-maker.md`, `owo-print.md`, `owo-engine.md`, `owo-pixel.md`) | Synced into every repo's `.owo-spec/products/` via `scripts/sync-spec.sh` |
 | **Unified Config & Policy Schemas** | `owo-spec/schemas/v1/` (`owo`, `mux`, `speak`, `hardware`, `macros`, `print`, `maker`, `harness`, `mcp-policy`, `component-manifest` JSON Schema Draft 2020-12) | Synced into `.owo-spec/schemas/v1/`; validated in CI and enforced by `owo-config-core` |
 | **Color, State, Theme, UI Kit, Icons & Buddy Tokens** | `owo-spec/tokens/`, `owo-spec/themes/` (9 presets), `owo-spec/ui-kit/`, `BRAND-KIT.md`, `assets/owo-buddies/`, `assets/product-icons/` | Automated theme parity (`check-themes.py`), `<30 kB` font & zero-URL gates, 2-color sprite invariant & product-icon manifest/SVG/PNG tests |
 | **Legal & Governance Templates** | `owo-spec/templates/` (Apache-2.0, MIT, No-CLA `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`) | Verbatim byte-equality check in CI |
@@ -191,7 +196,8 @@ flowchart LR
 | **Macros control IPC** | `~/Library/Application Support/owo/macros/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) | `OwO Macros.app` | `owo macros <action>`, `owo ui macros`, `owo mcp --service macros`, `OwO Mux` (`--surface macros`) |
 | **Maker CAD/ECAD/DFM IPC** | `~/Library/Application Support/owo/maker/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) | `libexec/owo-maker` | `owo maker <action>`, `owo ui maker`, `owo mcp --service maker` / `--profile maker`, `OwO Mux` (`--surface maker`), `OwO Print` (`.step`/`.stl` exports) |
 | **Print daemon & LAN peripheral IPC** | `~/Library/Application Support/owo/print/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) + pinned RFC 1918 TLS (`MQTT :8883`, `FTPS :990`, local camera) | `libexec/owo-printd` | `owo print <action>`, `owo ui print`, `owo mcp --service print` / `--profile maker`, `OwO Mux` WebView, `OwO Maker` (`build123d` outputs) |
-| **Engine daemon & agent play IPC** | `~/Library/Application Support/owo/engine/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) + `owo_engine_*` / `owo_engine_play_*` | `libexec/owo-engined` | `owo engine <action>`, `owo ui engine`, `owo mcp --service engine` / `--profile engine`, `OwO Mux` (`--surface engine` / Docked Metal Stage), `OwO Maker` (Blender `.glb` assets) |
+| **Engine daemon & agent play IPC** | `~/Library/Application Support/owo/engine/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) + `owo_engine_*` / `owo_engine_play_*` | `libexec/owo-engined` | `owo engine <action>`, `owo ui engine`, `owo mcp --service engine` / `--profile engine`, `OwO Mux` (`--surface engine` / Docked Metal Stage), `OwO Maker` (Blender `.glb` assets), `OwO Pixel` (CLUT textures) |
+| **Pixel daemon & live painting IPC** | `~/Library/Application Support/owo/pixel/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN`) + `owo_pixel_*` | `libexec/owo-pixeld` | `owo pixel <action>`, `owo ui pixel` (Zero-WASM Canvas2D), `owo mcp --service pixel`, `OwO Mux` (`--surface pixel`), `OwO Engine` (`64x64`/`128x128` CLUT exports) |
 | **SSH ControlPath sockets** | `$DARWIN_USER_TEMP_DIR/owo-ssh/` (`0700`, non-symlink; never `/tmp`) | `OwO Mux.app` | Remote SSH `tmux -CC` sessions |
 | **Shared Themes & 6-State Vocabulary** | `owo-spec/themes/themes.json` (9 presets, `owo_brass` default) + `idle`/`thinking`/`working`/`happy`/`alert`/`sleeping` | `owo-spec/themes/` & `tokens/` | Every product (`OwO Mux`, `owo ui` WebViews, `OwO Speak` pill, `OwO Monitor`, `OwO Terminal`, `owo-hardware` static web fallback) |
 
@@ -210,3 +216,4 @@ Read the detailed design document for each product family:
 7. [**OwO Maker**](owo-maker.md) - Layer 2 standalone local-only `ADR-0014` CAD/ECAD/Blender/DFM toolkit (`OwO-Workshop/owo-maker`, `libexec/owo-maker` daemon, `build123d` MCAD, `KiCad 10` `kicad-cli` ECAD, `Blender 5.2.1 LTS` Metal GPU visuals/GLB, offline PCBWay/DFM checks) with `owo maker <action>`, `owo ui maker`, `OwO Mux` `--surface maker`, and `owo mcp --service maker`.
 8. [**OwO Print**](owo-print.md) - Layer 2 lean standalone 100% local, LAN-only 3D printer control (`libexec/owo-printd`, `owo print <action>`), headless slicing wrapper (`OrcaSlicer` / `BambuStudio` CLI via `SlicerBackend`), live bed camera/telemetry WebView (`owo ui print`), and Pillar 5 MCP (`owo mcp --service print` / `owo_print_*`) targeting Bambu Lab H2C (Vortek multi-hotend) in LAN Only + Developer Mode with fail-closed RFC 1918 IP validation and human Micro-Approval Cards for every physical action.
 9. [**OwO Engine**](owo-engine.md) - Layer 2 standalone local-first deterministic fixed-point (zero-float, zero-`i128`) PS1/N64 low-poly 3D Rust game engine & editor (`OwO-Workshop/owo-engine`, `libexec/owo-engined`, `owo engine <action>`, `owo ui engine`, `owo mcp --service engine` / `owo_engine_*` + `owo_engine_play_*`), Rhai (`no_float`) 3-layer cake scripting, `SIM`/`RENDER` `.lpak` progressive web streaming, web-only `wasm32-unknown-unknown` game export, 4-tier testing contract, and SxS 4-biome dogfood title (retiring `owo-gaming` per `TRADEMARK.md`).
+10. [**OwO Pixel**](owo-pixel.md) - Layer 2 standalone local-first Aseprite-style pixel art, animation & deterministic PS1/N64 retro texture editor (`OwO-Workshop/owo-pixel`, `libexec/owo-pixeld`, `owo pixel <action>`, `owo ui pixel`, `owo mcp --service pixel` / `owo_pixel_*`), Zero-WASM Canvas2D strict CSP (zero `'wasm-unsafe-eval'`), pure-integer seeded toroidal noise (8 biome presets), `OwO Engine` `64x64`/`128x128` 4-bit/8-bit CLUT & `OwO Spec` `16x16` Buddy presets, `.opix`/PNG/GIF/JSON/`.aseprite` formats, and live watchable agent painting with `Cmd+Z` batch undo & Instant Human Takeover Lock.
