@@ -108,6 +108,7 @@ printf '# OwO Hardware\n' > "${MOCK_SPEC}/products/owo-hardware.md"
 printf '# OwO Macros\n' > "${MOCK_SPEC}/products/owo-macros.md"
 printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
+printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
@@ -183,6 +184,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-hardware.md" "sync copies
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-macros.md" "sync copies products/owo-macros.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies products/owo-print.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
@@ -489,6 +491,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-hardware.md" "rea
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-macros.md" "real owo-spec syncs products/owo-macros.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real owo-spec syncs products/owo-print.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
 for schema_name in owo mux speak hardware macros print maker harness mcp-policy component-manifest; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
@@ -1739,6 +1742,120 @@ if python3 "${REPO_ROOT}/scripts/check-themes.py" --repo-root "$REPO_ROOT" --che
   pass "scripts/check-themes.py verifies all 9 themes, themes.css parity, and owo.schema.json enum parity"
 else
   fail "scripts/check-themes.py validation failed"
+fi
+
+# Test 21: Validate OwO Engine product doc, Charter/Catalog/Trademark registration, markdown links, and owo-gaming retirement
+if python3 - "$REPO_ROOT" <<'PY'
+import pathlib
+import re
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+
+# 1. products/owo-engine.md required sections and core contracts
+engine_doc_path = repo_root / "products" / "owo-engine.md"
+if not engine_doc_path.is_file():
+    raise SystemExit("missing products/owo-engine.md")
+engine_doc = engine_doc_path.read_text(encoding="utf-8")
+
+required_headings = [
+    "# Product Design Document: OwO Engine",
+    "## 1. Product Description",
+    "## 2. Canonical Identity",
+    "## 3. Workspace & 9-Crate Architecture",
+    "## 4. Deterministic Simulation, PS1/N64 Budgets & Progressive Streaming",
+    "## 5. 3-Layer Cake Rhai Scripting & 3-Surface Parity",
+    "## 6. 4-Tier Testing Contract (RULE-030) & SxS 4-Biome Dogfood Title",
+    "## 7. Security-to-a-Fault Threat Model & Invariants",
+    "## 8. Interfaces & Integration Points",
+]
+for heading in required_headings:
+    if heading not in engine_doc:
+        raise SystemExit(f"products/owo-engine.md: missing required heading {heading!r}")
+
+required_terms = [
+    "OwO-Workshop/owo-engine",
+    "owo-engine-math",
+    "owo-engine-sim",
+    "owo-engine-script",
+    "owo-engine-asset",
+    "owo-engine-render",
+    "owo-engine-audio",
+    "owo-engine-editor-ir",
+    "owo-engine-daemon",
+    "owo-engine-web",
+    "i128",
+    "I48F16",
+    "core.lpak",
+    "chunk_<blake3>.lpak",
+    "wasm32-unknown-unknown",
+    "no_float",
+    "owo_engine_",
+    "owo_engine_play_",
+    "Red-Rock Canyon",
+    "Desert Dunes",
+    "Alpine Mud & Forest",
+    "Glacier Ridge",
+]
+for term in required_terms:
+    if term not in engine_doc:
+        raise SystemExit(f"products/owo-engine.md: missing required contract term {term!r}")
+
+# 2. CHARTER.md registration (§1 owo_engine_*, §2 host + wasm32-unknown-unknown, §3 Layer 2 OwO-Workshop/owo-engine)
+charter = (repo_root / "CHARTER.md").read_text(encoding="utf-8")
+for needle in ("owo_engine_*", "aarch64-apple-darwin", "wasm32-unknown-unknown", "OwO-Workshop/owo-engine", "libexec/owo-engined"):
+    if needle not in charter:
+        raise SystemExit(f"CHARTER.md: missing OwO Engine registration term {needle!r}")
+
+# 3. products/README.md, README.md, and BRAND-KIT.md registration
+for rel in ("products/README.md", "README.md", "BRAND-KIT.md"):
+    text = (repo_root / rel).read_text(encoding="utf-8")
+    for needle in ("OwO Engine", "OwO-Workshop/owo-engine"):
+        if needle not in text:
+            raise SystemExit(f"{rel}: missing OwO Engine registration {needle!r}")
+
+# 4. TRADEMARK.md and templates/TRADEMARK.md parity + OwO Engine mark + owo-gaming retirement
+tm_root = (repo_root / "TRADEMARK.md").read_text(encoding="utf-8")
+tm_tpl = (repo_root / "templates" / "TRADEMARK.md").read_text(encoding="utf-8")
+if tm_root != tm_tpl:
+    raise SystemExit("TRADEMARK.md and templates/TRADEMARK.md must be byte-identical")
+for needle in ("OwO Engine", "owo-gaming"):
+    if needle not in tm_root:
+        raise SystemExit(f"TRADEMARK.md: missing required term {needle!r}")
+
+# 5. No stale active owo-gaming references outside explicit retired/historical notes
+retired_ctx = re.compile(r"retir|replac|histor|supersed|never|do not|avoid|former", re.IGNORECASE)
+for rel in (
+    "CHARTER.md",
+    "README.md",
+    "BRAND-KIT.md",
+    "TRADEMARK.md",
+    "templates/TRADEMARK.md",
+    "products/README.md",
+    "products/owo-engine.md",
+):
+    for lineno, line in enumerate((repo_root / rel).read_text(encoding="utf-8").splitlines(), 1):
+        if re.search(r"owo[- ]gaming", line, re.IGNORECASE):
+            if not retired_ctx.search(line):
+                raise SystemExit(f"{rel}:{lineno}: active/non-retired owo-gaming reference: {line.strip()!r}")
+
+# 6. Validate local relative markdown links in updated docs
+link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+for rel in ("CHARTER.md", "README.md", "products/README.md", "products/owo-engine.md"):
+    doc_path = repo_root / rel
+    text = doc_path.read_text(encoding="utf-8")
+    for match in link_re.finditer(text):
+        target = match.group(1).strip()
+        if not target or target.startswith(("http://", "https://", "mailto:")):
+            continue
+        resolved = (doc_path.parent / target).resolve()
+        if not resolved.exists():
+            raise SystemExit(f"{rel}: broken relative link target {target!r} -> {resolved}")
+PY
+then
+  pass "OwO Engine product doc, Charter/Catalog/Trademark registration, markdown links, and owo-gaming retirement pass"
+else
+  fail "OwO Engine registration / trademark / markdown link validation failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"

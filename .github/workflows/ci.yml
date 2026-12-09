@@ -38,7 +38,7 @@ jobs:
           for f in \
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
-            products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md \
+            products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
@@ -192,6 +192,7 @@ jobs:
           print("Verified sample instances against component-manifest, owo [updates], and open-world mcp-policy schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
+          cmp -s TRADEMARK.md templates/TRADEMARK.md
           if grep -q "certain conditions" LICENSE templates/LICENSE-APACHE-2.0; then
             printf 'Mutated Apache-2.0 text detected.\n' >&2
             exit 1
@@ -249,6 +250,36 @@ jobs:
             exit 1
           fi
           printf 'One-CLI regression guard passed (0 matches across CHARTER.md, README.md, products/*.md, schemas/v1/*.schema.json).\n'
+
+      - name: Trademark retirement & OwO Engine registration guard
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re
+
+          retired_ctx = re.compile(r"retir|replac|histor|supersed|never|do not|avoid|former", re.IGNORECASE)
+          checked_docs = [
+              "CHARTER.md",
+              "README.md",
+              "BRAND-KIT.md",
+              "TRADEMARK.md",
+              "templates/TRADEMARK.md",
+              "products/README.md",
+              "products/owo-engine.md",
+          ]
+          for rel in checked_docs:
+              text = pathlib.Path(rel).read_text(encoding="utf-8")
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  if re.search(r"owo[- ]gaming", line, re.IGNORECASE) and not retired_ctx.search(line):
+                      raise SystemExit(f"{rel}:{lineno}: active retired owo-gaming slug detected: {line.strip()!r}")
+
+          charter = pathlib.Path("CHARTER.md").read_text(encoding="utf-8")
+          for needle in ("owo_engine_*", "aarch64-apple-darwin", "wasm32-unknown-unknown", "OwO-Workshop/owo-engine"):
+              if needle not in charter:
+                  raise SystemExit(f"CHARTER.md missing required OwO Engine entry: {needle!r}")
+
+          print("Trademark retirement & OwO Engine registration guard passed.")
+          PY
 
   verify-rust:
     name: Verify owo-ctl Rust Crate (${{ matrix.os }})
