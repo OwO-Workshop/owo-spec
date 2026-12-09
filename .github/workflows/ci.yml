@@ -134,8 +134,12 @@ jobs:
                   if "maximum" in sub and inst > sub["maximum"]:
                       errs.append(f"{path}: maximum")
               if isinstance(inst, list):
+                  if "minItems" in sub and len(inst) < sub["minItems"]:
+                      errs.append(f"{path}: minItems")
                   if "maxItems" in sub and len(inst) > sub["maxItems"]:
                       errs.append(f"{path}: maxItems")
+                  if sub.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in inst}) != len(inst):
+                      errs.append(f"{path}: uniqueItems")
                   if "items" in sub:
                       for idx, item in enumerate(inst):
                           errs.extend(validate(root, sub["items"], item, f"{path}[{idx}]"))
@@ -175,11 +179,42 @@ jobs:
               "ui_surface": {"surface": "synth", "title": "Synth", "description": "Audio synth", "bundle_dir": "ui"},
               "cold_start": {"kind": "libexec"},
           })
+          assert not validate(cm, cm, {
+              "schema_version": 1, "service_id": "engine", "display_name": "OwO Engine",
+              "binary_path": "libexec/owo-engined", "default_policy_tier": "read-only",
+              "purge_metadata": {"runtime_dir": "engine"},
+              "csp_opt_in": ["wasm-unsafe-eval"],
+              "supports_mux_metal_stage": True,
+          })
+          assert not validate(cm, cm, {
+              "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
+              "binary_path": "libexec/owo-synthd", "default_policy_tier": "off",
+              "purge_metadata": {"runtime_dir": "synth"},
+              "csp_opt_in": [],
+              "supports_mux_metal_stage": False,
+          })
           assert validate(cm, cm, {
               "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
               "binary_path": "../evil", "default_policy_tier": "off",
               "purge_metadata": {"runtime_dir": "synth"},
           })
+          for bad_cm in (
+              {"csp_opt_in": ["unsafe-eval"]},
+              {"csp_opt_in": ["unsafe-inline"]},
+              {"csp_opt_in": [" 'unsafe-eval' "]},
+              {"csp_opt_in": ["WASM-UNSAFE-EVAL"]},
+              {"csp_opt_in": ["*"]},
+              {"csp_opt_in": ["wasm-unsafe-eval", "wasm-unsafe-eval"]},
+              {"csp_opt_in": "wasm-unsafe-eval"},
+              {"supports_mux_metal_stage": "true"},
+              {"supports_mux_metal_stage": 1},
+          ):
+              assert validate(cm, cm, {
+                  "schema_version": 1, "service_id": "engine", "display_name": "OwO Engine",
+                  "binary_path": "libexec/owo-engined", "default_policy_tier": "read-only",
+                  "purge_metadata": {"runtime_dir": "engine"},
+                  **bad_cm,
+              }), f"expected invalid component-manifest {bad_cm!r} to fail"
           assert not validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": False, "auto_apply": False}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": "nope"}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"unknown": True}})
