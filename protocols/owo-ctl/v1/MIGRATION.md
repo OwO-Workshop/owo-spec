@@ -82,8 +82,8 @@ All three product-level hardening gaps identified in the 10-agent IPC audit (plu
     - `discovery.rs`: probe `owod.sock` first (`250 ms` timeout); merge live `owod` registrations with LaunchServices `OwOComponent` + legacy per-service `control.sock` / `broker.sock` (fixing **GAP-2** fallback order: `owod.sock` -> `owo/mux/control.sock` -> 1-release compat `owo-mux/control.sock`).
     - `mcp.rs`: thin stdio facade driving `tools/list` from `owod` `abilities.get` + `notifications/tools/list_changed`, routing `tools/call` to `command.invoke`, and falling back to legacy `control.sock` ONLY on `ENOENT` / `ECONNREFUSED` / `Unavailable`. Update `EMBEDDED_SPEC_DOCS` allowlist for new `.owo-spec/protocols/owo-ctl/v1/` docs.
     - `ui_api.rs` / `ui_http.rs`: serve warm `ui.sock` inside `owod`, push `mux.open_ui_surface` over `owod.sock` (closing **GAP-3**), fan out `theme.set` / `config.changed` through `owod`, add the Control Console / Mini-Terminal panel (`OWOD.md` §4.2), and retain `propagate_theme_to_mux` / `propagate_theme_to_speak` + in-process `UiLoopbackServer` fallback when `owod` is absent or a product has not yet migrated.
-    - CLI commands: `owo abilities`, `owo health`, `owo run <service>.<command>`, `owo daemon {install,uninstall,status,restart,drain}` + `hello.daemon_version` mismatch auto-drain.
-  - Ship `owod` in `homebrew-owo/Formula/owo.rb` alongside `owo`, `owo-fetch`, and `owo-hw-broker`.
+    - CLI commands: `owo <service> <action> [--flag val]` + generated `owo <service> --help` ([`products/owo-control.md` §3b](../../../products/owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative)), `owo abilities`, `owo health`, `owo run <service>.<command>`, `owo daemon {install,uninstall,status,restart,drain}` + `hello.daemon_version` mismatch auto-drain.
+  - Ship `Formula/owo.rb` in `OwO-Workshop/homebrew-owo` installing **`bin/owo`** on `$PATH` only, with `owod`, `owo-fetch`, and `owo-hw-broker` placed off `$PATH` in **`libexec/`**.
 - **Per-Product Checklist (`owo-control`):**
   - [ ] Sync `.owo-spec/` and add `owo-ctl = { path = ".owo-spec/crates/owo-ctl" }` with `cargo test --workspace --locked` passing offline.
   - [ ] Implement `crates/owod` (`kqueue`, `launch_activate_socket`, 5 tables, `command.invoke`, Control Console ring buffer).
@@ -211,3 +211,20 @@ Legacy shims and duplicated IPC code MUST NOT be deleted early. Retirement is ga
 
 ### What Is Permanently Retained (Pillar 1)
 - Every product's canonical standalone `~/Library/Application Support/owo/<service>/control.sock` (and `hardware/broker.sock`), local `kqueue` `~/.config/owo/*.toml` hot reload, and on-disk `approvals/apr_*.json` verification remain permanently supported so **every OwO product works 100% standalone without `owod`**.
+
+---
+
+## 6. One-CLI Deprecation & Removal Policy
+
+Under the One-CLI Architecture ([`CHARTER.md`](../../../CHARTER.md) Pillar 2 & Pillar 5; [`products/owo-control.md` §3b](../../../products/owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative)), **`owo`** (`bin/owo`) is the single user-facing CLI on `$PATH` and **`owo mcp`** (`owo mcp`, `owo mcp --service <product>`, `owo mcp --profile {dev,maker,hardware}`) is the single user-facing MCP stdio entry point. Standalone per-product `$PATH` CLIs (`owo-mux`, `owo-speak`, `owo-print`, `owo-maker`, `owo-monitor`) and duplicate standalone `<product> mcp` stdio entry points are retired off `$PATH` into **`libexec/`** or **`.app/Contents/MacOS/`** across three waves:
+
+| Wave | Scope | Placement & Deprecation Action |
+|---|---|---|
+| **Wave 1 (`owo-control`)** | `OwO-Workshop/owo-control` | Ship schema-driven `owo <service> <action> [--flag val]`, generated `owo <service> --help` / `owo <service> <action> --help`, offline `cache/abilities/<service_id>.json` support, cold-start activation, and `Formula/owo.rb` placing `bin/owo` on `$PATH` only (`libexec/{owod,owo-fetch,owo-hw-broker}`). Establish `owo mcp --service <product>` as the sole documented MCP stdio entry point. |
+| **Wave 2 (Product Repos)** | `owo-mux`, `owo-speak`, `owo-macros`, `owo-print`, `owo-maker`, `owo-harness` | Ensure every product command is advertised in `AbilityManifest` / `service/describe` (`100%` parity via `owo <service> <action>`). Move internal daemons/helpers to `libexec/` (`owo-printd`, `owo-maker` daemon, `owo-monitor` TUI helper) or `.app/Contents/MacOS/` (`OwO Mux.app`, `OwO Speak.app` + `owo-core.xpc`, `OwO Macros.app`) to preserve macOS App Sandbox and TCC isolation. Emit a deprecation warning on any remaining legacy `<product> mcp` subcommand pointing callers to `owo mcp --service <product>`, then delete duplicate standalone MCP stdio loops once Wave 1 is live. |
+| **Wave 3 (`homebrew-owo`)** | `OwO-Workshop/homebrew-owo` | Remove standalone per-product `$PATH` CLI shims (`owo-mux`, `owo-speak`, `owo-print`, `owo-maker`, `owo-monitor`) from formulae/casks so `bin/owo` is the sole OwO binary linked into Homebrew's `bin/`. Internal binaries install strictly into `libexec/` or `.app/Contents/MacOS/`. |
+
+### Permanent Pillar 1 Retention (Standalone Fallback)
+Retiring standalone `$PATH` CLIs and duplicate `<product> mcp` stdio bridges **never** removes Pillar 1 standalone operation:
+- Every product's direct `0600` `AF_UNIX` `~/Library/Application Support/owo/<service>/control.sock` (and `hardware/broker.sock`) Service RPC v1 surface remains permanently supported.
+- When `owod` is absent or stopped, both `owo <service> <action>` and `owo mcp --service <product>` fall back directly to `owo/<service>/control.sock` (and `cache/abilities/<service_id>.json` for offline `--help`), never requiring `owod` to be running.

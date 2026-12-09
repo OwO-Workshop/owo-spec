@@ -17,7 +17,7 @@ Every implementation MUST uphold the Six Non-Negotiable Pillars in [`CHARTER.md`
 - **Pillar 1 (Standalone-First):** `owod` is strictly optional. Every OwO product MUST boot, read `~/.config/owo/*.toml` directly (with local `kqueue` hot reload), and serve its standalone `control.sock` when `owod.sock` is absent, stopped, or unreachable. If evicted or disconnected, a product continues operating standalone and reconnects opportunistically with jittered exponential backoff (`250 ms`..`10 s`).
 - **Pillar 2 (Fail-Closed, Zero-Network Zone B1):** `owod` holds zero network entitlements. Every connection undergoes mutual kernel peer authentication before reading byte 0. Every length, depth, schema, policy, and secret check fails closed.
 - **Pillar 3 (Apple Silicon Performance):** Pure `kqueue`/`poll(2)` or split `std::os::unix::net::UnixStream` I/O — `0%` idle CPU and `0 MB` idle RAM via `launchd` socket activation.
-- **Pillar 5 (100% Agent-User Action Parity & Micro-Approvals):** Products advertise their live Ability Manifest (`commands[]`, `events[]`, `surfaces[]`) so `owo mcp` (`tools/list`), `owo ui`, and `owo abilities` stay in lockstep. Privileged `command.invoke` calls are gated in one place by `~/.config/owo/mcp-policy.toml` and single-use Pillar 5 Micro-Approval tokens.
+- **Pillar 5 (100% Agent-User Action Parity & Micro-Approvals):** Products advertise their live Ability Manifest (`commands[]`, `events[]`, `surfaces[]`) so `owo mcp` (`tools/list`), `owo <service> <action>` CLI dispatch + generated `--help`, `owo ui`, and `owo abilities` stay in lockstep. Privileged `command.invoke` calls are gated in one place by `~/.config/owo/mcp-policy.toml` and single-use Pillar 5 Micro-Approval tokens.
 - **Pillar 6 (UX First):** Zero manual setup. Self-healing `0700` directory permissions and deterministic socket path discovery work out of the box.
 
 ---
@@ -135,12 +135,14 @@ All payloads are normatively defined by Draft 2020-12 JSON Schemas under [`schem
 
 - **`abilities.get` (`req`/`res`, Caller -> `owod` or `owod` -> Product):**
   - `params`: `{ service_id?: string, include_offline?: bool }`.
-  - Returns live Ability Manifests for one or all connected products. Powers `owo mcp` (`tools/list`), `owo ui`, and `owo abilities`.
+  - Returns live Ability Manifests for one or all connected products (plus cached `0600` manifests for installed-but-stopped products when `include_offline: true`).
+  - Each `CommandSpec`'s `input_schema` (Draft 2020-12) and `description` normatively drive **both** **`owo mcp`** (`tools/list`, mapping `<service_id>.<action>` -> `owo_<service_id>_<action>`) **and** the One-CLI **`owo <service> <action> [--flag val]`** dynamic dispatcher + generated `owo <service> --help` / `owo <service> <action> --help` (as well as `owo ui` Interactive Send autocomplete and `owo abilities`).
 
 ### 6.3 Unified Command Dispatch ([`command.schema.json`](schemas/command.schema.json))
 
 - **`command.invoke` (`req`/`res`, Caller -> `owod` -> Target Product):**
   - `params`: `{ command, arguments, timeout_ms?, approval_token? }` where `command` is namespaced `<service_id>.<action>` (e.g. `mux.open_session`, `speak.start_dictation`, `print.status`, `mux.health`, `speak.version`).
+  - Unified dispatch target for **`owo mcp`** (`tools/call`), **`owo <service> <action> [--flag val]`** (CLI flags deterministically coerced from `CommandSpec.input_schema` per [`products/owo-control.md` §3b](../../../products/owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative)), **`owo run <service>.<action> --args '<json>'`** (explicit JSON alias), and **`owo ui`** Interactive Send.
   - `owod` enforces `~/.config/owo/mcp-policy.toml` (fail-closed) and `CallerOrigin` PTY-ancestry rules before forwarding to the owning product.
   - If policy resolves to `prompt-user` and no valid single-use `approval_token` (`apr_<16..64 hex>`) is supplied, `owod` stages a Pillar 5 Micro-Approval Card (`600 s` TTL, bound to `command + sha256(canonical_arguments) + caller_audit_token_hash`) and returns `ok: false` with `code: "APPROVAL_REQUIRED"` and `approval_id`.
   - Once approved in `owo ui approve`, `owod` mints a single-use `60 s` `approval_token` consumed once by the target product. (In Pillar 1 standalone mode without `owod`, products fall back to on-disk `approvals/apr_*.json` verification.)

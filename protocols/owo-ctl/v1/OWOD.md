@@ -89,6 +89,7 @@ Installed at `~/Library/LaunchAgents/dev.constdecimalserrno.owod.plist` (`0644`,
 ```
 
 Normative plist rules:
+- **`__OWOD_BIN__` resolves to `libexec/owod` (off `$PATH`):** Under the One-CLI layout (`products/owo-control.md` §3b), `Formula/owo.rb` installs `bin/owo` on `$PATH` only and places `owod` at `$(brew --prefix owo)/libexec/owod`. `owo daemon install` MUST resolve `__OWOD_BIN__` to the installed `libexec/owod` absolute path (never a `$PATH` symlink).
 - **`SockPathMode` MUST be decimal `384` (`0o600`):** Property list `<integer>` values are decimal; writing `600` sets `0o1130` and fails `verify_socket_file()`.
 - **`KeepAlive = false` and `RunAtLoad = false`:** Required so `owod` consumes `0%` CPU and `0 MB` RAM when idle and wakes on demand in `< 5 ms` upon the first `connect()` to `owod.sock` or `ui.sock`.
 - **`SUN_LEN <= 103` byte guard:** Both `__OWO_RUNTIME_DIR__/owod.sock` and `__OWO_RUNTIME_DIR__/ui.sock` MUST satisfy [`SPEC.md` §2.1](SPEC.md#21-deterministic-socket-path-sun_len--103-bytes) (`<= 103` UTF-8 bytes). When `~/Library/Application Support/owo/owod.sock` exceeds `103` bytes, plist generation and all clients resolve to `<confstr(_CS_DARWIN_USER_TEMP_DIR)>/owo/{owod,ui}.sock` (never `/tmp` or untrusted `$TMPDIR`).
@@ -191,7 +192,7 @@ Every OwO product MUST treat `owod` as strictly optional:
 ### 3.2 `abilities.get` Aggregation & Optional Offline Schema Cache
 
 - **Live products (`online: true`):** `owod` returns the exact `AbilityManifest` last registered by each connected product via `register` (`hello.schema.json#/$defs/registerParams`), including `version`, kernel-verified `pid`, `capabilities[]`, `commands[]`, `events[]`, and `surfaces[]`.
-- **Installed-but-stopped products (`include_offline: true`):** `owod` MAY merge cached manifests for installed LaunchServices `OwOComponent` products whose daemon is not currently connected, read from `0600` non-symlink files at `~/Library/Application Support/owo/cache/abilities/<service_id>.json` (written atomically by `owod` on each valid `register`, validated against `abilities.schema.json`). Offline entries MUST set `"online": false` and omit `pid`.
+- **Installed-but-stopped products (`include_offline: true`):** `owod` MAY merge cached manifests for installed LaunchServices `OwOComponent` products whose daemon is not currently connected, read from `0600` non-symlink files at `~/Library/Application Support/owo/cache/abilities/<service_id>.json` (written atomically by `owod` on each valid `register`, validated against `abilities.schema.json`). Offline entries MUST set `"online": false` and omit `pid`. These cached manifests also power offline **`owo <service> --help`** and **`owo <service> <action> --help`** when the owning service (or `owod` itself) is stopped.
 - **Single-service filter:** When `params.service_id` is supplied, `owod` returns at most one record matching that `service_id` (or an empty `products: []` array if unknown/offline and `include_offline: false`).
 
 ### 3.3 `command.invoke` Routing, `mcp-policy.toml` & Pillar 5 Micro-Approvals
@@ -338,25 +339,27 @@ The OwO Control view (`owo ui config`) MUST include a built-in **Control Console
      - When a command resolves to `prompt-user` / `requires_approval == true`, `owod` returns `APPROVAL_REQUIRED` with `approval_id`, and the console renders a direct 1-click jump to the staged Pillar 5 Micro-Approval Card (`owo ui approve`) — never bypassing approval.
    - **Zero Shell Execution:** Interactive Send is strictly a typed `owo-ctl/v1` `command.invoke` dispatcher; it MUST NEVER spawn a shell (`/bin/sh`, `zsh`) or `eval` arbitrary strings.
 
-### 4.3 `owo` CLI — Thin Facade & Dual-Stack Fallback Rules
+### 4.3 `owo` CLI — One-CLI Thin Facade & Dual-Stack Fallback Rules
 
 | CLI Command | Primary Path (`owod.sock`) | Dual-Stack Fallback (when `owod` absent/unreachable) |
 |---|---|---|
-| `owo abilities [--service <id>] [--offline] [--json]` | `abilities.get` | LaunchServices `OwOComponent` discovery + direct `0600` `control.sock` Service RPC v1 `service/describe` |
+| `owo <service> <action> [--flag val] [--args '<json>'] [--approval-token <apr_...>] [--timeout-ms <n>] [--json]` | `abilities.get` (coerce flags from `CommandSpec.input_schema`) -> `command.invoke` | Direct `0600` `control.sock` `service/describe` + `tools/call` with local fail-closed `mcp-policy.toml` + on-disk `approvals/apr_*.json`; optional cold-start activation if installed-but-stopped ([`products/owo-control.md` §3b](../../../products/owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative)) |
+| `owo <service> --help` / `owo <service> <action> --help` | `abilities.get` (`include_offline: true`) -> generated flag/action help | Direct `0600` `control.sock` `service/describe`, else `0600` non-symlink offline cache `~/Library/Application Support/owo/cache/abilities/<service_id>.json` |
+| `owo abilities [--service <id>] [--offline] [--json]` | `abilities.get` | LaunchServices `OwOComponent` discovery + direct `0600` `control.sock` Service RPC v1 `service/describe` (+ offline cache with `--offline`) |
 | `owo health [--service <id>] [--probe-live] [--json]` | `health.get` | Direct `0600` `control.sock` `ping` + `health` (`250 ms` probe timeout) |
-| `owo run <service>.<command> [--args '<json>'] [--approval-token <apr_...>] [--timeout-ms <n>] [--json]` | `command.invoke` | Direct `0600` `control.sock` `tools/call` with local fail-closed `mcp-policy.toml` + on-disk `approvals/apr_*.json` check |
+| `owo run <service>.<command> [--args '<json>'] [--approval-token <apr_...>] [--timeout-ms <n>] [--json]` | `command.invoke` (explicit/scriptable alias for `owo <service> <action>`) | Direct `0600` `control.sock` `tools/call` with local fail-closed `mcp-policy.toml` + on-disk `approvals/apr_*.json` check |
 | `owo update [--check] [<service>...] [--channel release\|homebrew\|dev] [--dry-run] [--yes] [--force] [--json]` | `update.check` / `update.apply` (orchestrates `update.prepare`, `update.drain`, `hub.draining`) | Direct Zone B2 `owo-fetch` + Zone B3 offline verifier + per-service `control.sock` drain fallback when `owod` is absent |
-| `owo daemon install [--dry-run]` | Writes LaunchAgent plist (`384` = `0o600`), `launchctl bootout` + `bootstrap gui/<uid>` | N/A |
+| `owo daemon install [--dry-run]` | Writes LaunchAgent plist (`__OWOD_BIN__` -> `libexec/owod`, `384` = `0o600`), `launchctl bootout` + `bootstrap gui/<uid>` | N/A |
 | `owo daemon uninstall [--dry-run]` | `update.drain` + `launchctl bootout` + remove plist | N/A |
 | `owo daemon status [--json]` | Connects to `owod.sock` (`hello` + `health.get`) | Reports `stopped` / `not_installed` (`exit 0` in `--json`) |
 | `owo daemon restart` / `drain` | `update.drain` -> `launchd` respawns on next connect | `launchctl kickstart -k` if bootstrapped |
 
-#### Normative Dual-Stack Fallback Rules (Migration Safety)
+#### Normative Dual-Stack Fallback & Cold-Start Rules (Migration Safety)
 1. **Probe order:** `owo` CLI and `owo mcp` resolve `owod.sock` per [`SPEC.md` §2.1](SPEC.md#21-deterministic-socket-path-sun_len--103-bytes) and attempt `connect_verified()` with a `250 ms` connect timeout.
-2. **Clean fallback triggers:** Only `ENOENT`, `ECONNREFUSED`, or `UNAVAILABLE` (daemon draining) trigger fallback to legacy per-service `control.sock` (Service RPC v1).
+2. **Clean fallback triggers:** Only `ENOENT`, `ECONNREFUSED`, or `UNAVAILABLE` (daemon draining) trigger fallback to direct per-service `control.sock` (Service RPC v1) and, if still offline, to cached `0600` `cache/abilities/<service_id>.json` (for `--help`) or optional cold-start activation of an installed-but-stopped daemon/app (for `owo <service> <action>` unless `--no-start` is passed).
 3. **Never fall back on security errors:** `UNAUTHORIZED`, `PTY_ANCESTRY_DENIED`, `POLICY_DENIED`, `APPROVAL_REQUIRED`, `SECRET_REJECTED`, `PeerUidMismatch`, `SymlinkRefused`, or `InsecurePermissions` MUST fail closed immediately and MUST NEVER fall back to legacy sockets (preventing policy downgrade attacks).
 4. **Wire cross-talk immunity:** Legacy NDJSON sockets begin with `{` (`0x7B`), which decodes as `>= 0x7B000000` (`> 2 GiB >> 262_144` B) on `owod.sock`'s `u32 BE` framing and is rejected before allocation (`FRAME_TOO_LARGE`).
-5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`{ target_version: env!("CARGO_PKG_VERSION"), deadline_ms: 2000 }`) and retries once so `launchd` activates the new `owod` binary seamlessly.
+5. **Version mismatch self-heal:** If `owo` CLI connects to `owod.sock` and detects `hello.daemon_version != env!("CARGO_PKG_VERSION")` (e.g. right after `brew upgrade owo`), it triggers `update.drain` (`{ target_version: env!("CARGO_PKG_VERSION"), deadline_ms: 2000 }`) and retries once so `launchd` activates the new `libexec/owod` binary seamlessly.
 
 ---
 
