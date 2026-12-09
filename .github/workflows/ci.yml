@@ -307,3 +307,34 @@ jobs:
           set -euo pipefail
           cargo test --manifest-path crates/owo-ctl/Cargo.toml --locked
           cargo test --manifest-path crates/owo-ctl/Cargo.toml --locked --features sim
+
+      - name: Build release and verify zero sim symbols (PROG-045)
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path crates/owo-ctl/Cargo.toml --release --locked
+          RLIB="crates/owo-ctl/target/release/libowo_ctl.rlib"
+          test -f "$RLIB" || { printf 'ERROR: missing release artifact: %s\n' "$RLIB" >&2; exit 1; }
+          ALL_SYMS="$(nm -g "$RLIB" 2>/dev/null || true)"
+          case "$ALL_SYMS" in
+            *owo_ctl*) ;;
+            *)
+              printf 'ERROR: nm -g failed to inspect owo_ctl symbols in %s\n' "$RLIB" >&2
+              exit 1
+              ;;
+          esac
+          SIM_SYMS="$(printf '%s\n' "$ALL_SYMS" | grep -E 'owo_ctl[0-9a-z_]*sim|InMemoryTransport|InMemoryListener|SimClock|SimPeerAuth' || true)"
+          if [ -n "$SIM_SYMS" ]; then
+            printf 'ERROR: sim symbols leaked into release build:\n%s\n' "$SIM_SYMS" >&2
+            exit 1
+          fi
+          printf 'Verified zero sim symbols in release build (%s).\n' "$RLIB"
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-audit
+
+      - name: Run cargo audit on crates/owo-ctl/Cargo.lock
+        run: |
+          set -euo pipefail
+          cargo audit --file crates/owo-ctl/Cargo.lock

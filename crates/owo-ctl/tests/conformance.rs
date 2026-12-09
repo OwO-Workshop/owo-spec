@@ -6,7 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -40,13 +40,75 @@ struct TempTestDir {
     path: PathBuf,
 }
 
+fn is_forbidden_temp_path(path: &Path) -> bool {
+    path.starts_with(Path::new("/tmp")) || path.starts_with(Path::new("/private/tmp"))
+}
+
+fn reject_forbidden_temp_base(base: &Path) -> TestResult {
+    if base
+        .components()
+        .any(|comp| matches!(comp, Component::ParentDir))
+    {
+        return Err(
+            format!("refusing temp directory with '..' traversal: {}", base.display()).into(),
+        );
+    }
+    let resolved = if base.is_absolute() {
+        base.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(base)
+    };
+    if is_forbidden_temp_path(&resolved) {
+        return Err(format!("refusing shared temp directory: {}", base.display()).into());
+    }
+    for ancestor in resolved.ancestors() {
+        if let Ok(canon) = fs::canonicalize(ancestor) {
+            if is_forbidden_temp_path(&canon) {
+                return Err(format!(
+                    "refusing temp directory resolving under shared tmp: {} -> {}",
+                    base.display(),
+                    canon.display()
+                )
+                .into());
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
+fn resolve_test_temp_base(
+    owo_test_tmpdir: Option<PathBuf>,
+    darwin_user_tmpdir: Option<PathBuf>,
+    tmpdir: Option<PathBuf>,
+) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    owo_test_tmpdir
+        .filter(|p| !p.as_os_str().is_empty())
+        .or_else(|| darwin_user_tmpdir.filter(|p| !p.as_os_str().is_empty()))
+        .or_else(|| tmpdir.filter(|p| !p.as_os_str().is_empty()))
+        .ok_or_else(|| {
+            "none of OWO_TEST_TMPDIR, _CS_DARWIN_USER_TEMP_DIR, or TMPDIR is set".into()
+        })
+}
+
 impl TempTestDir {
     fn create(prefix: &str) -> Result<Self, Box<dyn std::error::Error>> {
-        let base = std::env::var_os("OWO_TEST_TMPDIR")
-            .or_else(|| std::env::var_os("TMPDIR"))
-            .map(PathBuf::from)
-            .ok_or("neither OWO_TEST_TMPDIR nor TMPDIR is set")?;
-        fs::create_dir_all(&base)?;
+        let base = resolve_test_temp_base(
+            std::env::var_os("OWO_TEST_TMPDIR").map(PathBuf::from),
+            owo_ctl::darwin_user_temp_dir(),
+            std::env::var_os("TMPDIR").map(PathBuf::from),
+        )?;
+        Self::create_in(&base, prefix)
+    }
+
+    fn create_in(base: &Path, prefix: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        reject_forbidden_temp_base(base)?;
+        fs::create_dir_all(base)?;
+        if is_forbidden_temp_path(&fs::canonicalize(base)?) {
+            return Err(
+                format!("refusing canonical shared temp directory: {}", base.display()).into(),
+            );
+        }
         let n = TEST_DIR_COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = base.join(format!("{prefix}-{}-{n}", std::process::id()));
         fs::create_dir_all(&dir)?;
@@ -1229,5 +1291,48 @@ fn state_publish_and_delta_enforce_4kib_payload_cap() -> TestResult {
     if too_many_entries.validate().is_ok() {
         return Err("expected StateGetResult with 257 entries to fail validation".into());
     }
+    Ok(())
+}
+
+#[test]
+fn temp_test_dir_prefers_darwin_user_temp_dir_and_refuses_shared_tmp() -> TestResult {
+    let owo = PathBuf::from("/var/folders/aa/bb/T/owo-override");
+    let darwin = PathBuf::from("/var/folders/aa/bb/T");
+    let tmpdir = PathBuf::from("/var/folders/cc/dd/T");
+
+    if resolve_test_temp_base(Some(owo.clone()), Some(darwin.clone()), Some(tmpdir.clone()))? != owo
+    {
+        return Err("expected OWO_TEST_TMPDIR to take precedence".into());
+    }
+    if resolve_test_temp_base(None, Some(darwin.clone()), Some(tmpdir.clone()))? != darwin {
+        return Err("expected darwin_user_temp_dir() to take precedence over TMPDIR".into());
+    }
+    if resolve_test_temp_base(None, None, Some(tmpdir.clone()))? != tmpdir {
+        return Err("expected TMPDIR fallback when OWO_TEST_TMPDIR and darwin_user_temp_dir() are unset".into());
+    }
+    if resolve_test_temp_base(None, None, None).is_ok() {
+        return Err("expected error when no temp base is available".into());
+    }
+
+    for forbidden in ["/tmp", "/tmp/owo-test", "/private/tmp", "/private/tmp/owo-test"] {
+        if TempTestDir::create_in(Path::new(forbidden), "forbidden").is_ok() {
+            return Err(format!("expected TempTestDir to refuse '{forbidden}'").into());
+        }
+    }
+
+    let safe = TempTestDir::create("symlink-guard")?;
+    let link_to_tmp = safe.path().join("tmp-link");
+    std::os::unix::fs::symlink("/tmp", &link_to_tmp)?;
+    if TempTestDir::create_in(&link_to_tmp, "symlink").is_ok() {
+        return Err("expected TempTestDir to refuse symlink resolving to /tmp".into());
+    }
+    if TempTestDir::create_in(&link_to_tmp.join("nested"), "symlink-nested").is_ok() {
+        return Err("expected TempTestDir to refuse nested path under symlink to /tmp".into());
+    }
+    let traversal = safe.path().join("nonexistent/../../../../tmp/owo-escape");
+    if TempTestDir::create_in(&traversal, "traversal").is_ok() {
+        return Err("expected TempTestDir to refuse '..' parent traversal".into());
+    }
+
     Ok(())
 }
