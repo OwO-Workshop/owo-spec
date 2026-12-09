@@ -824,7 +824,7 @@ else
   fail "real schemas/v1/*.schema.json validation failed"
 fi
 
-# Shared Draft 2020-12 subset validator used by Tests 16, 17, 18, 19, and 20
+# Shared Draft 2020-12 subset validator used by schema validation tests
 cat <<'PY' > "${TEST_ROOT}/schema_validator.py"
 import json
 import re
