@@ -49,7 +49,7 @@ jobs:
             scripts/check-themes.py scripts/validate-owo-ctl.py scripts/check-product-icons.py \
             templates/README.md \
             assets/owo-buddies/owo-buddies-sheet.png assets/owo-buddies/markers.png assets/owo-buddies/owo-buddies.json assets/owo-buddies/generate_owo_buddies.py \
-            assets/product-icons/manifest.json assets/product-icons/svg/owo-maker.svg assets/product-icons/svg/owo-engine.svg; do
+            assets/product-icons/manifest.json assets/product-icons/svg/owo-maker.svg assets/product-icons/svg/owo-engine.svg assets/product-icons/svg/owo-pixel.svg; do
             if [ ! -s "$f" ]; then
               printf 'Missing or empty required file: %s\n' "$f" >&2
               exit 1
@@ -67,11 +67,12 @@ jobs:
           icons_dir = pathlib.Path("assets/product-icons")
           manifest = json.loads((icons_dir / "manifest.json").read_text(encoding="utf-8"))
           svg_files = sorted((icons_dir / "svg").glob("*.svg"))
-          assert len(manifest["icons"]) == 13, f"expected 13 manifest icons, got {len(manifest['icons'])}"
-          assert len(svg_files) == 13, f"expected 13 SVG files, got {len(svg_files)}"
+          assert len(manifest["icons"]) == 14, f"expected 14 manifest icons, got {len(manifest['icons'])}"
+          assert len(svg_files) == 14, f"expected 14 SVG files, got {len(svg_files)}"
           slugs = {entry["slug"] for entry in manifest["icons"]}
           assert "owo-engine" in slugs, "owo-engine missing from product-icons manifest"
-          print(f"Verified product-icons count ({len(svg_files)} SVGs, {len(manifest['icons'])} manifest entries, incl. owo-engine).")
+          assert "owo-pixel" in slugs, "owo-pixel missing from product-icons manifest"
+          print(f"Verified product-icons count ({len(svg_files)} SVGs, {len(manifest['icons'])} manifest entries, incl. owo-engine & owo-pixel).")
           PY
           node --check ui-kit/owo-ui.js
           python3 - <<'PY'
