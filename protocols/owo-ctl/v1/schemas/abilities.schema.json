@@ -49,7 +49,7 @@
         },
         "input_schema": {
           "type": "object",
-          "description": "JSON Schema Draft 2020-12 describing command arguments."
+          "description": "JSON Schema Draft 2020-12 describing command arguments (used by `owo <service> <action>` for deterministic `--kebab-case` flag mapping and generated `--help`, and by `owo mcp` tool schemas)."
         },
         "output_schema": {
           "type": "object",
