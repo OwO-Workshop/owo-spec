@@ -76,6 +76,7 @@ jobs:
           print(f"Verified product-icons count ({len(svg_files)} SVGs, {len(manifest['icons'])} manifest entries, incl. owo-engine, owo-pixel & owo-room).")
           PY
           node --check ui-kit/owo-ui.js
+          node scripts/test-ui-kit.mjs
           python3 - <<'PY'
           import pathlib, re
           woff2_files = sorted(pathlib.Path("ui-kit/fonts").glob("*.woff2"))
