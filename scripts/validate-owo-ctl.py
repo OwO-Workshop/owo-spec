@@ -31,14 +31,19 @@ SEMVER_PATTERN = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
 
 EXPECTED_SCHEMAS = [
     "abilities.schema.json",
+    "approval.schema.json",
+    "artifact.schema.json",
     "command.schema.json",
+    "component.schema.json",
     "envelope.schema.json",
     "error.schema.json",
     "event.schema.json",
     "health.schema.json",
     "hello.schema.json",
+    "job.schema.json",
     "state.schema.json",
     "theme-config.schema.json",
+    "ui.schema.json",
     "update.schema.json",
 ]
 
@@ -477,6 +482,30 @@ def check_semver_parity_and_compat_policy(repo_root: pathlib.Path, registry: Sch
         (
             "health.schema.json#/$defs/healthGetResult",
             registry.by_name["health.schema.json"]["$defs"]["healthGetResult"],
+        ),
+        (
+            "job.schema.json#/$defs/jobStatusResult",
+            registry.by_name["job.schema.json"]["$defs"]["jobStatusResult"],
+        ),
+        (
+            "job.schema.json#/$defs/jobProgressParams",
+            registry.by_name["job.schema.json"]["$defs"]["jobProgressParams"],
+        ),
+        (
+            "ui.schema.json#/$defs/uiOpenResult",
+            registry.by_name["ui.schema.json"]["$defs"]["uiOpenResult"],
+        ),
+        (
+            "ui.schema.json#/$defs/uiActiveSurfaceResult",
+            registry.by_name["ui.schema.json"]["$defs"]["uiActiveSurfaceResult"],
+        ),
+        (
+            "component.schema.json#/$defs/componentListResult",
+            registry.by_name["component.schema.json"]["$defs"]["componentListResult"],
+        ),
+        (
+            "approval.schema.json#/$defs/approvalStatusResult",
+            registry.by_name["approval.schema.json"]["$defs"]["approvalStatusResult"],
         ),
     ]
     for label, node in evolving_nodes:

@@ -283,7 +283,7 @@ for required_uikit in owo-ui.css owo-ui.js README.md fonts/sub-SpaceGrotesk-700.
     die "spec directory missing regular file ui-kit/${required_uikit}: ${SPEC_DIR}"
   fi
 done
-for required_proto in SPEC.md fixtures/valid-frames.json fixtures/invalid-frames.json schemas/abilities.schema.json schemas/command.schema.json schemas/envelope.schema.json schemas/error.schema.json schemas/event.schema.json schemas/health.schema.json schemas/hello.schema.json schemas/state.schema.json schemas/theme-config.schema.json schemas/update.schema.json; do
+for required_proto in SPEC.md fixtures/valid-frames.json fixtures/invalid-frames.json schemas/abilities.schema.json schemas/approval.schema.json schemas/artifact.schema.json schemas/command.schema.json schemas/component.schema.json schemas/envelope.schema.json schemas/error.schema.json schemas/event.schema.json schemas/health.schema.json schemas/hello.schema.json schemas/job.schema.json schemas/state.schema.json schemas/theme-config.schema.json schemas/ui.schema.json schemas/update.schema.json; do
   if [ -L "${SPEC_DIR}/protocols/owo-ctl/v1/${required_proto}" ] || [ ! -f "${SPEC_DIR}/protocols/owo-ctl/v1/${required_proto}" ]; then
     die "spec directory missing regular file protocols/owo-ctl/v1/${required_proto}: ${SPEC_DIR}"
   fi
