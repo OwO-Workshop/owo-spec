@@ -3553,12 +3553,12 @@ def validate_mux_room_hooks(text: str) -> None:
         "`room`",
         "`engine`",
         "`pixel`",
-        "owod.sock",
+        "never multiplexed over `owod.sock`",
         "(peer_id, OWO_MUX_SESSION_ID, watch|drive, ttl)",
         "SHARED: WATCH",
         "SHARED: DRIVE",
         "kill-switch",
-        "products/owo-room.md" if "products/owo-room.md" in text else "owo-room.md",
+        "(owo-room.md)",
     )
     for token in required_tokens:
         if token not in text:
