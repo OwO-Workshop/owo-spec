@@ -111,7 +111,7 @@ printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
 printf '# OwO Pixel\n' > "${MOCK_SPEC}/products/owo-pixel.md"
 printf '# OwO Room\n' > "${MOCK_SPEC}/products/owo-room.md"
-for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel room; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
 printf '{"meta":{"version":"1.0.0"}}\n' > "${MOCK_SPEC}/tokens/tokens.json"
@@ -189,7 +189,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies pr
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-pixel.md" "sync copies products/owo-pixel.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-room.md" "sync copies products/owo-room.md"
-for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel room; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/tokens/tokens.json" "sync copies tokens/tokens.json"
@@ -498,7 +498,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real o
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-pixel.md" "real owo-spec syncs products/owo-pixel.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-room.md" "real owo-spec syncs products/owo-room.md"
-for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
+for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel room; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/tokens/tokens.json" "real owo-spec syncs tokens/tokens.json"
@@ -688,7 +688,7 @@ import re
 import sys
 
 repo_root = pathlib.Path(sys.argv[1])
-expected = ["owo", "mux", "speak", "hardware", "hardware-viewer-state", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine", "pixel"]
+expected = ["owo", "mux", "speak", "hardware", "hardware-viewer-state", "macros", "print", "maker", "harness", "mcp-policy", "component-manifest", "engine", "pixel", "room"]
 schema_dir = repo_root / "schemas" / "v1"
 if not schema_dir.is_dir():
     raise SystemExit(f"missing schema dir: {schema_dir}")
@@ -810,6 +810,23 @@ for lock_key in (
     lock_prop = pixel_svc.get("properties", {}).get(lock_key, {})
     if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
         raise SystemExit(f"mcp-policy.schema.json: services.pixel.{lock_key} must set const=false and default=false")
+room_svc = services_obj.get("properties", {}).get("room", {})
+if room_svc.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: services.room must set additionalProperties=false")
+if "mode" not in room_svc.get("required", []):
+    raise SystemExit("mcp-policy.schema.json: services.room must require 'mode'")
+if room_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
+    raise SystemExit("mcp-policy.schema.json: services.room.mode must default to 'read-only'")
+for lock_key in (
+    "allow_unapproved_start_room",
+    "allow_unapproved_admit_peer",
+    "allow_unapproved_share_terminal",
+    "allow_unapproved_config_write",
+    "allow_cloud_relay",
+):
+    lock_prop = room_svc.get("properties", {}).get(lock_key, {})
+    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
+        raise SystemExit(f"mcp-policy.schema.json: services.room.{lock_key} must set const=false and default=false")
 engine_profile = mcp_doc.get("properties", {}).get("profiles", {}).get("properties", {}).get("engine", {})
 if engine_profile.get("additionalProperties") is not False:
     raise SystemExit("mcp-policy.schema.json: profiles.engine must set additionalProperties=false")
@@ -1808,6 +1825,46 @@ mcp_valid = [
             },
         },
     ),
+    (
+        "minimal hardened room service (read-only)",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "room": {
+                    "mode": "read-only",
+                },
+            },
+        },
+    ),
+    (
+        "full hardened room service + dev profile composition",
+        {
+            "schema_version": 1,
+            "default_action": "off",
+            "services": {
+                "room": {
+                    "mode": "read-only",
+                    "allow_unapproved_start_room": False,
+                    "allow_unapproved_admit_peer": False,
+                    "allow_unapproved_share_terminal": False,
+                    "allow_unapproved_config_write": False,
+                    "allow_cloud_relay": False,
+                },
+                "mux": {"mode": "read-only"},
+            },
+            "profiles": {
+                "dev": {
+                    "description": "OwO Dev + OwO Room pair-programming profile",
+                    "services": {
+                        "room": "read-only",
+                        "mux": "read-only",
+                    },
+                    "tool_allowlist": ["owo_room_status", "owo_room_list_peers", "owo_room_stop"],
+                }
+            },
+        },
+    ),
 ]
 for label, doc in mcp_valid:
     errs = validate(mcp_schema, mcp_schema, doc)
@@ -1898,6 +1955,34 @@ mcp_invalid = [
     (
         "unknown capability flag in services.pixel",
         {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_bypass_takeover_lock": True}}},
+    ),
+    (
+        "hardened room const violated (allow_unapproved_start_room=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_start_room": True}}},
+    ),
+    (
+        "hardened room const violated (allow_unapproved_admit_peer=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_admit_peer": True}}},
+    ),
+    (
+        "hardened room const violated (allow_unapproved_share_terminal=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_share_terminal": True}}},
+    ),
+    (
+        "hardened room const violated (allow_unapproved_config_write=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_config_write": True}}},
+    ),
+    (
+        "hardened room const violated (allow_cloud_relay=true)",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_cloud_relay": True}}},
+    ),
+    (
+        "hardened room missing required mode",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {}}},
+    ),
+    (
+        "unknown capability flag in services.room",
+        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_silent_join": True}}},
     ),
 ]
 for label, doc in mcp_invalid:
@@ -3163,6 +3248,269 @@ mkdir -p -- "$TARGET_NO_ROOM"
 assert_fails_matching "products/owo-room\.md" \
   "sync refuses spec missing products/owo-room.md" \
   bash "$SYNC_SCRIPT" --spec-dir "$SPEC_NO_ROOM" --target "$TARGET_NO_ROOM"
+
+# Test 27: Validate room.schema.json (zero idle ports, zero cloud relay, custom ingress anyOf, knocking room, Keychain-only TURN, visible REC, coworking) fail-closed
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+schema = json.loads((repo_root / "schemas" / "v1" / "room.schema.json").read_text(encoding="utf-8"))
+
+root_props = schema.get("properties", {})
+if root_props.get("zero_idle_ports", {}).get("const") is not True:
+    raise SystemExit("room.schema.json: properties.zero_idle_ports must be const true")
+if root_props.get("zero_cloud_relay", {}).get("const") is not True:
+    raise SystemExit("room.schema.json: properties.zero_cloud_relay must be const true")
+if root_props.get("session", {}).get("properties", {}).get("require_knocking_room", {}).get("const") is not True:
+    raise SystemExit("room.schema.json: session.require_knocking_room must be const true")
+if root_props.get("owo_speak_rec_broadcast", {}).get("properties", {}).get("require_visible_indicator", {}).get("const") is not True:
+    raise SystemExit("room.schema.json: owo_speak_rec_broadcast.require_visible_indicator must be const true")
+if root_props.get("coworking", {}).get("properties", {}).get("allow_unapproved_remote_input", {}).get("const") is not False:
+    raise SystemExit("room.schema.json: coworking.allow_unapproved_remote_input must be const false")
+
+for section in ("ingress", "session", "lobby", "turn", "owo_speak_rec_broadcast", "coworking"):
+    sec = root_props.get(section)
+    if not isinstance(sec, dict) or sec.get("type") != "object" or sec.get("additionalProperties") is not False:
+        raise SystemExit(f"room.schema.json: properties.{section} must be an object with additionalProperties=false")
+
+ingress_schema = root_props["ingress"]
+if "anyOf" not in ingress_schema:
+    raise SystemExit("room.schema.json: properties.ingress must enforce custom public_url via anyOf")
+for unsupported_kw in ("if", "then", "else", "allOf"):
+    if unsupported_kw in ingress_schema:
+        raise SystemExit(f"room.schema.json: properties.ingress must not use {unsupported_kw!r} (use anyOf/not)")
+
+turn_props = root_props["turn"].get("properties", {})
+for forbidden_secret in ("credential", "password", "secret", "token", "api_key"):
+    if forbidden_secret in turn_props:
+        raise SystemExit(f"room.schema.json: forbidden plaintext TURN secret key {forbidden_secret!r} found in turn.properties")
+
+valid_cases = [
+    ("minimal room config", {"schema_version": 1}),
+    (
+        "full room config (serve ingress)",
+        {
+            "schema_version": 1,
+            "zero_idle_ports": True,
+            "zero_cloud_relay": True,
+            "control_socket_path": "~/Library/Application Support/owo/room/control.sock",
+            "ingress": {"mode": "serve"},
+            "session": {
+                "max_peers": 5,
+                "require_knocking_room": True,
+                "idle_shutdown_secs": 300,
+                "join_link_base_url": "https://owoworkshop.dev/room",
+            },
+            "lobby": {
+                "rate_limit_per_min": 10,
+                "max_pending_knocks": 16,
+                "knock_ttl_secs": 120,
+            },
+            "turn": {
+                "enabled": False,
+                "urls": [],
+                "credential_keychain_service": "dev.constdecimalserrno.owo-room.turn",
+            },
+            "owo_speak_rec_broadcast": {
+                "enabled": True,
+                "require_visible_indicator": True,
+                "auto_rec_on_session_start": False,
+            },
+            "coworking": {
+                "enabled": False,
+                "default_mode": "off",
+                "allow_unapproved_remote_input": False,
+                "max_shared_panes": 2,
+            },
+        },
+    ),
+    ("ingress omitted mode", {"schema_version": 1, "ingress": {}}),
+    ("ingress funnel mode", {"schema_version": 1, "ingress": {"mode": "funnel"}}),
+    ("ingress lan mode", {"schema_version": 1, "ingress": {"mode": "lan"}}),
+    (
+        "ingress custom mode with valid https public_url",
+        {
+            "schema_version": 1,
+            "ingress": {
+                "mode": "custom",
+                "public_url": "https://room.example.com:8443/session",
+            },
+        },
+    ),
+    (
+        "BYO TURN enabled with Keychain service and STUN/TURN URLs",
+        {
+            "schema_version": 1,
+            "turn": {
+                "enabled": True,
+                "urls": ["turns:turn.example.com:5349?transport=tcp", "stun:stun.example.com:3478"],
+                "username": "owo-room-user",
+                "credential_keychain_service": "dev.constdecimalserrno.owo-room.turn",
+            },
+        },
+    ),
+    (
+        "lower boundary values",
+        {
+            "schema_version": 1,
+            "control_socket_path": "/a",
+            "session": {"max_peers": 2, "require_knocking_room": True, "idle_shutdown_secs": 30},
+            "lobby": {"rate_limit_per_min": 1, "max_pending_knocks": 1, "knock_ttl_secs": 10},
+            "coworking": {"enabled": True, "default_mode": "read-only", "allow_unapproved_remote_input": False, "max_shared_panes": 1},
+        },
+    ),
+    (
+        "upper boundary values",
+        {
+            "schema_version": 1,
+            "control_socket_path": "/" + "a" * 511,
+            "session": {"max_peers": 16, "require_knocking_room": True, "idle_shutdown_secs": 86400},
+            "lobby": {"rate_limit_per_min": 120, "max_pending_knocks": 64, "knock_ttl_secs": 600},
+            "coworking": {"enabled": True, "default_mode": "read-only", "allow_unapproved_remote_input": False, "max_shared_panes": 8},
+        },
+    ),
+]
+
+for label, doc in valid_cases:
+    errs = validate(schema, schema, doc)
+    if errs:
+        raise SystemExit(f"expected valid room case {label!r} to pass, got: {errs}")
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:
+    tomllib = None
+
+if tomllib is not None:
+    for label, toml_src in [
+        ("minimal TOML", "schema_version = 1\n"),
+        (
+            "full TOML with custom ingress",
+            """
+schema_version = 1
+zero_idle_ports = true
+zero_cloud_relay = true
+control_socket_path = "~/Library/Application Support/owo/room/control.sock"
+
+[ingress]
+mode = "custom"
+public_url = "https://room.example.com"
+
+[session]
+max_peers = 5
+require_knocking_room = true
+idle_shutdown_secs = 300
+join_link_base_url = "https://owoworkshop.dev/room"
+
+[lobby]
+rate_limit_per_min = 10
+max_pending_knocks = 16
+knock_ttl_secs = 120
+
+[turn]
+enabled = true
+urls = ["turns:turn.example.com:5349"]
+username = "room-host"
+credential_keychain_service = "dev.constdecimalserrno.owo-room.turn"
+
+[owo_speak_rec_broadcast]
+enabled = true
+require_visible_indicator = true
+auto_rec_on_session_start = false
+
+[coworking]
+enabled = false
+default_mode = "off"
+allow_unapproved_remote_input = false
+max_shared_panes = 2
+""",
+        ),
+    ]:
+        toml_doc = tomllib.loads(toml_src)
+        errs = validate(schema, schema, toml_doc)
+        if errs:
+            raise SystemExit(f"expected parsed {label} room config to pass, got: {errs}")
+
+invalid_cases = [
+    ("missing schema_version", {}),
+    ("schema_version=2 rejected", {"schema_version": 2}),
+    ("schema_version boolean rejected", {"schema_version": True}),
+    ("zero_idle_ports=false rejected", {"schema_version": 1, "zero_idle_ports": False}),
+    ("zero_cloud_relay=false rejected", {"schema_version": 1, "zero_cloud_relay": False}),
+    ("unknown top-level property rejected", {"schema_version": 1, "cloud_signaling": True}),
+    ("control_socket_path traversal ../ rejected", {"schema_version": 1, "control_socket_path": "~/../etc/passwd"}),
+    ("control_socket_path NUL byte rejected", {"schema_version": 1, "control_socket_path": "/var/run/owo\x00room.sock"}),
+    ("control_socket_path relative rejected", {"schema_version": 1, "control_socket_path": "owo/room/control.sock"}),
+    ("control_socket_path double slash rejected", {"schema_version": 1, "control_socket_path": "/var/run//room.sock"}),
+    ("control_socket_path trailing slash rejected", {"schema_version": 1, "control_socket_path": "/var/run/room/"}),
+    ("ingress custom missing public_url rejected", {"schema_version": 1, "ingress": {"mode": "custom"}}),
+    ("ingress custom http:// public_url rejected", {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "http://room.example.com"}}),
+    ("ingress custom javascript: public_url rejected", {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "javascript:alert(1)"}}),
+    ("ingress custom public_url with space rejected", {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "https://room.example.com/a b"}}),
+    ("ingress custom public_url with newline rejected", {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "https://room.example.com\n"}}),
+    ("ingress custom public_url with NUL rejected", {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "https://room.example.com/\x00"}}),
+    ("ingress invalid mode enum rejected", {"schema_version": 1, "ingress": {"mode": "public-cloud"}}),
+    ("ingress unknown property rejected", {"schema_version": 1, "ingress": {"mode": "serve", "extra": True}}),
+    ("session.max_peers below min (1) rejected", {"schema_version": 1, "session": {"max_peers": 1}}),
+    ("session.max_peers above max (17) rejected", {"schema_version": 1, "session": {"max_peers": 17}}),
+    ("session.max_peers float rejected", {"schema_version": 1, "session": {"max_peers": 5.5}}),
+    ("session.max_peers boolean rejected", {"schema_version": 1, "session": {"max_peers": True}}),
+    ("session.require_knocking_room=false rejected", {"schema_version": 1, "session": {"require_knocking_room": False}}),
+    ("session.idle_shutdown_secs below min (0) rejected", {"schema_version": 1, "session": {"idle_shutdown_secs": 0}}),
+    ("session.idle_shutdown_secs above max rejected", {"schema_version": 1, "session": {"idle_shutdown_secs": 86401}}),
+    ("session.join_link_base_url http:// rejected", {"schema_version": 1, "session": {"join_link_base_url": "http://owoworkshop.dev/room"}}),
+    ("session unknown property rejected", {"schema_version": 1, "session": {"auto_admit": True}}),
+    ("lobby.rate_limit_per_min below min rejected", {"schema_version": 1, "lobby": {"rate_limit_per_min": 0}}),
+    ("lobby.rate_limit_per_min above max rejected", {"schema_version": 1, "lobby": {"rate_limit_per_min": 121}}),
+    ("lobby.max_pending_knocks below min rejected", {"schema_version": 1, "lobby": {"max_pending_knocks": 0}}),
+    ("lobby.max_pending_knocks above max rejected", {"schema_version": 1, "lobby": {"max_pending_knocks": 65}}),
+    ("lobby.knock_ttl_secs below min rejected", {"schema_version": 1, "lobby": {"knock_ttl_secs": 9}}),
+    ("lobby.knock_ttl_secs above max rejected", {"schema_version": 1, "lobby": {"knock_ttl_secs": 601}}),
+    ("lobby unknown property rejected", {"schema_version": 1, "lobby": {"bypass": True}}),
+    ("turn forbidden secret key credential rejected", {"schema_version": 1, "turn": {"enabled": True, "credential": "plaintext"}}),
+    ("turn forbidden secret key password rejected", {"schema_version": 1, "turn": {"enabled": True, "password": "plaintext"}}),
+    ("turn forbidden secret key secret rejected", {"schema_version": 1, "turn": {"enabled": True, "secret": "plaintext"}}),
+    ("turn forbidden secret key token rejected", {"schema_version": 1, "turn": {"enabled": True, "token": "plaintext"}}),
+    ("turn forbidden secret key api_key rejected", {"schema_version": 1, "turn": {"enabled": True, "api_key": "plaintext"}}),
+    ("turn invalid url scheme http:// rejected", {"schema_version": 1, "turn": {"enabled": True, "urls": ["http://turn.example.com"]}}),
+    ("turn url with whitespace rejected", {"schema_version": 1, "turn": {"enabled": True, "urls": ["turns:turn.example.com 5349"]}}),
+    ("turn duplicate urls rejected", {"schema_version": 1, "turn": {"enabled": True, "urls": ["turns:a.example.com", "turns:a.example.com"]}}),
+    ("turn >8 urls rejected", {"schema_version": 1, "turn": {"enabled": True, "urls": [f"turns:t{i}.example.com" for i in range(9)]}}),
+    ("turn invalid keychain service rejected", {"schema_version": 1, "turn": {"credential_keychain_service": "../bad service"}}),
+    ("owo_speak_rec_broadcast.require_visible_indicator=false rejected", {"schema_version": 1, "owo_speak_rec_broadcast": {"require_visible_indicator": False}}),
+    ("owo_speak_rec_broadcast unknown property rejected", {"schema_version": 1, "owo_speak_rec_broadcast": {"stealth": True}}),
+    ("coworking.default_mode invalid enum rejected", {"schema_version": 1, "coworking": {"default_mode": "read-write"}}),
+    ("coworking.allow_unapproved_remote_input=true rejected", {"schema_version": 1, "coworking": {"allow_unapproved_remote_input": True}}),
+    ("coworking.max_shared_panes below min rejected", {"schema_version": 1, "coworking": {"max_shared_panes": 0}}),
+    ("coworking.max_shared_panes above max rejected", {"schema_version": 1, "coworking": {"max_shared_panes": 9}}),
+    ("coworking unknown property rejected", {"schema_version": 1, "coworking": {"shell_exec": True}}),
+]
+
+for label, doc in invalid_cases:
+    errs = validate(schema, schema, doc)
+    if not errs:
+        raise SystemExit(f"expected invalid room case {label!r} to fail, but it passed!")
+PY
+then
+  pass "room.schema.json validates zero-idle-ports, custom ingress anyOf, Keychain-only TURN, REC broadcast & coworking fail-closed"
+else
+  fail "room.schema.json validation test failed"
+fi
+
+# Negative sync test: missing schemas/v1/room.schema.json fails closed
+SPEC_NO_ROOM_SCHEMA="${TEST_ROOT}/spec-missing-room-schema"
+cp -R -- "$MOCK_SPEC" "$SPEC_NO_ROOM_SCHEMA"
+rm -f -- "${SPEC_NO_ROOM_SCHEMA}/schemas/v1/room.schema.json"
+TARGET_NO_ROOM_SCHEMA="${TEST_ROOT}/target-no-room-schema"
+mkdir -p -- "$TARGET_NO_ROOM_SCHEMA"
+assert_fails_matching "schemas/v1/room\.schema\.json" \
+  "sync refuses spec missing schemas/v1/room.schema.json" \
+  bash "$SYNC_SCRIPT" --spec-dir "$SPEC_NO_ROOM_SCHEMA" --target "$TARGET_NO_ROOM_SCHEMA"
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 if [ "$FAIL_COUNT" -ne 0 ]; then
