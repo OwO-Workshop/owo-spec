@@ -39,7 +39,7 @@ jobs:
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md products/owo-room.md \
-            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/hardware-viewer-state.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json \
+            schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/hardware-viewer-state.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json schemas/v1/room.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
             themes/themes.json themes/themes.css \
@@ -91,7 +91,7 @@ jobs:
           import pathlib
 
           schema_files = sorted(pathlib.Path("schemas/v1").glob("*.schema.json"))
-          assert len(schema_files) == 13, f"expected 13 v1 schemas, got {len(schema_files)}"
+          assert len(schema_files) == 14, f"expected 14 v1 schemas, got {len(schema_files)}"
           for path in schema_files:
               doc = json.loads(path.read_text(encoding="utf-8"))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", path
@@ -390,7 +390,65 @@ jobs:
           assert not validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/rev-1.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
           assert validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/../../etc/passwd.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
           assert validate(hvs, shot_schema, {"path": "/tmp/shot.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
-          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, engine, pixel, and hardware-viewer-state schemas.")
+          assert not validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {
+                  "room": {
+                      "mode": "read-only",
+                      "allow_unapproved_start_room": False,
+                      "allow_unapproved_admit_peer": False,
+                      "allow_unapproved_share_terminal": False,
+                      "allow_unapproved_config_write": False,
+                      "allow_cloud_relay": False,
+                  }
+              },
+          })
+          for lock in (
+              "allow_unapproved_start_room",
+              "allow_unapproved_admit_peer",
+              "allow_unapproved_share_terminal",
+              "allow_unapproved_config_write",
+              "allow_cloud_relay",
+          ):
+              assert validate(mcp, mcp, {
+                  "schema_version": 1, "default_action": "off",
+                  "services": {"room": {"mode": "read-only", lock: True}},
+              }), f"expected services.room.{lock}=True to fail"
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"room": {}},
+          })
+          assert validate(mcp, mcp, {
+              "schema_version": 1, "default_action": "off",
+              "services": {"room": {"mode": "read-only", "unknown_flag": True}},
+          })
+          room = json.loads((sdir / "room.schema.json").read_text(encoding="utf-8"))
+          assert not validate(room, room, {"schema_version": 1})
+          assert not validate(room, room, {
+              "schema_version": 1,
+              "zero_idle_ports": True,
+              "zero_cloud_relay": True,
+              "control_socket_path": "~/Library/Application Support/owo/room/control.sock",
+              "ingress": {"mode": "custom", "public_url": "https://room.example.com"},
+              "session": {"max_peers": 5, "require_knocking_room": True, "idle_shutdown_secs": 300, "join_link_base_url": "https://owoworkshop.dev/room"},
+              "lobby": {"rate_limit_per_min": 10, "max_pending_knocks": 16, "knock_ttl_secs": 120},
+              "turn": {"enabled": True, "urls": ["turns:turn.example.com:5349"], "username": "host", "credential_keychain_service": "dev.constdecimalserrno.owo-room.turn"},
+              "owo_speak_rec_broadcast": {"enabled": True, "require_visible_indicator": True, "auto_rec_on_session_start": False},
+              "coworking": {"enabled": False, "default_mode": "off", "allow_unapproved_remote_input": False, "max_shared_panes": 2},
+          })
+          assert validate(room, room, {"schema_version": 1, "zero_idle_ports": False})
+          assert validate(room, room, {"schema_version": 1, "zero_cloud_relay": False})
+          assert validate(room, room, {"schema_version": 1, "ingress": {"mode": "custom"}})
+          assert validate(room, room, {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "http://room.example.com"}})
+          assert validate(room, room, {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "https://user:pass@room.example.com"}})
+          assert validate(room, room, {"schema_version": 1, "ingress": {"mode": "custom", "public_url": "https:///"}})
+          assert validate(room, room, {"schema_version": 1, "turn": {"enabled": True, "urls": ["turns:user:pass@turn.example.com:5349"]}})
+          assert validate(room, room, {"schema_version": 1, "session": {"require_knocking_room": False}})
+          assert validate(room, room, {"schema_version": 1, "owo_speak_rec_broadcast": {"require_visible_indicator": False}})
+          assert validate(room, room, {"schema_version": 1, "coworking": {"allow_unapproved_remote_input": True}})
+          for secret_key in ("credential", "password", "secret", "token", "api_key"):
+              assert validate(room, room, {"schema_version": 1, "turn": {"enabled": True, secret_key: "plaintext"}}), f"expected turn.{secret_key} to fail"
+          print("Verified sample instances against component-manifest, owo [updates], open-world mcp-policy, engine, pixel, hardware-viewer-state, and room schemas.")
           PY
           cmp -s LICENSE templates/LICENSE-APACHE-2.0
           cmp -s TRADEMARK.md templates/TRADEMARK.md

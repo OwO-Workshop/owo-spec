@@ -330,6 +330,43 @@
               "description": "Hard Zone B1 zero-network denial: libexec/owo-pixeld never makes outbound network requests or remote asset fetches over MCP."
             }
           }
+        },
+        "room": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/policyTier",
+              "default": "read-only",
+              "description": "OwO Room (`owo_room_*`) zero-cloud direct P2P WebRTC room and Phase 3 terminal co-working daemon. Read-only status, peer/knock lists, and join-link queries execute per tier; starting a room, admitting peers, sharing terminals, and config writes always resolve to 'prompt-user' Micro-Approval Cards; kill-switches remain 'AllowSafety'."
+            },
+            "allow_unapproved_start_room": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked owo_room_start always resolves to 'prompt-user' Micro-Approval Card confirmation showing ingress mode and max_peers."
+            },
+            "allow_unapproved_admit_peer": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked owo_room_admit_peer always resolves to 'prompt-user' Micro-Approval Card confirmation showing guest identity and fingerprint."
+            },
+            "allow_unapproved_share_terminal": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked owo_room_share_terminal and owo_room_grant_terminal_input always resolve to 'prompt-user' Micro-Approval Card confirmation."
+            },
+            "allow_unapproved_config_write": {
+              "const": false,
+              "default": false,
+              "description": "Never silently auto-applied: agent-invoked writes to ~/.config/owo/room.toml always resolve to 'prompt-user' Micro-Approval Card confirmation."
+            },
+            "allow_cloud_relay": {
+              "const": false,
+              "default": false,
+              "description": "Hard zero-cloud denial: libexec/owo-roomd never uses OwO-hosted cloud signaling, SFU, or relay servers."
+            }
+          }
         }
       }
     },
