@@ -242,7 +242,7 @@ for required_dir in policies products protocols protocols/owo-ctl protocols/owo-
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
   fi
 done
-for required_product in README.md owo-harness.md owo-control.md owo-mux.md owo-speak.md owo-hardware.md owo-macros.md owo-print.md owo-maker.md owo-engine.md owo-pixel.md; do
+for required_product in README.md owo-harness.md owo-control.md owo-mux.md owo-speak.md owo-hardware.md owo-macros.md owo-print.md owo-maker.md owo-engine.md owo-pixel.md owo-room.md; do
   if [ -L "${SPEC_DIR}/products/${required_product}" ] || [ ! -f "${SPEC_DIR}/products/${required_product}" ]; then
     die "spec directory missing regular file products/${required_product}: ${SPEC_DIR}"
   fi

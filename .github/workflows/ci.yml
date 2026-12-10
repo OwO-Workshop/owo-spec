@@ -38,7 +38,7 @@ jobs:
           for f in \
             CHARTER.md README.md BRAND-KIT.md \
             policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md \
-            products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md \
+            products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md products/owo-room.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/hardware-viewer-state.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
             tokens/tokens.json tokens/tokens.css \
@@ -468,6 +468,7 @@ jobs:
               "products/README.md",
               "products/owo-engine.md",
               "products/owo-pixel.md",
+              "products/owo-room.md",
           ]
           for rel in checked_docs:
               text = pathlib.Path(rel).read_text(encoding="utf-8")
@@ -484,7 +485,11 @@ jobs:
               if needle not in charter:
                   raise SystemExit(f"CHARTER.md missing required OwO Pixel entry: {needle!r}")
 
-          print("Trademark retirement & OwO Engine / OwO Pixel registration guard passed.")
+          for needle in ("owo_room_*", "OwO-Workshop/owo-room", "owo-roomd"):
+              if needle not in charter:
+                  raise SystemExit(f"CHARTER.md missing required OwO Room entry: {needle!r}")
+
+          print("Trademark retirement & OwO Engine / OwO Pixel / OwO Room registration guard passed.")
           PY
 
   verify-rust:
