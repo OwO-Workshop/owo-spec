@@ -2,7 +2,7 @@
 
 **The OwO Line** is an open-source, local-first, security-hardened, Apple Silicon (`aarch64-apple-darwin`) developer toolset by [`constdecimalserrno`](https://constdecimalserrno.dev/) (`@const_errno`). One visual language, zero telemetry, zero lock-in.
 
-Everything in The OwO Line is free and open source forever. Host software targets Apple Silicon M-series Macs (`M1`-`M4+`) exclusively for maximum Metal/ANE/IOKit performance (desk hardware MCUs run on `ESP32-S3` and `RP2040`/QMK), sends zero telemetry, fails closed on security boundaries, and works with whatever coding agent you use - Claude Code, Codex, Antigravity, OpenCode, or plain shell tools. See [CHARTER.md](CHARTER.md), [policies/security.md](policies/security.md), and [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) for the enforceable engineering specs.
+Everything in The OwO Line is free and open source forever. Host software targets Apple Silicon M-series Macs (`M1`-`M4+`) exclusively for maximum Metal/ANE/IOKit performance (desk hardware MCUs run on `ESP32-S3` and `RP2040`/QMK), sends zero telemetry, fails closed on security boundaries, and works with whatever coding agent you use - Claude Code, Codex, Antigravity, OpenCode, or plain shell tools. See [CHARTER.md](CHARTER.md), [policies/security.md](policies/security.md), [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md), [policies/ui-design-governance.md](policies/ui-design-governance.md), and [design/ui-grid-and-chrome.md](design/ui-grid-and-chrome.md) for the enforceable engineering and Figma-First UI specs.
 
 ---
 
@@ -83,7 +83,7 @@ Every repo, binary, path, socket, and environment variable follows one predictab
 
 The look comes straight from the hardware: **bead-blasted matte-black anodized 6061 aluminum**, **satin-machined brass**, **deep OLED void**, and **crisp telemetry color** that only lights up when a state actually means something.
 
-No gratuitous gradients, no neon slop, no busy cards. Quiet dark machined metal at rest; sharp, legible color when an agent speaks up.
+No gratuitous gradients, no neon slop, no busy cards. Quiet dark machined metal at rest; sharp, legible color when an agent speaks up. For the locked 3×3 Inset Canvas Grid, `[data-owo-embedded="true"]` chrome rules, **#4 Anodized Duo-Tone** Vector Buddies, Vector Ambient top bars, and Figma-First Walled-Garden governance, see [policies/ui-design-governance.md](policies/ui-design-governance.md) and [design/ui-grid-and-chrome.md](design/ui-grid-and-chrome.md).
 
 ### Color Palette
 

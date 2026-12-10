@@ -96,6 +96,8 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
 | [policies/native-first-governance.md](policies/native-first-governance.md) | Native-First 4-Question Vetting Gate, Universal Structural CI Ratchets, and 4-step cross-product audit playbook (Standards 1–7) | Yes |
 | [policies/logging.md](policies/logging.md) | Standardized structured JSONL logging, canonical levels, centralized `owo.toml` `[logging]` hot-reload, and `ADR-0002` privacy redaction | Yes |
+| [policies/ui-design-governance.md](policies/ui-design-governance.md) | Figma-First UI governance (`16` pages / `54` frames), Walled-Garden Cohesion (zero third-party icon packs, zero MCP visual overrides), and Minimal Human Friction | Yes |
+| [design/ui-grid-and-chrome.md](design/ui-grid-and-chrome.md) | Canonical 3×3 Inset Canvas Grid, role-tinted borders, `[data-owo-embedded="true"]` contract, **#4 Anodized Duo-Tone** Vector Buddies, and Vector Ambient top bars | Hub only |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
 | [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` | Yes |
 | [themes/themes.json](themes/themes.json) | Canonical 9-preset shared color theme library (`owo_brass` default + 8 presets, hex/RGB, 6 states, ANSI-16) | Yes |
