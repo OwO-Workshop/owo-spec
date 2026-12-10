@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           for f in \
             CHARTER.md README.md BRAND-KIT.md \
-            policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md policies/native-first-governance.md \
+            policies/security.md policies/release-and-versioning.md policies/apple-silicon-performance.md policies/native-first-governance.md policies/logging.md \
             products/README.md products/owo-harness.md products/owo-control.md products/owo-mux.md products/owo-speak.md products/owo-hardware.md products/owo-macros.md products/owo-print.md products/owo-maker.md products/owo-engine.md products/owo-pixel.md products/owo-room.md \
             schemas/v1/owo.schema.json schemas/v1/mux.schema.json schemas/v1/speak.schema.json schemas/v1/hardware.schema.json schemas/v1/hardware-viewer-state.schema.json schemas/v1/macros.schema.json schemas/v1/print.schema.json schemas/v1/maker.schema.json schemas/v1/harness.schema.json schemas/v1/mcp-policy.schema.json schemas/v1/component-manifest.schema.json schemas/v1/engine.schema.json schemas/v1/pixel.schema.json schemas/v1/room.schema.json \
             protocols/owo-ctl/v1/SPEC.md protocols/owo-ctl/v1/OWOD.md protocols/owo-ctl/v1/MIGRATION.md protocols/owo-ctl/v1/VERIFICATION.md protocols/owo-ctl/v1/fixtures/valid-frames.json protocols/owo-ctl/v1/fixtures/invalid-frames.json \
@@ -240,6 +240,17 @@ jobs:
           assert not validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": False, "auto_apply": False}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": "nope"}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"unknown": True}})
+          assert not validate(owo, owo, {"schema_version": 1, "logging": {}})
+          assert not validate(owo, owo, {"schema_version": 1, "logging": {"level": "debug", "services": {"mux": "trace", "owod": "info", "speak": "off"}, "max_file_mb": 16, "max_rotated_files": 5}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"level": "verbose"}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"services": {"BadService": "debug"}}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"services": {"mux": "loud"}}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"max_file_mb": 0}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"max_file_mb": 512}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"max_file_mb": True}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"max_rotated_files": 0}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"max_rotated_files": 64}})
+          assert validate(owo, owo, {"schema_version": 1, "logging": {"unknown": True}})
           assert not validate(mcp, mcp, {"schema_version": 1})
           assert not validate(mcp, mcp, {
               "schema_version": 1,
