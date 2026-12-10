@@ -3,7 +3,7 @@
   "$id": "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1/schemas/lifecycle.schema.json",
   "title": "owo-ctl Standard Peer Lifecycle Hooks Payloads",
   "description": "Schemas for lifecycle.close_windows and lifecycle.quit peer hooks advertised via the standard 'lifecycle' capability, enforcing the ACK-before-exit contract.",
-  "oneOf": [
+  "anyOf": [
     { "$ref": "#/$defs/lifecycleCloseWindowsParams" },
     { "$ref": "#/$defs/lifecycleCloseWindowsResult" },
     { "$ref": "#/$defs/lifecycleQuitParams" },
