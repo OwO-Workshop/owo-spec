@@ -132,7 +132,7 @@ printf '# Mock README Template\n' > "${MOCK_SPEC}/templates/README.md"
 printf '# Mock owo-ctl/v1 Spec\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/SPEC.md"
 printf '{"vectors":[]}\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/fixtures/valid-frames.json"
 printf '{"vectors":[]}\n' > "${MOCK_SPEC}/protocols/owo-ctl/v1/fixtures/invalid-frames.json"
-for proto_schema in abilities approval artifact command component envelope error event health hello job state theme-config ui update; do
+for proto_schema in abilities approval artifact command component envelope error event health hello job lifecycle state theme-config ui update; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"%s"}\n' "$proto_schema" > "${MOCK_SPEC}/protocols/owo-ctl/v1/schemas/${proto_schema}.schema.json"
 done
 printf '[package]\nname = "owo-ctl"\nversion = "0.1.0"\nedition = "2024"\n' > "${MOCK_SPEC}/crates/owo-ctl/Cargo.toml"
@@ -208,6 +208,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/templates/README.md" "sync copies temp
 assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/SPEC.md" "sync copies protocols/owo-ctl/v1/SPEC.md"
 assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/fixtures/valid-frames.json" "sync copies protocols/owo-ctl/v1/fixtures/valid-frames.json"
 assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/schemas/envelope.schema.json" "sync copies protocols/owo-ctl/v1/schemas/envelope.schema.json"
+assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/schemas/lifecycle.schema.json" "sync copies protocols/owo-ctl/v1/schemas/lifecycle.schema.json"
 assert_file_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/Cargo.toml" "sync copies crates/owo-ctl/Cargo.toml"
 assert_file_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/src/lib.rs" "sync copies crates/owo-ctl/src/lib.rs"
 assert_not_exists "${TARGET_1}/.owo-spec/crates/owo-ctl/Cargo.lock" "sync excludes hub-only crates/owo-ctl/Cargo.lock"
