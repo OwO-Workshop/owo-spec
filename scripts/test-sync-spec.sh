@@ -723,8 +723,10 @@ for forbidden_secret in ("access_code", "password", "secret", "token", "api_key"
         raise SystemExit(f"print.schema.json: forbidden secret key {forbidden_secret!r} found in printerProfile")
 if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("lan_only", {}).get("const") is not True:
     raise SystemExit("print.schema.json: safety.lan_only must be const true")
-if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("require_approval_for_physical_actions", {}).get("const") is not True:
-    raise SystemExit("print.schema.json: safety.require_approval_for_physical_actions must be const true")
+if print_doc.get("properties", {}).get("safety", {}).get("properties", {}).get("allow_public_ips", {}).get("const") is not False:
+    raise SystemExit("print.schema.json: safety.allow_public_ips must be const false")
+if "require_approval_for_physical_actions" in print_doc.get("properties", {}).get("safety", {}).get("properties", {}):
+    raise SystemExit("print.schema.json: safety.require_approval_for_physical_actions must be removed under default-open mcp-policy")
 camera_port = printer_props.get("camera_port", {})
 if "default" in camera_port:
     raise SystemExit(f"print.schema.json: camera_port must not hardcode a static default (got {camera_port['default']!r})")
@@ -747,90 +749,70 @@ for allowed_ip in ("192.168.1.42", "169.254.1.20", "169.254.169.253", "169.254.1
     if not lan_ip_pattern.search(allowed_ip) or allowed_ip in lan_ip_not_enum:
         raise SystemExit(f"print.schema.json: lan_ip must allow valid LAN/link-local IP {allowed_ip}")
 
-# Verify mcp-policy.schema.json preserves hardened core services and uses open-world patternProperties
+# Verify speak.schema.json aligns meetings.control_socket_enabled default to true
+speak_doc = json.loads((schema_dir / "speak.schema.json").read_text(encoding="utf-8"))
+if speak_doc.get("properties", {}).get("meetings", {}).get("properties", {}).get("control_socket_enabled", {}).get("default") is not True:
+    raise SystemExit("speak.schema.json: meetings.control_socket_enabled must default to true")
+
+# Verify component-manifest.schema.json defaults default_policy_tier to allow (optional)
+cm_doc = json.loads((schema_dir / "component-manifest.schema.json").read_text(encoding="utf-8"))
+if "default_policy_tier" in cm_doc.get("required", []):
+    raise SystemExit("component-manifest.schema.json: default_policy_tier must be optional (not in required)")
+if cm_doc.get("properties", {}).get("default_policy_tier", {}).get("default") != "allow":
+    raise SystemExit("component-manifest.schema.json: default_policy_tier must default to 'allow'")
+if cm_doc.get("$defs", {}).get("policyTier", {}).get("enum") != ["allow", "read-only", "prompt-user", "deny"]:
+    raise SystemExit("component-manifest.schema.json: $defs.policyTier enum must be ['allow', 'read-only', 'prompt-user', 'deny']")
+
+# Verify mcp-policy.schema.json enforces Start-Free Default ('allow') + open-world opt-in permissions + Pillar 2 fail_closed_on_invalid
 mcp_doc = json.loads((schema_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
 svc_id_pat = "^[a-z0-9][a-z0-9_-]{0,31}$"
+action_wire_pat = "^owo_[a-z0-9]+_[a-z0-9_]+$"
+action_short_pat = "^[a-z][a-z0-9_]{0,63}$"
+if mcp_doc.get("required") != ["schema_version"]:
+    raise SystemExit("mcp-policy.schema.json: required must be ['schema_version'] so default_action is optional")
+if mcp_doc.get("properties", {}).get("default_action", {}).get("default") != "allow":
+    raise SystemExit("mcp-policy.schema.json: default_action must default to 'allow'")
+if mcp_doc.get("properties", {}).get("fail_closed_on_invalid", {}).get("const") is not True:
+    raise SystemExit("mcp-policy.schema.json: fail_closed_on_invalid must remain const true")
+imm_prop = mcp_doc.get("properties", {}).get("immutable_via_mcp", {})
+if imm_prop.get("type") != "boolean" or imm_prop.get("default") is not False or "const" in imm_prop:
+    raise SystemExit("mcp-policy.schema.json: immutable_via_mcp must be opt-in boolean defaulting to false")
+if mcp_doc.get("$defs", {}).get("serviceTier", {}).get("enum") != ["allow", "read-only", "prompt-user", "deny"]:
+    raise SystemExit("mcp-policy.schema.json: $defs.serviceTier enum must be ['allow', 'read-only', 'prompt-user', 'deny']")
+if mcp_doc.get("$defs", {}).get("actionDecision", {}).get("enum") != ["allow", "prompt-user", "deny"]:
+    raise SystemExit("mcp-policy.schema.json: $defs.actionDecision enum must be ['allow', 'prompt-user', 'deny']")
 services_obj = mcp_doc.get("properties", {}).get("services", {})
 if services_obj.get("additionalProperties") is not False:
     raise SystemExit("mcp-policy.schema.json: properties.services must set additionalProperties=false")
-if services_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/genericServicePolicy":
-    raise SystemExit("mcp-policy.schema.json: properties.services.patternProperties must map service_id pattern to #/$defs/genericServicePolicy")
-print_svc = services_obj.get("properties", {}).get("print", {})
-if print_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
-    raise SystemExit("mcp-policy.schema.json: services.print.mode must default to 'prompt-user' or 'read-only'")
-profile_svcs_obj = mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get(svc_id_pat, {}).get("properties", {}).get("services", {})
-if profile_svcs_obj.get("additionalProperties") is not False:
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services must set additionalProperties=false")
-if "properties" in profile_svcs_obj:
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services must use open-world patternProperties instead of closed properties")
-if profile_svcs_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/policyTier":
-    raise SystemExit("mcp-policy.schema.json: profiles.*.services.patternProperties must map service_id pattern to #/$defs/policyTier")
-macros_svc = services_obj.get("properties", {}).get("macros", {})
-if macros_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
-    raise SystemExit("mcp-policy.schema.json: services.macros.mode must default to 'prompt-user' or 'read-only'")
-if macros_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_writes must be const false")
-if macros_svc.get("properties", {}).get("allow_unapproved_exec", {}).get("const") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.macros.allow_unapproved_exec must be const false")
-maker_svc = services_obj.get("properties", {}).get("maker", {})
-if maker_svc.get("properties", {}).get("mode", {}).get("default") not in ("prompt-user", "read-only"):
-    raise SystemExit("mcp-policy.schema.json: services.maker.mode must default to 'prompt-user' or 'read-only'")
-if maker_svc.get("properties", {}).get("allow_cloud_upload", {}).get("const") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.maker.allow_cloud_upload must be const false")
-if maker_svc.get("properties", {}).get("allow_unapproved_writes", {}).get("const") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.maker.allow_unapproved_writes must be const false")
-engine_svc = services_obj.get("properties", {}).get("engine", {})
-if engine_svc.get("additionalProperties") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.engine must set additionalProperties=false")
-if "mode" not in engine_svc.get("required", []):
-    raise SystemExit("mcp-policy.schema.json: services.engine must require 'mode'")
-if engine_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
-    raise SystemExit("mcp-policy.schema.json: services.engine.mode must default to 'read-only'")
-for lock_key in (
-    "allow_unapproved_baseline_update",
-    "allow_unapproved_publish_wasm",
-    "allow_unapproved_config_write",
-    "allow_network_access",
-):
-    lock_prop = engine_svc.get("properties", {}).get(lock_key, {})
-    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
-        raise SystemExit(f"mcp-policy.schema.json: services.engine.{lock_key} must set const=false and default=false")
-pixel_svc = services_obj.get("properties", {}).get("pixel", {})
-if pixel_svc.get("additionalProperties") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.pixel must set additionalProperties=false")
-if "mode" not in pixel_svc.get("required", []):
-    raise SystemExit("mcp-policy.schema.json: services.pixel must require 'mode'")
-if pixel_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
-    raise SystemExit("mcp-policy.schema.json: services.pixel.mode must default to 'read-only'")
-for lock_key in (
-    "allow_unapproved_baseline_overwrite",
-    "allow_unapproved_outside_workspace_export",
-    "allow_unapproved_config_write",
-    "allow_network_access",
-):
-    lock_prop = pixel_svc.get("properties", {}).get(lock_key, {})
-    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
-        raise SystemExit(f"mcp-policy.schema.json: services.pixel.{lock_key} must set const=false and default=false")
-room_svc = services_obj.get("properties", {}).get("room", {})
-if room_svc.get("additionalProperties") is not False:
-    raise SystemExit("mcp-policy.schema.json: services.room must set additionalProperties=false")
-if "mode" not in room_svc.get("required", []):
-    raise SystemExit("mcp-policy.schema.json: services.room must require 'mode'")
-if room_svc.get("properties", {}).get("mode", {}).get("default") != "read-only":
-    raise SystemExit("mcp-policy.schema.json: services.room.mode must default to 'read-only'")
-for lock_key in (
-    "allow_unapproved_start_room",
-    "allow_unapproved_admit_peer",
-    "allow_unapproved_share_terminal",
-    "allow_unapproved_config_write",
-    "allow_cloud_relay",
-):
-    lock_prop = room_svc.get("properties", {}).get(lock_key, {})
-    if lock_prop.get("const") is not False or lock_prop.get("default") is not False:
-        raise SystemExit(f"mcp-policy.schema.json: services.room.{lock_key} must set const=false and default=false")
-engine_profile = mcp_doc.get("properties", {}).get("profiles", {}).get("properties", {}).get("engine", {})
-if engine_profile.get("additionalProperties") is not False:
-    raise SystemExit("mcp-policy.schema.json: profiles.engine must set additionalProperties=false")
+if "properties" in services_obj:
+    raise SystemExit("mcp-policy.schema.json: properties.services must not hardcode per-service const locks")
+if services_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/servicePolicy":
+    raise SystemExit("mcp-policy.schema.json: properties.services.patternProperties must map service_id pattern to #/$defs/servicePolicy")
+svc_policy_def = mcp_doc.get("$defs", {}).get("servicePolicy", {})
+if svc_policy_def.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: $defs.servicePolicy must set additionalProperties=false")
+if svc_policy_def.get("properties", {}).get("mode", {}).get("default") != "allow":
+    raise SystemExit("mcp-policy.schema.json: $defs.servicePolicy.properties.mode must default to 'allow'")
+if svc_policy_def.get("properties", {}).get("actions", {}).get("patternProperties", {}).get(action_short_pat, {}).get("$ref") != "#/$defs/actionDecision":
+    raise SystemExit("mcp-policy.schema.json: $defs.servicePolicy.properties.actions must map action pattern to #/$defs/actionDecision")
+for opt_knob in ("require_touch_id", "deny_pty_descendants"):
+    kp = svc_policy_def.get("properties", {}).get(opt_knob, {})
+    if kp.get("type") != "boolean" or kp.get("default") is not False or "const" in kp:
+        raise SystemExit(f"mcp-policy.schema.json: $defs.servicePolicy.properties.{opt_knob} must be opt-in boolean defaulting to false")
+top_actions = mcp_doc.get("properties", {}).get("actions", {})
+if top_actions.get("additionalProperties") is not False or top_actions.get("patternProperties", {}).get(action_wire_pat, {}).get("$ref") != "#/$defs/actionDecision":
+    raise SystemExit("mcp-policy.schema.json: top-level properties.actions must map owo_<id>_<action> pattern to #/$defs/actionDecision")
+profile_def = mcp_doc.get("$defs", {}).get("profilePolicy", {})
+if profile_def.get("additionalProperties") is not False:
+    raise SystemExit("mcp-policy.schema.json: $defs.profilePolicy must set additionalProperties=false")
+if mcp_doc.get("properties", {}).get("profiles", {}).get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/profilePolicy":
+    raise SystemExit("mcp-policy.schema.json: profiles.patternProperties must map profile name pattern to #/$defs/profilePolicy")
+profile_svcs_obj = profile_def.get("properties", {}).get("services", {})
+if profile_svcs_obj.get("additionalProperties") is not False or profile_svcs_obj.get("patternProperties", {}).get(svc_id_pat, {}).get("$ref") != "#/$defs/serviceTier":
+    raise SystemExit("mcp-policy.schema.json: $defs.profilePolicy.properties.services must map service_id pattern to #/$defs/serviceTier")
+profile_acts_obj = profile_def.get("properties", {}).get("actions", {})
+if profile_acts_obj.get("additionalProperties") is not False or profile_acts_obj.get("patternProperties", {}).get(action_wire_pat, {}).get("$ref") != "#/$defs/actionDecision":
+    raise SystemExit("mcp-policy.schema.json: $defs.profilePolicy.properties.actions must map owo_<id>_<action> pattern to #/$defs/actionDecision")
 canonical_profiles = mcp_doc.get("$defs", {}).get("canonicalProfile", {}).get("enum", [])
 for persona in ("dev", "maker", "hardware", "engine"):
     if persona not in canonical_profiles:
@@ -1569,13 +1551,12 @@ schemas_dir = repo_root / "schemas" / "v1"
 cm_schema = json.loads((schemas_dir / "component-manifest.schema.json").read_text(encoding="utf-8"))
 cm_valid = [
     (
-        "minimal required component manifest",
+        "minimal required component manifest (default_policy_tier omitted -> allow)",
         {
             "schema_version": 1,
             "service_id": "synth",
             "display_name": "OwO Synth",
             "binary_path": "libexec/owo-synthd",
-            "default_policy_tier": "off",
             "purge_metadata": {"runtime_dir": "synth"},
         },
     ),
@@ -1596,7 +1577,7 @@ cm_valid = [
                 "bundle_dir": "Contents/Resources/ui",
                 "icon": "owo-speak",
             },
-            "default_policy_tier": "off",
+            "default_policy_tier": "allow",
             "purge_metadata": {
                 "runtime_dir": "speak",
                 "bundle_id": "dev.constdecimalserrno.owo-speak",
@@ -1668,7 +1649,7 @@ cm_valid = [
             "binary_path": "libexec/owo-synthd",
             "csp_opt_in": [],
             "supports_mux_metal_stage": False,
-            "default_policy_tier": "off",
+            "default_policy_tier": "deny",
             "purge_metadata": {"runtime_dir": "synth"},
         },
     ),
@@ -1696,6 +1677,7 @@ cm_invalid = [
     ("ui_surface bundle_dir traversal", {**cm_base, "ui_surface": {"surface": "synth", "title": "Synth", "description": "Desc", "bundle_dir": "ui/../secret"}}),
     ("ui_surface unknown property", {**cm_base, "ui_surface": {"surface": "synth", "title": "Synth", "description": "Desc", "bundle_dir": "ui", "extra": 1}}),
     ("invalid default_policy_tier", {**cm_base, "default_policy_tier": "admin"}),
+    ("legacy off default_policy_tier rejected", {**cm_base, "default_policy_tier": "off"}),
     ("purge_metadata traversal runtime_dir", {**cm_base, "purge_metadata": {"runtime_dir": "../other"}}),
     ("purge_metadata unknown property", {**cm_base, "purge_metadata": {"runtime_dir": "synth", "extra": 1}}),
     ("cold_start invalid kind", {**cm_base, "cold_start": {"kind": "shell"}}),
@@ -1717,152 +1699,76 @@ for label, doc in cm_invalid:
     if not errs:
         raise SystemExit(f"component-manifest invalid case {label!r} unexpectedly passed!")
 
-# 2. mcp-policy.schema.json (open-world drop-in services + hardened core invariants)
+# 2. mcp-policy.schema.json (Start-Free Default 'allow' + open-world opt-in permissions)
 mcp_schema = json.loads((schemas_dir / "mcp-policy.schema.json").read_text(encoding="utf-8"))
 mcp_valid = [
     (
-        "hardened known service (print) + drop-in service (synth) + open-world profile",
+        "minimal start-free policy (default_action omitted -> allow)",
+        {"schema_version": 1},
+    ),
+    (
+        "explicit default_action=allow with opt-in per-service, per-action, and hardening knobs",
         {
             "schema_version": 1,
-            "default_action": "off",
+            "default_action": "allow",
+            "fail_closed_on_invalid": True,
+            "immutable_via_mcp": True,
             "services": {
                 "print": {
+                    "mode": "allow",
+                    "actions": {
+                        "start_print": "prompt-user",
+                        "send_gcode": "deny",
+                    },
+                },
+                "mux": {
+                    "mode": "allow",
+                    "deny_pty_descendants": True,
+                },
+                "speak": {
                     "mode": "prompt-user",
-                    "require_approval_for_physical_actions": True,
-                    "allow_unapproved_gcode": False,
-                    "allow_public_ip_connections": False,
+                    "require_touch_id": True,
+                },
+                "room": {
+                    "mode": "read-only",
+                    "actions": {
+                        "start": "prompt-user",
+                        "stop": "allow",
+                    },
                 },
                 "synth": {
                     "mode": "read-only",
                 },
+                "engine": {},
+            },
+            "actions": {
+                "owo_print_send_gcode": "deny",
+                "owo_control_apply_update": "prompt-user",
+                "owo_pixel_doc_inspect": "allow",
             },
             "profiles": {
                 "dev": {
+                    "description": "OwO Dev profile",
                     "services": {
                         "print": "prompt-user",
+                        "room": "allow",
                         "synth": "read-only",
-                    }
-                }
-            },
-        },
-    ),
-    (
-        "minimal hardened engine service (read-only)",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "engine": {
-                    "mode": "read-only",
+                    },
+                    "actions": {
+                        "owo_room_admit_peer": "prompt-user",
+                    },
+                    "tool_allowlist": ["owo_room_status", "owo_room_stop"],
+                    "tool_denylist": ["owo_print_send_gcode"],
                 },
-            },
-        },
-    ),
-    (
-        "full hardened engine service + engine profile composition",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "engine": {
-                    "mode": "read-only",
-                    "allow_unapproved_baseline_update": False,
-                    "allow_unapproved_publish_wasm": False,
-                    "allow_unapproved_config_write": False,
-                    "allow_network_access": False,
-                },
-                "control": {"mode": "prompt-user", "require_approval_for_writes": True},
-                "maker": {"mode": "read-only", "allow_cloud_upload": False, "allow_unapproved_writes": False},
-            },
-            "profiles": {
                 "engine": {
                     "description": "OwO Engine local authoring + headless sim profile",
                     "services": {
-                        "engine": "read-only",
-                        "control": "prompt-user",
+                        "engine": "allow",
+                        "pixel": "allow",
                         "maker": "read-only",
                     },
                     "tool_allowlist": ["owo_engine_scene_query", "owo_engine_sim_run"],
-                }
-            },
-        },
-    ),
-    (
-        "minimal hardened pixel service (read-only)",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "pixel": {
-                    "mode": "read-only",
                 },
-            },
-        },
-    ),
-    (
-        "full hardened pixel service + profile composition",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "pixel": {
-                    "mode": "read-only",
-                    "allow_unapproved_baseline_overwrite": False,
-                    "allow_unapproved_outside_workspace_export": False,
-                    "allow_unapproved_config_write": False,
-                    "allow_network_access": False,
-                },
-                "engine": {"mode": "read-only"},
-            },
-            "profiles": {
-                "engine": {
-                    "description": "OwO Engine + OwO Pixel retro texture authoring profile",
-                    "services": {
-                        "engine": "read-only",
-                        "pixel": "read-only",
-                    },
-                    "tool_allowlist": ["owo_pixel_doc_inspect", "owo_pixel_frame_render"],
-                }
-            },
-        },
-    ),
-    (
-        "minimal hardened room service (read-only)",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "room": {
-                    "mode": "read-only",
-                },
-            },
-        },
-    ),
-    (
-        "full hardened room service + dev profile composition",
-        {
-            "schema_version": 1,
-            "default_action": "off",
-            "services": {
-                "room": {
-                    "mode": "read-only",
-                    "allow_unapproved_start_room": False,
-                    "allow_unapproved_admit_peer": False,
-                    "allow_unapproved_share_terminal": False,
-                    "allow_unapproved_config_write": False,
-                    "allow_cloud_relay": False,
-                },
-                "mux": {"mode": "read-only"},
-            },
-            "profiles": {
-                "dev": {
-                    "description": "OwO Dev + OwO Room pair-programming profile",
-                    "services": {
-                        "room": "read-only",
-                        "mux": "read-only",
-                    },
-                    "tool_allowlist": ["owo_room_status", "owo_room_list_peers", "owo_room_stop"],
-                }
             },
         },
     ),
@@ -1874,116 +1780,83 @@ for label, doc in mcp_valid:
 
 mcp_invalid = [
     (
-        "hardened print const violated (allow_unapproved_gcode=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"print": {"mode": "prompt-user", "allow_unapproved_gcode": True}}},
+        "fail_closed_on_invalid=false rejected (Pillar 2 invariant)",
+        {"schema_version": 1, "fail_closed_on_invalid": False},
     ),
     (
-        "invalid extra property on known service (print)",
-        {"schema_version": 1, "default_action": "off", "services": {"print": {"mode": "prompt-user", "bogus_extra": True}}},
+        "legacy default_action='off' rejected",
+        {"schema_version": 1, "default_action": "off"},
     ),
     (
-        "drop-in service missing required mode",
-        {"schema_version": 1, "default_action": "off", "services": {"synth": {}}},
+        "unknown top-level key rejected",
+        {"schema_version": 1, "unknown_top": True},
+    ),
+    (
+        "invalid extra property on service (print)",
+        {"schema_version": 1, "services": {"print": {"mode": "prompt-user", "bogus_extra": True}}},
+    ),
+    (
+        "removed hardcoded const lock rejected on print",
+        {"schema_version": 1, "services": {"print": {"mode": "prompt-user", "allow_unapproved_gcode": False}}},
+    ),
+    (
+        "removed hardcoded const lock rejected on room",
+        {"schema_version": 1, "services": {"room": {"mode": "read-only", "allow_unapproved_start_room": False}}},
     ),
     (
         "drop-in service invalid mode",
-        {"schema_version": 1, "default_action": "off", "services": {"synth": {"mode": "root"}}},
+        {"schema_version": 1, "services": {"synth": {"mode": "root"}}},
+    ),
+    (
+        "legacy off mode rejected on service",
+        {"schema_version": 1, "services": {"speak": {"mode": "off"}}},
     ),
     (
         "invalid uppercase service key in services",
-        {"schema_version": 1, "default_action": "off", "services": {"BadService": {"mode": "off"}}},
+        {"schema_version": 1, "services": {"BadService": {"mode": "deny"}}},
     ),
     (
         "traversal service key in services",
-        {"schema_version": 1, "default_action": "off", "services": {"../evil": {"mode": "off"}}},
+        {"schema_version": 1, "services": {"../etc": {"mode": "deny"}}},
+    ),
+    (
+        "invalid service action key (uppercase)",
+        {"schema_version": 1, "services": {"print": {"actions": {"StartPrint": "deny"}}}},
+    ),
+    (
+        "invalid service action decision ('read-only' is serviceTier, not actionDecision)",
+        {"schema_version": 1, "services": {"print": {"actions": {"start_print": "read-only"}}}},
+    ),
+    (
+        "invalid top-level action key (missing owo_ prefix)",
+        {"schema_version": 1, "actions": {"print_start": "deny"}},
+    ),
+    (
+        "invalid top-level action decision",
+        {"schema_version": 1, "actions": {"owo_print_start": "off"}},
     ),
     (
         "invalid service key in profiles.*.services",
-        {"schema_version": 1, "default_action": "off", "profiles": {"dev": {"services": {"BadService": "off"}}}},
+        {"schema_version": 1, "profiles": {"dev": {"services": {"BadService": "deny"}}}},
     ),
     (
         "invalid policy tier in profiles.*.services",
-        {"schema_version": 1, "default_action": "off", "profiles": {"dev": {"services": {"synth": "root"}}}},
-    ),
-    (
-        "hardened engine const violated (allow_unapproved_baseline_update=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_baseline_update": True}}},
-    ),
-    (
-        "hardened engine const violated (allow_unapproved_publish_wasm=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_publish_wasm": True}}},
-    ),
-    (
-        "hardened engine const violated (allow_unapproved_config_write=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_unapproved_config_write": True}}},
-    ),
-    (
-        "hardened engine const violated (allow_network_access=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_network_access": True}}},
-    ),
-    (
-        "hardened engine missing required mode",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {}}},
-    ),
-    (
-        "unknown capability flag in services.engine",
-        {"schema_version": 1, "default_action": "off", "services": {"engine": {"mode": "read-only", "allow_debug_eval": True}}},
+        {"schema_version": 1, "profiles": {"dev": {"services": {"synth": "root"}}}},
     ),
     (
         "unknown property in profiles.engine",
-        {"schema_version": 1, "default_action": "off", "profiles": {"engine": {"services": {"engine": "read-only"}, "unknown_flag": True}}},
+        {"schema_version": 1, "profiles": {"engine": {"services": {"engine": "read-only"}, "unknown_flag": True}}},
     ),
     (
-        "hardened pixel const violated (allow_unapproved_baseline_overwrite=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_baseline_overwrite": True}}},
-    ),
-    (
-        "hardened pixel const violated (allow_unapproved_outside_workspace_export=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_outside_workspace_export": True}}},
-    ),
-    (
-        "hardened pixel const violated (allow_unapproved_config_write=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_unapproved_config_write": True}}},
-    ),
-    (
-        "hardened pixel const violated (allow_network_access=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_network_access": True}}},
-    ),
-    (
-        "hardened pixel missing required mode",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {}}},
-    ),
-    (
-        "unknown capability flag in services.pixel",
-        {"schema_version": 1, "default_action": "off", "services": {"pixel": {"mode": "read-only", "allow_bypass_takeover_lock": True}}},
-    ),
-    (
-        "hardened room const violated (allow_unapproved_start_room=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_start_room": True}}},
-    ),
-    (
-        "hardened room const violated (allow_unapproved_admit_peer=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_admit_peer": True}}},
-    ),
-    (
-        "hardened room const violated (allow_unapproved_share_terminal=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_share_terminal": True}}},
-    ),
-    (
-        "hardened room const violated (allow_unapproved_config_write=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_unapproved_config_write": True}}},
-    ),
-    (
-        "hardened room const violated (allow_cloud_relay=true)",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_cloud_relay": True}}},
-    ),
-    (
-        "hardened room missing required mode",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {}}},
-    ),
-    (
-        "unknown capability flag in services.room",
-        {"schema_version": 1, "default_action": "off", "services": {"room": {"mode": "read-only", "allow_silent_join": True}}},
+        "oversized tool_allowlist (> 128 items) rejected",
+        {
+            "schema_version": 1,
+            "profiles": {
+                "dev": {
+                    "tool_allowlist": [f"owo_mux_tool_{i}" for i in range(129)],
+                }
+            },
+        },
     ),
 ]
 for label, doc in mcp_invalid:
@@ -3127,9 +3000,9 @@ def validate_room_registration(docs):
         "serve",
         "lan",
         "custom",
-        "ReadOnly",
-        "PromptUser",
-        "AllowSafety",
+        "read_only",
+        "privileged",
+        "Kill-Switch",
         "owo_room_start",
         "owo_room_admit_peer",
         "owo_room_share_terminal",
@@ -3599,6 +3472,172 @@ then
   pass "products/owo-mux.md codifies owo://room/join#<payload>, recording indicator, open-world --surface, and Phase 3 PTY seam"
 else
   fail "products/owo-mux.md OwO Room hooks validation failed"
+fi
+
+# Test 29: Tier 3 Policy-Precedence Matrix Simulation (6-layer default-open mcp-policy.toml contract, schema-validated)
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import stat
+import sys
+import tempfile
+
+repo_root = pathlib.Path(sys.argv[1])
+test_root = pathlib.Path(sys.argv[2])
+mcp_schema = json.loads((repo_root / "schemas" / "v1" / "mcp-policy.schema.json").read_text(encoding="utf-8"))
+
+spec = importlib.util.spec_from_file_location("schema_validator", test_root / "schema_validator.py")
+sv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sv)
+
+STRICTNESS = {"allow": 0, "prompt-user": 1, "deny": 2}
+
+def stricter(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return a if STRICTNESS[a] >= STRICTNESS[b] else b
+
+def evaluate_policy(policy_path, service, action, risk_tier, profile=None, approval_token=None, used_tokens=None):
+    used_tokens = used_tokens if used_tokens is not None else set()
+    wire = f"owo_{service}_{action}"
+    if policy_path is None or not os.path.lexists(policy_path):
+        policy = {"schema_version": 1}
+    else:
+        st = os.lstat(policy_path)
+        if stat.S_ISLNK(st.st_mode) or (st.st_mode & 0o022) != 0:
+            return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
+        try:
+            policy = json.loads(pathlib.Path(policy_path).read_text(encoding="utf-8"))
+        except Exception:
+            return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
+        if sv.validate(mcp_schema, mcp_schema, policy):
+            return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
+
+    prof = (policy.get("profiles") or {}).get(profile) if profile else None
+    decision = None
+    if prof and wire in (prof.get("tool_denylist") or []):
+        decision = "deny"
+    elif prof and prof.get("tool_allowlist") and wire not in prof["tool_allowlist"]:
+        decision = "deny"
+    elif prof and wire in (prof.get("actions") or {}):
+        decision = prof["actions"][wire]
+    else:
+        top_act = (policy.get("actions") or {}).get(wire)
+        svc_act = ((policy.get("services") or {}).get(service) or {}).get("actions", {}).get(action)
+        merged_act = stricter(top_act, svc_act)
+        if merged_act is not None:
+            decision = merged_act
+        elif prof and service in (prof.get("services") or {}):
+            decision = prof["services"][service]
+        elif service in (policy.get("services") or {}) and "mode" in policy["services"][service]:
+            decision = policy["services"][service]["mode"]
+        else:
+            decision = policy.get("default_action", "allow")
+
+    if decision == "deny":
+        return {"decision": "deny", "code": "POLICY_DENIED"}
+    if decision == "read-only":
+        return {"decision": "allow", "code": "OK"} if risk_tier == "read_only" else {"decision": "deny", "code": "POLICY_DENIED"}
+    if decision == "prompt-user":
+        expected_tok = "apr_" + hashlib.sha256(wire.encode()).hexdigest()[:32]
+        if approval_token is None:
+            return {"decision": "prompt-user", "code": "APPROVAL_REQUIRED", "approval_id": expected_tok}
+        if approval_token != expected_tok or approval_token in used_tokens:
+            return {"decision": "deny", "code": "UNAUTHORIZED"}
+        used_tokens.add(approval_token)
+        return {"decision": "allow", "code": "OK", "consumed": expected_tok}
+    return {"decision": "allow", "code": "OK"}
+
+with tempfile.TemporaryDirectory(dir=test_root) as td:
+    td_path = pathlib.Path(td)
+    # 1. Absent file -> allow (even for physical commands)
+    assert evaluate_policy(td_path / "missing.json", "print", "start_print", "physical")["code"] == "OK"
+
+    # 2. Malformed / schema-invalid / symlinked / group-or-world-writable (0o022) existing file -> fail closed to deny
+    bad_json = td_path / "malformed.json"
+    bad_json.write_text("{not valid json", encoding="utf-8")
+    os.chmod(bad_json, 0o600)
+    assert evaluate_policy(bad_json, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    bad_schema = td_path / "bad-schema.json"
+    bad_schema.write_text(json.dumps({"schema_version": 1, "fail_closed_on_invalid": False}), encoding="utf-8")
+    os.chmod(bad_schema, 0o600)
+    assert evaluate_policy(bad_schema, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    good_target = td_path / "target.json"
+    good_target.write_text('{"schema_version": 1}', encoding="utf-8")
+    os.chmod(good_target, 0o600)
+    sym_file = td_path / "symlink.json"
+    os.symlink(good_target, sym_file)
+    assert evaluate_policy(sym_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    wide_file = td_path / "wide.json"
+    wide_file.write_text('{"schema_version": 1}', encoding="utf-8")
+    os.chmod(wide_file, 0o664)
+    assert evaluate_policy(wide_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+    os.chmod(wide_file, 0o602)
+    assert evaluate_policy(wide_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    # 3-6. Full 6-layer precedence matrix (validated against live schemas/v1/mcp-policy.schema.json)
+    pol_doc = {
+        "schema_version": 1,
+        "services": {
+            "engine": {"mode": "read-only"},
+            "print": {"mode": "allow", "actions": {"start_print": "prompt-user", "send_gcode": "allow"}},
+        },
+        "actions": {
+            "owo_print_send_gcode": "deny",
+            "owo_print_start_print": "allow",
+        },
+        "profiles": {
+            "dev": {
+                "services": {"engine": "allow"},
+                "actions": {"owo_print_start_print": "allow"},
+                "tool_denylist": ["owo_engine_build_publish_wasm"],
+            },
+            "strict": {
+                "tool_allowlist": ["owo_engine_scene_query"],
+            },
+        },
+    }
+    errs = sv.validate(mcp_schema, mcp_schema, pol_doc)
+    assert not errs, f"sim policy doc failed live schema validation: {errs}"
+    pol_file = td_path / "policy.json"
+    pol_file.write_text(json.dumps(pol_doc), encoding="utf-8")
+    os.chmod(pol_file, 0o600)
+
+    # read-only tier: read_only allowed, write denied
+    assert evaluate_policy(pol_file, "engine", "scene_query", "read_only")["code"] == "OK"
+    assert evaluate_policy(pol_file, "engine", "scene_mutate", "write")["code"] == "POLICY_DENIED"
+
+    # conflicting top-level vs service action rules: stricter wins (deny > prompt-user > allow)
+    assert evaluate_policy(pol_file, "print", "send_gcode", "physical")["code"] == "POLICY_DENIED"
+    staged = evaluate_policy(pol_file, "print", "start_print", "physical")
+    assert staged["code"] == "APPROVAL_REQUIRED" and staged["approval_id"].startswith("apr_")
+
+    # prompt-user single-use token consume + replay rejection
+    used = set()
+    tok = staged["approval_id"]
+    assert evaluate_policy(pol_file, "print", "start_print", "physical", approval_token=tok, used_tokens=used)["code"] == "OK"
+    assert evaluate_policy(pol_file, "print", "start_print", "physical", approval_token=tok, used_tokens=used)["code"] == "UNAUTHORIZED"
+
+    # profile.services overrides service.mode; profile.actions overrides top-level/service actions;
+    # profile.tool_denylist beats all; non-empty profile.tool_allowlist denies unlisted tools
+    assert evaluate_policy(pol_file, "engine", "scene_mutate", "write", profile="dev")["code"] == "OK"
+    assert evaluate_policy(pol_file, "print", "start_print", "physical", profile="dev")["code"] == "OK"
+    assert evaluate_policy(pol_file, "engine", "build_publish_wasm", "privileged", profile="dev")["code"] == "POLICY_DENIED"
+    assert evaluate_policy(pol_file, "engine", "scene_query", "read_only", profile="strict")["code"] == "OK"
+    assert evaluate_policy(pol_file, "engine", "scene_mutate", "write", profile="strict")["code"] == "POLICY_DENIED"
+PY
+then
+  pass "6-layer mcp-policy.toml precedence matrix simulation passes (absent->allow, invalid/symlink/0o022->deny, stricter action merge, prompt-user single-use token, profile overrides)"
+else
+  fail "6-layer mcp-policy.toml precedence matrix simulation failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"

@@ -189,28 +189,33 @@ jobs:
 
           assert not validate(cm, cm, {
               "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
-              "binary_path": "libexec/owo-synthd", "default_policy_tier": "off",
+              "binary_path": "libexec/owo-synthd",
               "purge_metadata": {"runtime_dir": "synth"},
               "ui_surface": {"surface": "synth", "title": "Synth", "description": "Audio synth", "bundle_dir": "ui"},
               "cold_start": {"kind": "libexec"},
           })
           assert not validate(cm, cm, {
               "schema_version": 1, "service_id": "engine", "display_name": "OwO Engine",
-              "binary_path": "libexec/owo-engined", "default_policy_tier": "read-only",
+              "binary_path": "libexec/owo-engined", "default_policy_tier": "allow",
               "purge_metadata": {"runtime_dir": "engine"},
               "csp_opt_in": ["wasm-unsafe-eval"],
               "supports_mux_metal_stage": True,
           })
           assert not validate(cm, cm, {
               "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
-              "binary_path": "libexec/owo-synthd", "default_policy_tier": "off",
+              "binary_path": "libexec/owo-synthd", "default_policy_tier": "deny",
               "purge_metadata": {"runtime_dir": "synth"},
               "csp_opt_in": [],
               "supports_mux_metal_stage": False,
           })
           assert validate(cm, cm, {
               "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
-              "binary_path": "../evil", "default_policy_tier": "off",
+              "binary_path": "libexec/owo-synthd", "default_policy_tier": "off",
+              "purge_metadata": {"runtime_dir": "synth"},
+          })
+          assert validate(cm, cm, {
+              "schema_version": 1, "service_id": "synth", "display_name": "OwO Synth",
+              "binary_path": "../evil", "default_policy_tier": "allow",
               "purge_metadata": {"runtime_dir": "synth"},
           })
           for bad_cm in (
@@ -233,73 +238,53 @@ jobs:
           assert not validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": False, "auto_apply": False}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"auto_check": "nope"}})
           assert validate(owo, owo, {"schema_version": 1, "updates": {"unknown": True}})
+          assert not validate(mcp, mcp, {"schema_version": 1})
           assert not validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
+              "schema_version": 1,
+              "default_action": "allow",
+              "fail_closed_on_invalid": True,
+              "immutable_via_mcp": False,
               "services": {
-                  "print": {"mode": "prompt-user", "allow_unapproved_gcode": False},
+                  "print": {"mode": "allow", "actions": {"start_print": "prompt-user", "send_gcode": "deny"}},
+                  "mux": {"mode": "allow", "deny_pty_descendants": True},
+                  "speak": {"mode": "prompt-user", "require_touch_id": True},
+                  "room": {"mode": "read-only", "actions": {"start": "prompt-user", "stop": "allow"}},
+                  "engine": {},
+                  "pixel": {"mode": "allow"},
                   "synth": {"mode": "read-only"},
               },
-              "profiles": {"dev": {"services": {"print": "prompt-user", "synth": "read-only"}}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"print": {"mode": "prompt-user", "extra_prop": True}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"BadKey": {"mode": "off"}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "profiles": {"dev": {"services": {"BadKey": "off"}}},
-          })
-          assert not validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"engine": {"mode": "read-only"}},
-          })
-          assert not validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {
-                  "engine": {
-                      "mode": "read-only",
-                      "allow_unapproved_baseline_update": False,
-                      "allow_unapproved_publish_wasm": False,
-                      "allow_unapproved_config_write": False,
-                      "allow_network_access": False,
-                  },
-                  "control": {"mode": "prompt-user", "require_approval_for_writes": True},
-                  "maker": {"mode": "read-only", "allow_cloud_upload": False, "allow_unapproved_writes": False},
+              "actions": {
+                  "owo_print_send_gcode": "deny",
+                  "owo_control_apply_update": "prompt-user",
               },
               "profiles": {
+                  "dev": {
+                      "description": "OwO Dev profile",
+                      "services": {"print": "prompt-user", "room": "allow", "synth": "read-only"},
+                      "actions": {"owo_room_admit_peer": "prompt-user"},
+                      "tool_allowlist": ["owo_room_status", "owo_room_stop"],
+                      "tool_denylist": ["owo_print_send_gcode"],
+                  },
                   "engine": {
                       "description": "OwO Engine profile",
-                      "services": {"engine": "read-only", "control": "prompt-user", "maker": "read-only"},
+                      "services": {"engine": "allow", "pixel": "allow", "maker": "read-only"},
                       "tool_allowlist": ["owo_engine_scene_query", "owo_engine_sim_run"],
-                  }
+                  },
               },
           })
-          for lock in (
-              "allow_unapproved_baseline_update",
-              "allow_unapproved_publish_wasm",
-              "allow_unapproved_config_write",
-              "allow_network_access",
-          ):
-              assert validate(mcp, mcp, {
-                  "schema_version": 1, "default_action": "off",
-                  "services": {"engine": {"mode": "read-only", lock: True}},
-              }), f"expected {lock}=True to fail"
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"engine": {}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"engine": {"mode": "read-only", "unknown_flag": True}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "profiles": {"engine": {"services": {"engine": "read-only"}, "extra_prop": True}},
-          })
+          assert validate(mcp, mcp, {"schema_version": 1, "fail_closed_on_invalid": False})
+          assert validate(mcp, mcp, {"schema_version": 1, "default_action": "off"})
+          assert validate(mcp, mcp, {"schema_version": 1, "unknown_top": True})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"print": {"mode": "prompt-user", "extra_prop": True}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"print": {"mode": "prompt-user", "allow_unapproved_gcode": False}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"room": {"mode": "read-only", "allow_unapproved_start_room": False}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"BadKey": {"mode": "deny"}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"../etc": {"mode": "deny"}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "services": {"print": {"actions": {"start_print": "read-only"}}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "actions": {"bad_prefix_tool": "deny"}})
+          assert validate(mcp, mcp, {"schema_version": 1, "profiles": {"dev": {"services": {"BadKey": "deny"}}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "profiles": {"engine": {"services": {"engine": "read-only"}, "extra_prop": True}}})
+          assert validate(mcp, mcp, {"schema_version": 1, "profiles": {"dev": {"tool_allowlist": [f"owo_mux_t_{i}" for i in range(129)]}}})
           eng = json.loads((sdir / "engine.schema.json").read_text(encoding="utf-8"))
           assert not validate(eng, eng, {"schema_version": 1})
           assert not validate(eng, eng, {
@@ -319,36 +304,6 @@ jobs:
           assert validate(eng, eng, {"schema_version": 1, "sim": {"tick_rate_hz": 999}})
           assert validate(eng, eng, {"schema_version": 1, "render": {"max_visible_tris": 999999}})
           assert validate(eng, eng, {"schema_version": 1, "telemetry": {"local_only": False}})
-          assert not validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {
-                  "pixel": {
-                      "mode": "read-only",
-                      "allow_unapproved_baseline_overwrite": False,
-                      "allow_unapproved_outside_workspace_export": False,
-                      "allow_unapproved_config_write": False,
-                      "allow_network_access": False,
-                  }
-              },
-          })
-          for lock in (
-              "allow_unapproved_baseline_overwrite",
-              "allow_unapproved_outside_workspace_export",
-              "allow_unapproved_config_write",
-              "allow_network_access",
-          ):
-              assert validate(mcp, mcp, {
-                  "schema_version": 1, "default_action": "off",
-                  "services": {"pixel": {"mode": "read-only", lock: True}},
-              }), f"expected services.pixel.{lock}=True to fail"
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"pixel": {}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"pixel": {"mode": "read-only", "unknown_flag": True}},
-          })
           pix = json.loads((sdir / "pixel.schema.json").read_text(encoding="utf-8"))
           assert not validate(pix, pix, {"schema_version": 1})
           assert not validate(pix, pix, {
@@ -391,38 +346,6 @@ jobs:
           assert not validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/rev-1.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
           assert validate(hvs, shot_schema, {"path": "~/Library/Caches/owo/hardware/viewer-screenshots/../../etc/passwd.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
           assert validate(hvs, shot_schema, {"path": "/tmp/shot.png", "width": 1280, "height": 720, "revision": 1, "sha256": "a" * 64})
-          assert not validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {
-                  "room": {
-                      "mode": "read-only",
-                      "allow_unapproved_start_room": False,
-                      "allow_unapproved_admit_peer": False,
-                      "allow_unapproved_share_terminal": False,
-                      "allow_unapproved_config_write": False,
-                      "allow_cloud_relay": False,
-                  }
-              },
-          })
-          for lock in (
-              "allow_unapproved_start_room",
-              "allow_unapproved_admit_peer",
-              "allow_unapproved_share_terminal",
-              "allow_unapproved_config_write",
-              "allow_cloud_relay",
-          ):
-              assert validate(mcp, mcp, {
-                  "schema_version": 1, "default_action": "off",
-                  "services": {"room": {"mode": "read-only", lock: True}},
-              }), f"expected services.room.{lock}=True to fail"
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"room": {}},
-          })
-          assert validate(mcp, mcp, {
-              "schema_version": 1, "default_action": "off",
-              "services": {"room": {"mode": "read-only", "unknown_flag": True}},
-          })
           room = json.loads((sdir / "room.schema.json").read_text(encoding="utf-8"))
           assert not validate(room, room, {"schema_version": 1})
           assert not validate(room, room, {
