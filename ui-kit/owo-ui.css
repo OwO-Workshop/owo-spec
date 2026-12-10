@@ -219,11 +219,6 @@ code {
   display: inline-block;
 }
 
-.owo-product-badge[data-owo-state="idle"] .owo-product-badge-dot {
-  background: var(--owo-state-idle, #7c5cff);
-  box-shadow: 0 0 0 2px rgb(var(--owo-state-idle-rgb, 124 92 255) / 0.28);
-}
-
 .owo-product-badge[data-owo-state="thinking"] .owo-product-badge-dot {
   background: var(--owo-state-thinking, #39c5cf);
   box-shadow: 0 0 0 2px rgb(var(--owo-state-thinking-rgb, 57 197 207) / 0.28);
@@ -409,7 +404,7 @@ code {
   flex-shrink: 0;
 }
 
-.owo-kv-val {
+.owo-kv-row > .owo-kv-val {
   font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -431,6 +426,9 @@ code {
   .owo-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--owo-topbar-height, 52px) auto minmax(0, 1fr);
+  }
+  .owo-shell--no-sidebar {
+    grid-template-rows: var(--owo-topbar-height, 52px) minmax(0, 1fr);
   }
   .owo-shell--app {
     height: auto;
@@ -627,8 +625,6 @@ code {
 .owo-select:focus-visible,
 .owo-textarea:focus-visible {
   border-color: var(--owo-border-accent, #8db4ff);
-  outline: 2px solid var(--owo-border-accent, #8db4ff);
-  outline-offset: 1px;
 }
 
 .owo-input:disabled,
@@ -649,7 +645,8 @@ code {
   font-family: var(--owo-font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
 }
 
-.owo-textarea--mono {
+.owo-textarea--mono,
+.owo-textarea.owo-mono {
   font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
@@ -728,7 +725,6 @@ code {
 .owo-btn-icon {
   width: var(--owo-control-height, 36px);
   height: var(--owo-control-height, 36px);
-  min-height: var(--owo-control-height, 36px);
   padding: 0;
 }
 
@@ -760,8 +756,9 @@ code {
 }
 
 .owo-btn-danger:hover:not(:disabled) {
-  background: rgb(var(--owo-status-error-rgb, 255 106 92) / 0.24);
+  background: rgb(var(--owo-status-error-rgb, 255 106 92) / 0.14);
   border-color: var(--owo-status-error, #ff6a5c);
+  box-shadow: inset 0 0 0 1px var(--owo-status-error, #ff6a5c);
 }
 
 .owo-btn-ghost {
@@ -892,6 +889,8 @@ code {
 
 .owo-modal-backdrop > .owo-approval {
   width: min(560px, 100%);
+  max-height: calc(100dvh - 2 * var(--owo-canvas-pad, 20px));
+  overflow-y: auto;
   box-shadow: var(--owo-shadow-elevated, 0 8px 24px rgba(0, 0, 0, 0.35));
 }
 

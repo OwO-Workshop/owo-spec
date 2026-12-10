@@ -414,6 +414,9 @@ test('Fuzz: mountProductBadge() rejects external, protocol-relative, javascript:
     'https://evil.example/icons',
     'http://127.0.0.1:9999/icons',
     '//evil.example/icons',
+    '\\\\evil.example/icons',
+    '/icons?redirect=1',
+    '/icons#frag',
     'javascript:alert(1)',
     'data:image/svg+xml,<svg/>',
     '../../../etc/passwd',
@@ -427,6 +430,15 @@ test('Fuzz: mountProductBadge() rejects external, protocol-relative, javascript:
       `expected iconBase rejection for ${JSON.stringify(iconBase)}`
     );
   }
+  // Root iconBase '/' is valid and resolves to /<slug>.svg
+  const rootHandle = OwOUI.mountProductBadge({
+    slug: 'owo-control',
+    name: 'OwO Control',
+    iconBase: '/',
+    container,
+  });
+  assert.equal(rootHandle.element.querySelector('.owo-product-badge-icon').getAttribute('src'), '/owo-control.svg');
+  rootHandle.element.remove();
   assert.equal(container.children.length, 0);
 });
 
