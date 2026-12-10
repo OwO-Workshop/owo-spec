@@ -41,6 +41,7 @@ EXPECTED_SCHEMAS = [
     "health.schema.json",
     "hello.schema.json",
     "job.schema.json",
+    "lifecycle.schema.json",
     "state.schema.json",
     "theme-config.schema.json",
     "ui.schema.json",
@@ -514,8 +515,20 @@ def check_semver_parity_and_compat_policy(repo_root: pathlib.Path, registry: Sch
             registry.by_name["ui.schema.json"]["$defs"]["uiOpenResult"],
         ),
         (
+            "ui.schema.json#/$defs/uiCloseResult",
+            registry.by_name["ui.schema.json"]["$defs"]["uiCloseResult"],
+        ),
+        (
             "ui.schema.json#/$defs/uiActiveSurfaceResult",
             registry.by_name["ui.schema.json"]["$defs"]["uiActiveSurfaceResult"],
+        ),
+        (
+            "lifecycle.schema.json#/$defs/lifecycleCloseWindowsResult",
+            registry.by_name["lifecycle.schema.json"]["$defs"]["lifecycleCloseWindowsResult"],
+        ),
+        (
+            "lifecycle.schema.json#/$defs/lifecycleQuitResult",
+            registry.by_name["lifecycle.schema.json"]["$defs"]["lifecycleQuitResult"],
         ),
         (
             "component.schema.json#/$defs/componentListResult",

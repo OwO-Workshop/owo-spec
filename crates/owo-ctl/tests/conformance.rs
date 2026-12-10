@@ -14,7 +14,7 @@ use std::time::Duration;
 use owo_ctl::{
     AbilitiesGetParams, AbilitiesGetResult, AbilityManifest, ApprovalCancelParams, ApprovalState,
     ApprovalStatusParams, ApprovalStatusResult, ArtifactRef, AuditToken, BackoffConfig,
-    ClientIdentity, CommandInvokeParams, CommandInvokeResult, CommandSpec, ComponentActionParams,
+    CAPABILITY_LIFECYCLE, ClientIdentity, CommandInvokeParams, CommandInvokeResult, CommandSpec, ComponentActionParams,
     ComponentActionResult, ComponentInfo, ComponentListResult, ComponentState, ConfigChangedParams,
     ConfigGetParams, ConfigGetResult, ConfigSetParams, ConfigSetResult, ConfigValidateParams,
     ConfigValidateResult, ConfigValidationIssue, CtlClient, CtlError, CtlServerSession,
@@ -22,14 +22,17 @@ use owo_ctl::{
     EventSubscribeParams, FrameDecoder, HealthGetParams, HealthGetResult, HealthReportParams,
     HelloParams, HelloResult, HelloSnapshot, HubDrainingParams, HubDrainingReason, HubHandoffMode,
     INVALID_AUDIT_TOKEN, JobCancelParams, JobCancelResult, JobProgressParams, JobState,
-    JobStatusParams, JobStatusResult, LEGACY_V1_VERSION_STR, MAX_FRAME_BYTES, MAX_JSON_DEPTH,
+    JobStatusParams, JobStatusResult, LEGACY_V1_VERSION_STR, LifecycleCloseWindowsParams,
+    LifecycleCloseWindowsResult, LifecycleQuitParams, LifecycleQuitResult, MAX_FRAME_BYTES,
+    MAX_JSON_DEPTH,
     MAX_STATE_PAYLOAD_BYTES, MAX_SUN_PATH_BYTES, MIN_PROTOCOL_VERSION, PROTOCOL_NAME,
     PROTOCOL_VERSION, PeerAuthPolicy, PeerCodeSigningIdentity, PeerRole, PollInterest,
     ProductAbilitiesRecord, ProtocolCompat, ProtocolTransport, ProtocolVersion, ReconnectMachine,
     ReconnectState, RegisterParams, RiskTier, ServerConfig, ServiceHealthStatus, SplitStream,
     StateDeltaParams, StateEntry, StateGetParams, StateGetResult, StatePublishParams,
     StateWatchParams, StateWatchResult, SummaryState, SurfaceSpec, ThemePreset, ThemeSetParams,
-    UiActiveSurfaceParams, UiActiveSurfaceResult, UiMode, UiOpenParams, UiOpenResult,
+    UiActiveSurfaceParams, UiActiveSurfaceResult, UiCloseParams, UiCloseResult, UiMode,
+    UiOpenParams, UiOpenResult,
     UpdateApplyParams, UpdateApplyResult, UpdateChannel, UpdateCheckMode, UpdateCheckParams,
     UpdateCheckResult, UpdateDrainParams, UpdateDrainResult, UpdatePrepareParams,
     UpdatePrepareResult, UpdateServiceDiff, check_json_depth, classify_compat, decode_frame,
@@ -357,8 +360,32 @@ fn golden_valid_frames_roundtrip_and_typed_models() -> TestResult {
                     let parsed: UiOpenParams = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
+                "ui.schema.json#/$defs/uiCloseParams" => {
+                    let parsed: UiCloseParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "ui.schema.json#/$defs/uiCloseResult" => {
+                    let parsed: UiCloseResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
                 "ui.schema.json#/$defs/uiActiveSurfaceResult" => {
                     let parsed: UiActiveSurfaceResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "lifecycle.schema.json#/$defs/lifecycleCloseWindowsParams" => {
+                    let parsed: LifecycleCloseWindowsParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "lifecycle.schema.json#/$defs/lifecycleCloseWindowsResult" => {
+                    let parsed: LifecycleCloseWindowsResult = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "lifecycle.schema.json#/$defs/lifecycleQuitParams" => {
+                    let parsed: LifecycleQuitParams = serde_json::from_value(payload_val)?;
+                    parsed.validate()?;
+                }
+                "lifecycle.schema.json#/$defs/lifecycleQuitResult" => {
+                    let parsed: LifecycleQuitResult = serde_json::from_value(payload_val)?;
                     parsed.validate()?;
                 }
                 "component.schema.json#/$defs/componentActionParams" => {
@@ -561,6 +588,26 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         }
                         "approval.schema.json#/$defs/approvalStatusParams" => {
                             serde_json::from_value::<ApprovalStatusParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "ui.schema.json#/$defs/uiCloseParams" => {
+                            serde_json::from_value::<UiCloseParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "lifecycle.schema.json#/$defs/lifecycleCloseWindowsParams" => {
+                            serde_json::from_value::<LifecycleCloseWindowsParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "lifecycle.schema.json#/$defs/lifecycleQuitParams" => {
+                            serde_json::from_value::<LifecycleQuitParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "lifecycle.schema.json#/$defs/lifecycleQuitResult" => {
+                            serde_json::from_value::<LifecycleQuitResult>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
                                 .and_then(|p| p.validate())
                         }
@@ -3055,6 +3102,148 @@ fn v2_parity_adversarial_fuzz_fail_closed() -> TestResult {
         leaked_token.validate(),
         Err(CtlError::InvalidParams(_))
     ));
+
+    Ok(())
+}
+
+#[test]
+fn life_01_ui_close_and_lifecycle_hooks_validation() -> TestResult {
+    assert_eq!(CAPABILITY_LIFECYCLE, "lifecycle");
+
+    // Valid ui.close shapes
+    for ok_params in [
+        UiCloseParams {
+            surface: Some("config".into()),
+            all: None,
+        },
+        UiCloseParams {
+            surface: Some("config".into()),
+            all: Some(false),
+        },
+        UiCloseParams {
+            surface: None,
+            all: Some(true),
+        },
+    ] {
+        ok_params.validate()?;
+    }
+
+    // Invalid ui.close shapes: omitted, all=false only, conflicting surface+all=true, bad surface
+    for bad_params in [
+        UiCloseParams::default(),
+        UiCloseParams {
+            surface: None,
+            all: Some(false),
+        },
+        UiCloseParams {
+            surface: Some("config".into()),
+            all: Some(true),
+        },
+        UiCloseParams {
+            surface: Some("Bad/Surface".into()),
+            all: None,
+        },
+    ] {
+        assert!(
+            matches!(bad_params.validate(), Err(CtlError::InvalidParams(_))),
+            "expected invalid ui.close params to fail: {bad_params:?}"
+        );
+    }
+
+    // Unknown fields rejected on params, tolerated on results (forward-compat minor evolution)
+    assert!(
+        serde_json::from_value::<UiCloseParams>(serde_json::json!({"all": true, "extra": 1}))
+            .is_err()
+    );
+    let close_res: UiCloseResult =
+        serde_json::from_value(serde_json::json!({"closed_count": 3, "future_field": true}))?;
+    assert_eq!(close_res.closed_count, 3);
+    close_res.validate()?;
+
+    // lifecycle.close_windows valid & invalid shapes
+    LifecycleCloseWindowsParams {
+        surface: Some("mux".into()),
+        all: None,
+    }
+    .validate()?;
+    LifecycleCloseWindowsParams {
+        surface: None,
+        all: Some(true),
+    }
+    .validate()?;
+    assert!(LifecycleCloseWindowsParams::default().validate().is_err());
+    assert!(
+        LifecycleCloseWindowsParams {
+            surface: Some("mux".into()),
+            all: Some(true),
+        }
+        .validate()
+        .is_err()
+    );
+    let close_win_res: LifecycleCloseWindowsResult = serde_json::from_value(
+        serde_json::json!({"closed_count": 1, "hidden": true, "future_field": "ok"}),
+    )?;
+    assert_eq!(close_win_res.closed_count, 1);
+    assert_eq!(close_win_res.hidden, Some(true));
+    close_win_res.validate()?;
+
+    // lifecycle.quit params & ACK-before-exit result
+    LifecycleQuitParams::default().validate()?;
+    LifecycleQuitParams {
+        reason: Some("component_stop".into()),
+        deadline_ms: Some(5_000),
+    }
+    .validate()?;
+    for bad_quit in [
+        LifecycleQuitParams {
+            reason: Some(String::new()),
+            deadline_ms: None,
+        },
+        LifecycleQuitParams {
+            reason: Some("r".repeat(129)),
+            deadline_ms: None,
+        },
+        LifecycleQuitParams {
+            reason: None,
+            deadline_ms: Some(499),
+        },
+        LifecycleQuitParams {
+            reason: None,
+            deadline_ms: Some(60_001),
+        },
+    ] {
+        assert!(
+            bad_quit.validate().is_err(),
+            "expected invalid quit params: {bad_quit:?}"
+        );
+    }
+
+    let ack = LifecycleQuitResult::ack();
+    assert!(ack.accepted && ack.exiting);
+    ack.validate()?;
+    let ack_with_future: LifecycleQuitResult = serde_json::from_value(
+        serde_json::json!({"accepted": true, "exiting": true, "future_field": 1}),
+    )?;
+    ack_with_future.validate()?;
+    for bad_ack in [
+        LifecycleQuitResult {
+            accepted: false,
+            exiting: true,
+        },
+        LifecycleQuitResult {
+            accepted: true,
+            exiting: false,
+        },
+        LifecycleQuitResult {
+            accepted: false,
+            exiting: false,
+        },
+    ] {
+        assert!(
+            bad_ack.validate().is_err(),
+            "expected invalid quit ack: {bad_ack:?}"
+        );
+    }
 
     Ok(())
 }

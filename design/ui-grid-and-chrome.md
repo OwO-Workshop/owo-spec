@@ -293,7 +293,7 @@ Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](
 | **16 — Vector Art Buddies & Ambient** *(Pixel→Vector all 16, 6 variations, 6 theme palettes)* | 3 | `46:17` | [Open Page 16](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17) |
 
 ### Baseline Snapshot Archive ("Old Design UI")
-Archived at `/Volumes/Tabletop/Office/OwO/old-design-ui/` (25 PNGs incl. 13 live headless Metal captures + exact Git SHAs: `owo-mux@1eaf8a8fef`, `owo-spec@b7c6a412c5`).
+Archived locally under `old-design-ui/` (25 PNGs incl. 13 live headless Metal captures + exact Git SHAs: `owo-mux@1eaf8a8fef`, `owo-spec@b7c6a412c5`).
 
 ---
 
