@@ -260,7 +260,7 @@ done
 if [ -L "${SPEC_DIR}/assets/product-icons/manifest.json" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/manifest.json" ]; then
   die "spec directory missing regular file assets/product-icons/manifest.json: ${SPEC_DIR}"
 fi
-for required_icon_svg in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-engine owo-pixel owo-harness owo-monitor; do
+for required_icon_svg in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo-studio owo-macros owo-maker owo-print owo-engine owo-pixel owo-room owo-harness owo-monitor; do
   if [ -L "${SPEC_DIR}/assets/product-icons/svg/${required_icon_svg}.svg" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/svg/${required_icon_svg}.svg" ]; then
     die "spec directory missing regular file assets/product-icons/svg/${required_icon_svg}.svg: ${SPEC_DIR}"
   fi

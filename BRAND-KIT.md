@@ -166,8 +166,8 @@ Retired: the headless OwO Line ships no menu-bar status items, so this mark has 
 Master vector and macOS app icon sources live in the [The OwO Line — Product Icons](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons) Figma file (`fileKey: QxpkEf3wXU7xgzUz5RWovq`) and are mirrored into every downstream repository's `.owo-spec/assets/product-icons/` via `scripts/sync-spec.sh`:
 
 - **Shared chassis:** Anodized Black (`#101113`) superellipse squircle (`824/1024`, `n=5`) with a subtle `1 px` Satin Brass (`#C8A86B`) inner hairline rim or bottom brass skirt bar.
-- **`assets/product-icons/manifest.json` *(synced)*:** Machine-readable registry mapping all 12 product slugs to Figma `fileKey`, `nodeId`, SVG path, and `1024x1024` PNG path (where applicable).
-- **`assets/product-icons/svg/<slug>.svg` *(synced)*:** All 12 zero-network `256x256` vector product icons for WebView headers (`owo ui`), `OwO Mux` session chrome, repository READMEs, docs, and landing pages.
+- **`assets/product-icons/manifest.json` *(synced)*:** Machine-readable registry mapping all 15 product slugs to Figma `fileKey`, `nodeId`, SVG path, and `1024x1024` PNG path (where applicable).
+- **`assets/product-icons/svg/<slug>.svg` *(synced)*:** All 15 zero-network `256x256` vector product icons for WebView headers (`owo ui`), `OwO Mux` session chrome, repository READMEs, docs, and landing pages.
 - **`assets/product-icons/png/<slug>.png` *(synced)*:** `1024x1024` RGBA PNG masters for the 3 shipping macOS `.app` bundles (`OwO Mux.app`, `OwO Speak.app`, `OwO Macros.app`) used to build `.icns` iconsets.
 
 | Product | Slug | Figma `nodeId` | SVG (`.owo-spec/assets/product-icons/`) | `1024x1024` `.app` PNG |
@@ -182,6 +182,9 @@ Master vector and macOS app icon sources live in the [The OwO Line — Product I
 | **OwO Macros** | `owo-macros` | `4:210` | `svg/owo-macros.svg` | `png/owo-macros.png` |
 | **OwO Maker** | `owo-maker` | - | `svg/owo-maker.svg` | - |
 | **OwO Print** | `owo-print` | `4:225` | `svg/owo-print.svg` | - |
+| **OwO Engine** | `owo-engine` | - | `svg/owo-engine.svg` | - |
+| **OwO Pixel** | `owo-pixel` | - | `svg/owo-pixel.svg` | - |
+| **OwO Room** | `owo-room` | - | `svg/owo-room.svg` | - |
 | **OwO Harness** | `owo-harness` | `4:240` | `svg/owo-harness.svg` | - |
 | **OwO Monitor** | `owo-monitor` | `4:251` | `svg/owo-monitor.svg` | - |
 
@@ -283,7 +286,7 @@ Every repository in **The OwO Line** uses the canonical README template synced t
 | `OwO-Workshop/owo-print` | `.owo-spec/assets/product-icons/svg/owo-print.svg` | Layer 2 LAN-only 3D printer control & slicing |
 | `OwO-Workshop/owo-engine` | `.owo-spec/assets/product-icons/svg/owo-engine.svg` *(tracked in `SPEC-05`)* | Layer 2 deterministic fixed-point Rust game engine & editor |
 | `OwO-Workshop/owo-pixel` | `.owo-spec/assets/product-icons/svg/owo-pixel.svg` *(tracked in `PIX-SPEC-03`)* | Layer 2 local-first pixel art, animation & retro texture editor |
-| `OwO-Workshop/owo-room` | `.owo-spec/assets/product-icons/svg/owo-room.svg` *(tracked in `#91`)* | Layer 2 (Dev) local-first, zero-cloud direct P2P voice/video/screen-share & terminal co-working rooms |
+| `OwO-Workshop/owo-room` | `.owo-spec/assets/product-icons/svg/owo-room.svg` | Layer 2 (Dev) local-first, zero-cloud direct P2P voice/video/screen-share & terminal co-working rooms |
 | `OwO-Workshop/owo-harness` | `.owo-spec/assets/product-icons/svg/owo-harness.svg` + `.owo-spec/assets/product-icons/svg/owo-monitor.svg` | Layer 0 workflow harness (`owo-harness.svg` primary; `owo-monitor.svg` for Monitor section/pair) |
 
 #### Standard 6-Section README Cadence
