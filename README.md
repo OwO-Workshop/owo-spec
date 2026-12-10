@@ -94,6 +94,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [policies/security.md](policies/security.md) | Security-to-a-fault checklist, language safety rules, and CI gates | Yes |
 | [policies/release-and-versioning.md](policies/release-and-versioning.md) | SemVer `vX.Y.Z` tags, `SHA256SUMS.txt`, keyless SLSA Sigstore provenance, and CI self-verification | Yes |
 | [policies/apple-silicon-performance.md](policies/apple-silicon-performance.md) | Apple Silicon M-series build flags, Metal/Unified Memory, telemetry, and SIMD/asm gate | Yes |
+| [policies/native-first-governance.md](policies/native-first-governance.md) | Native-First 4-Question Vetting Gate, Universal Structural CI Ratchets, and 4-step cross-product audit playbook (Standards 1–7) | Yes |
 | [tokens/tokens.json](tokens/tokens.json) | Machine-readable colors (hex + RGB + ANSI), 6 avatar states, typography, spacing, borders | Yes |
 | [tokens/tokens.css](tokens/tokens.css) | Drop-in CSS custom properties matching `tokens.json` | Yes |
 | [themes/themes.json](themes/themes.json) | Canonical 9-preset shared color theme library (`owo_brass` default + 8 presets, hex/RGB, 6 states, ANSI-16) | Yes |
@@ -105,6 +106,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 16-character 2-color Pincer-family sprite atlas (`512x4096`), markers, manifest (`2.1.0`), 16 SVGs, strips, and generator | Yes (runtime sheet, markers, manifest & SVGs; `concepts/`, `strips/` & generator stay hub-only) |
 | [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 15 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
 | [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
+| [scripts/check-override-ratchet.template.py](scripts/check-override-ratchet.template.py) | Reusable stdlib-only Python 3 structural CI ratchet template (`< 15s` on `ubuntu-latest`, `--self-test` built in) | Hub only |
 | [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
 
 ## Propagation & Drift Checks
