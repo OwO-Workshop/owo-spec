@@ -52,11 +52,7 @@
           }
         },
         {
-          "required": ["mode", "public_url"],
-          "properties": {
-            "mode": { "const": "custom" },
-            "public_url": { "$ref": "#/$defs/httpsUrl" }
-          }
+          "required": ["public_url"]
         }
       ]
     },
@@ -138,22 +134,22 @@
             "type": "string",
             "minLength": 6,
             "maxLength": 512,
-            "pattern": "^(turns?|stuns?):[^\\x00-\\x20\\x7f]+$"
+            "pattern": "^(turns?|stuns?):(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*)(?::[0-9]{1,5})?(?:\\?transport=(?:udp|tcp))?$"
           },
-          "description": "Optional BYO TURN/STUN server URIs (turn:, turns:, stun:, stuns:; no whitespace or control characters)."
+          "description": "Optional BYO TURN/STUN server URIs (RFC 7064/7065 turn:, turns:, stun:, stuns: with host[:port][?transport=udp|tcp]; rejects embedded credentials, whitespace, and control characters)."
         },
         "username": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256,
-          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]*\\S[^\\x00-\\x1f\\x7f]*$",
           "description": "Non-secret BYO TURN username paired with the Keychain-stored credential."
         },
         "credential_keychain_service": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256,
-          "pattern": "^[A-Za-z0-9._-]+$",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
           "default": "dev.constdecimalserrno.owo-room.turn",
           "description": "macOS Keychain service name used to look up the BYO TURN credential (never stored in room.toml)."
         }
@@ -229,7 +225,7 @@
       "type": "string",
       "minLength": 9,
       "maxLength": 512,
-      "pattern": "^https://[^\\x00-\\x20\\x7f]+$"
+      "pattern": "^https://(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*)(?::[0-9]{1,5})?(?:/[^\\x00-\\x20\\x7f?#]*)?$"
     }
   }
 }
