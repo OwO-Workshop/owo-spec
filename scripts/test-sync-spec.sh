@@ -486,6 +486,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/CHARTER.md" "real owo-spec syn
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/security.md" "real owo-spec syncs policies/security.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/apple-silicon-performance.md" "real owo-spec syncs policies/apple-silicon-performance.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/release-and-versioning.md" "real owo-spec syncs policies/release-and-versioning.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/policies/logging.md" "real owo-spec syncs policies/logging.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/README.md" "real owo-spec syncs products/README.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-harness.md" "real owo-spec syncs products/owo-harness.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-control.md" "real owo-spec syncs products/owo-control.md"
