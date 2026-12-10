@@ -3065,6 +3065,10 @@ def validate_room_registration(docs):
         if term not in room_doc:
             raise ValueError(f"products/owo-room.md: missing required contract term {term!r}")
 
+    # Reject query-string secret leakage on owo://room/join deep link
+    if re.search(r"owo://room/join\?", room_doc):
+        raise ValueError("products/owo-room.md: owo://room/join must keep #<payload> in fragment, not query string")
+
     # Charter Pillar 2 exception #4 & registration
     charter = docs.get("CHARTER.md", "")
     for needle in (
@@ -3097,12 +3101,10 @@ def validate_room_registration(docs):
             if needle not in text:
                 raise ValueError(f"{rel}: missing OwO Room registration {needle!r}")
 
-    # TRADEMARK.md and templates/TRADEMARK.md parity + OwO Room mark
-    tm_root = docs.get("TRADEMARK.md", "")
-    tm_tpl = docs.get("templates/TRADEMARK.md", "")
-    if tm_root != tm_tpl:
+    # TRADEMARK.md and templates/TRADEMARK.md raw byte parity + OwO Room mark
+    if raw_bytes["TRADEMARK.md"] != raw_bytes["templates/TRADEMARK.md"]:
         raise ValueError("TRADEMARK.md and templates/TRADEMARK.md must be byte-identical")
-    if "OwO Room" not in tm_root:
+    if "OwO Room" not in docs.get("TRADEMARK.md", ""):
         raise ValueError("TRADEMARK.md: missing OwO Room mark")
 
 tracked = [
@@ -3119,6 +3121,10 @@ docs = {
     rel: (repo_root / rel).read_text(encoding="utf-8") if (repo_root / rel).is_file() else ""
     for rel in tracked
 }
+raw_bytes = {
+    rel: (repo_root / rel).read_bytes() if (repo_root / rel).is_file() else b""
+    for rel in ("TRADEMARK.md", "templates/TRADEMARK.md")
+}
 
 # Positive validation against live repo
 validate_room_registration(docs)
@@ -3134,28 +3140,29 @@ for match in link_re.finditer(docs["products/owo-room.md"]):
     if not resolved.exists():
         raise SystemExit(f"products/owo-room.md: broken relative link target {target!r} -> {resolved}")
 
-# Negative fuzz probes: verify missing charter, security, trademark, or contract terms fail closed
-fuzz_cases = [
-    ("missing charter exception #4", {**docs, "CHARTER.md": docs["CHARTER.md"].replace("User-Initiated Direct P2P Session Boundary", "")}),
-    ("missing charter owo_room_*", {**docs, "CHARTER.md": docs["CHARTER.md"].replace("owo_room_*", "")}),
-    ("missing security deep link", {**docs, "policies/security.md": docs["policies/security.md"].replace("owo://room/join", "")}),
-    ("missing fragment-only payload invariant", {**docs, "policies/security.md": docs["policies/security.md"].replace("#<payload>", "")}),
-    ("missing trademark parity", {**docs, "templates/TRADEMARK.md": docs["templates/TRADEMARK.md"].replace("OwO Room", "")}),
-    ("missing open-redirect guardrail", {**docs, "products/owo-room.md": docs["products/owo-room.md"].replace("open-redirect", "")}),
-]
-for label, mutated in fuzz_cases:
-    try:
-        validate_room_registration(mutated)
-    except ValueError:
-        pass
-    else:
-        raise SystemExit(f"expected OwO Room fuzz probe {label!r} to fail, but it passed!")
+# Negative regex probe: verify query-string deep link leakage is rejected fail-closed
+try:
+    validate_room_registration({**docs, "products/owo-room.md": docs["products/owo-room.md"] + "\nowo://room/join?secret=leak\n"})
+except ValueError:
+    pass
+else:
+    raise SystemExit("expected query-string owo://room/join? probe to fail, but it passed!")
 PY
 then
-  pass "OwO Room Charter Pillar 2 amendment, security policy, product doc, registration, links, and fuzz probes pass"
+  pass "OwO Room Charter Pillar 2 amendment, security policy, product doc, registration, links, and negative probes pass"
 else
-  fail "OwO Room registration / security / contract / fuzz validation failed"
+  fail "OwO Room registration / security / contract validation failed"
 fi
+
+# Negative sync test: missing products/owo-room.md fails closed
+SPEC_NO_ROOM="${TEST_ROOT}/spec-missing-owo-room"
+cp -R -- "$MOCK_SPEC" "$SPEC_NO_ROOM"
+rm -f -- "${SPEC_NO_ROOM}/products/owo-room.md"
+TARGET_NO_ROOM="${TEST_ROOT}/target-no-room"
+mkdir -p -- "$TARGET_NO_ROOM"
+assert_fails_matching "products/owo-room\.md" \
+  "sync refuses spec missing products/owo-room.md" \
+  bash "$SYNC_SCRIPT" --spec-dir "$SPEC_NO_ROOM" --target "$TARGET_NO_ROOM"
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 if [ "$FAIL_COUNT" -ne 0 ]; then

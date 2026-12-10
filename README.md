@@ -67,7 +67,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 
 | Persona Suite | Included Products | MCP Profile |
 |---|---|---|
-| **OwO Dev** | `owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros` | `owo mcp --profile dev` |
+| **OwO Dev** | `owo-control`, `owo-harness`, `owo-mux`, `owo-speak`, `owo-macros` (composes optionally with à-la-carte `owo-room`) | `owo mcp --profile dev` |
 | **OwO Maker** | `owo-maker`, `owo-print`, + official Figma MCP (used directly, no wrapper) | `owo mcp --profile maker` |
 | **OwO Hardware** | `owo-hardware-terminal`, `owo-hardware-pad` (`owo ui hardware` / `owo-hw-broker`) | `owo mcp --profile hardware` |
 | **OwO Engine** | `owo-engine` (composes optionally with `owo-pixel` + `owo-maker` + `owo-mux`) | `owo mcp --profile engine` |

@@ -89,7 +89,7 @@
 
 ### Shared `OwO Mux.app` Deep Link (`owo://room/join`)
 - Registered on **`OwO Mux.app`** as a scoped non-settings deep link under [`policies/security.md`](../policies/security.md) §9 (never a product-private settings scheme).
-- Invoking `owo://room/join?...` validates the parsed room ID and `https://` host origin fail-closed and **always opens a Join confirmation sheet** inside `OwO Mux` showing the room ID, target host origin, and mic/camera default-muted toggles. It **never auto-joins silently** and never transmits media or knocking requests until the human clicks **Join**.
+- Invoking `owo://room/join#<payload>` keeps the ephemeral join secret strictly in the URL fragment (never in query strings), validates the parsed room ID and `https://` host origin fail-closed, and **always opens a Join confirmation sheet** inside `OwO Mux` showing the room ID, target host origin, and mic/camera default-muted toggles. It **never auto-joins silently** and never transmits media or knocking requests until the human clicks **Join**.
 
 ### Ingress Modes (`funnel | serve | lan | custom`)
 
@@ -107,7 +107,7 @@ Installed at `$(brew --prefix)/share/owo/components/room.json` (validated agains
 - `ui_surface`: `{ "surface": "room", "title": "Room", "description": "Direct P2P voice, video, screen-share & terminal co-working", "bundle_dir": "ui" }`
 - `csp_opt_in`: `[]` (strict default-deny `script-src 'self'` on local `owo ui room` control plane), `supports_mux_metal_stage`: `false`
 - `cold_start`: `{ "kind": "libexec" }`
-- `purge_metadata`: `{ "runtime_dir": "room" }` (Tier-2 `--purge-data` deletes Keychain BYO TURN items first via `SecItemDelete`, then removes `~/Library/Application Support/owo/room/` and `~/.config/owo/room.toml`).
+- `purge_metadata`: `{ "runtime_dir": "room", "keychain_service": "dev.constdecimalserrno.owo-room.turn" }` (Tier-2 `--purge-data` deletes the Keychain BYO TURN item first via `SecItemDelete` using `keychain_service`, then removes `~/Library/Application Support/owo/room/` and `~/.config/owo/room.toml`).
 
 ---
 
