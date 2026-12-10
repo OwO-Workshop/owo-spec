@@ -2112,3 +2112,90 @@ fn adversarial_handshake_frames_fail_closed_without_panic() -> TestResult {
 
     Ok(())
 }
+
+#[test]
+fn default_open_policy_peer_auth_and_advisory_requires_approval() -> TestResult {
+    // PeerAuthPolicy::default() must leave reject_pty_descendants disabled (opt-in via mcp-policy.toml).
+    let default_policy = PeerAuthPolicy::default();
+    assert!(!default_policy.reject_pty_descendants);
+
+    // CommandSpec.requires_approval is advisory UI metadata only: an AbilityManifest containing
+    // requires_approval=true validates cleanly and CommandInvokeParams requires no approval_token.
+    let spec = CommandSpec {
+        name: "print.start_print".into(),
+        description: "Start a 3D print job".into(),
+        input_schema: Map::new(),
+        output_schema: Map::new(),
+        risk_tier: RiskTier::Physical,
+        requires_approval: true,
+    };
+    let manifest = AbilityManifest {
+        commands: vec![spec.clone()],
+        events: Vec::new(),
+        surfaces: Vec::new(),
+    };
+    manifest.validate()?;
+
+    let invoke = CommandInvokeParams {
+        command: spec.name,
+        arguments: Map::new(),
+        timeout_ms: Some(2500),
+        approval_token: None,
+    };
+    invoke.validate()?;
+
+    // Verify PTY descendant connections succeed (tagged CallerOrigin::PtyDescendant) under default
+    // PeerAuthPolicy and fail closed with PtyAncestryDenied only when reject_pty_descendants=true.
+    let tmp = TempTestDir::create("ctl-open")?;
+    let sock_path = tmp.path().join("owod.sock");
+    let current_pid = std::process::id() as i32;
+
+    let open_policy = PeerAuthPolicy {
+        mux_pids: vec![current_pid],
+        ..PeerAuthPolicy::default()
+    };
+    assert!(!open_policy.reject_pty_descendants);
+    let listener = CtlUnixListener::bind_with_policy(&sock_path, open_policy)?;
+    let sock_for_client = sock_path.clone();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let client_handle = thread::spawn(move || -> Result<(), String> {
+        let _stream = owo_ctl::connect_verified(&sock_for_client, Duration::from_secs(2))
+            .map_err(|e| e.to_string())?;
+        let _ = done_rx.recv();
+        Ok(())
+    });
+    let (_stream, peer) = listener.accept_verified()?;
+    assert_eq!(peer.origin, owo_ctl::CallerOrigin::PtyDescendant);
+    let _ = done_tx.send(());
+    client_handle
+        .join()
+        .map_err(|_| "client thread panicked")?
+        .map_err(|e| format!("client connect failed: {e}"))?;
+    drop(listener);
+
+    let strict_policy = PeerAuthPolicy {
+        mux_pids: vec![current_pid],
+        reject_pty_descendants: true,
+        ..PeerAuthPolicy::default()
+    };
+    let strict_sock = tmp.path().join("strict.sock");
+    let strict_listener = CtlUnixListener::bind_with_policy(&strict_sock, strict_policy)?;
+    let strict_sock_client = strict_sock.clone();
+    let (strict_tx, strict_rx) = std::sync::mpsc::channel::<()>();
+    let strict_client = thread::spawn(move || {
+        let _stream = owo_ctl::connect_verified(&strict_sock_client, Duration::from_secs(2));
+        let _ = strict_rx.recv();
+    });
+    match strict_listener.accept_verified() {
+        Err(CtlError::PtyAncestryDenied(_)) => {}
+        other => {
+            let _ = strict_tx.send(());
+            let _ = strict_client.join();
+            return Err(format!("expected PtyAncestryDenied, got {other:?}").into());
+        }
+    }
+    let _ = strict_tx.send(());
+    let _ = strict_client.join();
+
+    Ok(())
+}

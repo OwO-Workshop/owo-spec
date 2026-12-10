@@ -103,7 +103,7 @@
 ### Drop-In Component Manifest (`share/owo/components/room.json`)
 Installed at `$(brew --prefix)/share/owo/components/room.json` (validated against `schemas/v1/component-manifest.schema.json`) so `owo-control` / `owod` discovers **OwO Room** dynamically with zero central registry edits:
 - `service_id`: `"room"`, `display_name`: `"OwO Room"`, `binary_path`: `"libexec/owo-roomd"`
-- `default_policy_tier`: `"read-only"`
+- `default_policy_tier`: `"allow"` (optional; defaults to `"allow"` per Start-Free Default)
 - `ui_surface`: `{ "surface": "room", "title": "Room", "description": "Direct P2P voice, video, screen-share & terminal co-working", "bundle_dir": "ui" }`
 - `csp_opt_in`: `[]` (strict default-deny `script-src 'self'` on local `owo ui room` control plane), `supports_mux_metal_stage`: `false`
 - `cold_start`: `{ "kind": "libexec" }`
@@ -129,23 +129,23 @@ Installed at `$(brew --prefix)/share/owo/components/room.json` (validated agains
 
 Every room lifecycle, peer admission, media, co-working, and configuration action routes through the exact same core command layer across **CLI (`owo room <action>`)**, **MCP (`owo mcp --service room`)**, and **WebView (`owo ui room`, inside `OwO Mux` `--surface room` or loopback tab)**:
 
-| Pillar 5 Tier | MCP Tool (`owo_room_*`) | CLI Equivalent (`owo room ...`) | Purpose & Guardrails |
+| `risk_tier` (Advisory) | MCP Tool (`owo_room_*`) | CLI Equivalent (`owo room ...`) | Purpose & Guardrails |
 |---|---|---|---|
-| **`ReadOnly`** | `owo_room_status` | `status` | Inspect daemon state, active session status, ingress mode, idle timer, and `OwO Speak` REC broadcast state |
-| **`ReadOnly`** | `owo_room_list_peers` | `peers list` | List admitted peers, media/screen-share flags, and terminal co-working permissions |
-| **`ReadOnly`** | `owo_room_list_knocks` | `knocks list` | List pending knocking-room requests with peer display names, knock timestamps, and remaining TTL |
-| **`ReadOnly`** | `owo_room_get_join_link` | `link` | Return the active session's universal join link (`https://owoworkshop.dev/room/<id>#<payload>`) when a session is running |
-| **`ReadOnly`** | `owo_room_coworking_status` | `coworking status` | Inspect Phase 3 shared panes, mode (`off`/`read-only`/approved-input), and active remote input grants |
-| **`PromptUser`** | `owo_room_start` | `start` | Start a user-initiated room session and bind the ephemeral guest HTTPS/WSS plane (`allow_unapproved_start_room = false` lock; stages Micro-Approval Card showing ingress mode & `max_peers`) |
-| **`PromptUser`** | `owo_room_admit_peer` | `admit <knock_id>` | Admit a knocking guest into the active room (`allow_unapproved_admit_peer = false` lock; stages Micro-Approval Card showing guest identity & fingerprint) |
-| **`PromptUser`** | `owo_room_share_terminal` | `share-terminal <pane_id>` | Share an `OwO Mux` pane in Phase 3 read-only co-working (`allow_unapproved_share_terminal = false` lock; stages Micro-Approval Card showing pane title & cwd) |
-| **`PromptUser`** | `owo_room_grant_terminal_input` | `grant-input <pane_id> <peer_id>` | Grant revocable remote PTY input on an already-shared pane (`allow_unapproved_remote_input = false`; stages Micro-Approval Card) |
-| **`PromptUser`** | `owo_room_config_write` | `config set` | Update `~/.config/owo/room.toml` (`allow_unapproved_config_write = false` lock; stages exact TOML diff Micro-Approval Card; forbids plaintext TURN secrets) |
-| **`AllowSafety`** | `owo_room_stop` | `stop` | **Kill-switch:** immediately terminate the active room, disconnect all peers, and close all ephemeral listening sockets (restoring zero idle ports) |
-| **`AllowSafety`** | `owo_room_kick_peer` | `kick <peer_id>` | **Kill-switch:** immediately disconnect a peer, drop their WebRTC/WSS session, and revoke any co-working grants |
-| **`AllowSafety`** | `owo_room_reject_knock` | `reject <knock_id>` | **Kill-switch:** immediately reject and evict a pending knock from the lobby queue |
-| **`AllowSafety`** | `owo_room_revoke_terminal_share` | `revoke-terminal <pane_id>` | **Kill-switch:** immediately stop streaming a shared terminal pane and revoke all remote input grants |
-| **`AllowSafety`** | `owo_room_mute_local` | `mute` | **Kill-switch:** immediately mute local microphone/camera/screen-share tracks fail-closed |
+| **`read_only`** | `owo_room_status` | `status` | Inspect daemon state, active session status, ingress mode, idle timer, and `OwO Speak` REC broadcast state |
+| **`read_only`** | `owo_room_list_peers` | `peers list` | List admitted peers, media/screen-share flags, and terminal co-working permissions |
+| **`read_only`** | `owo_room_list_knocks` | `knocks list` | List pending knocking-room requests with peer display names, knock timestamps, and remaining TTL |
+| **`read_only`** | `owo_room_get_join_link` | `link` | Return the active session's universal join link (`https://owoworkshop.dev/room/<id>#<payload>`) when a session is running |
+| **`read_only`** | `owo_room_coworking_status` | `coworking status` | Inspect Phase 3 shared panes, mode (`off`/`read-only`/approved-input), and active remote input grants |
+| **`privileged`** | `owo_room_start` | `start` | Start a user-initiated room session and bind the ephemeral guest HTTPS/WSS plane (governed by `mcp-policy.toml`, default `allow`; opt-in `prompt-user` stages Micro-Approval Card showing ingress mode & `max_peers`) |
+| **`privileged`** | `owo_room_admit_peer` | `admit <knock_id>` | Admit a knocking guest into the active room (guests never auto-enter; governed by `mcp-policy.toml`, opt-in `prompt-user` stages Micro-Approval Card showing guest identity & fingerprint) |
+| **`privileged`** | `owo_room_share_terminal` | `share-terminal <pane_id>` | Share an `OwO Mux` pane in Phase 3 read-only co-working (governed by `mcp-policy.toml`, opt-in `prompt-user` stages Micro-Approval Card showing pane title & cwd) |
+| **`privileged`** | `owo_room_grant_terminal_input` | `grant-input <pane_id> <peer_id>` | Grant revocable remote PTY input on an already-shared pane (`allow_unapproved_remote_input = false` in `room.toml`; opt-in `prompt-user` stages Micro-Approval Card) |
+| **`write`** | `owo_room_config_write` | `config set` | Update `~/.config/owo/room.toml` (forbids plaintext TURN secrets; opt-in `prompt-user` stages exact TOML diff Micro-Approval Card) |
+| **`write`** (Kill-Switch) | `owo_room_stop` | `stop` | **Kill-switch:** immediately terminate the active room, disconnect all peers, and close all ephemeral listening sockets (restoring zero idle ports) |
+| **`write`** (Kill-Switch) | `owo_room_kick_peer` | `kick <peer_id>` | **Kill-switch:** immediately disconnect a peer, drop their WebRTC/WSS session, and revoke any co-working grants |
+| **`write`** (Kill-Switch) | `owo_room_reject_knock` | `reject <knock_id>` | **Kill-switch:** immediately reject and evict a pending knock from the lobby queue |
+| **`write`** (Kill-Switch) | `owo_room_revoke_terminal_share` | `revoke-terminal <pane_id>` | **Kill-switch:** immediately stop streaming a shared terminal pane and revoke all remote input grants |
+| **`write`** (Kill-Switch) | `owo_room_mute_local` | `mute` | **Kill-switch:** immediately mute local microphone/camera/screen-share tracks fail-closed |
 
 ---
 
@@ -153,7 +153,7 @@ Every room lifecycle, peer admission, media, co-working, and configuration actio
 
 | Tier (`RULE-030`) | Budget | Scope & Required Assertions | Enforcement |
 |---|---|---|---|
-| **1. Unit** | `< 1 s` | Universal join link parser & fragment-only `#<payload>` encoder, `owo-site` open-redirect URL validator (`https://` only), `owo://room/join` deep-link parser, ingress mode validation (`custom` requires `https://` `public_url`), lobby rate-limiter & TTL eviction, `services.room` policy locks | `cargo test` (`#![deny(warnings)]`, zero `.unwrap()` on untrusted input) |
+| **1. Unit** | `< 1 s` | Universal join link parser & fragment-only `#<payload>` encoder, `owo-site` open-redirect URL validator (`https://` only), `owo://room/join` deep-link parser, ingress mode validation (`custom` requires `https://` `public_url`), lobby rate-limiter & TTL eviction, `room.toml` Pillar 2 invariants | `cargo test` (`#![deny(warnings)]`, zero `.unwrap()` on untrusted input) |
 | **2. Integration** | `1–5 s` | `owo_room_*` 3-surface parity (`CLI <-> MCP <-> owo ui room`), zero-idle-port socket verification before start & after `owo_room_stop`, strict control-plane vs. guest-plane route isolation (guest listener rejects local control APIs), `OwO Speak` `state.watch` (`speak.runtime`) + Pillar 1 `speak/control.sock` fallback REC broadcast, Keychain-only BYO TURN lookup & RAM zeroization | Headless `owo-roomd` + `0600` `AF_UNIX` integration suite |
 | **3. Sim** | `2–10 s` | Simulated multi-peer knocking-room storm, `max_peers` / `max_pending_knocks` cap enforcement, `idle_shutdown_secs` auto-teardown, Phase 3 terminal co-working grant + instant `AllowSafety` kill-switch revocation, and `OwO Speak` REC toggle transitions | Deterministic session simulator (`--features sim`, zero sim symbols in release) |
 | **4. Agent Fuzzing** | `100k+` ops | Fuzz malformed `#<payload>` fragments, `owo://room/join` injection strings, open-redirect schemes (`javascript:`, `data:`, `//evil.tld`, CRLF), oversized WSS signaling frames, lobby flood / expired-knock replay, guest-to-control-plane route pivots, and prompt-injected MCP calls attempting silent `start`/`admit`/`share_terminal` | `OwO Harness` `agent-fuzzing` + corpus fuzzer |

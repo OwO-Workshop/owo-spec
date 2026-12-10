@@ -28,7 +28,7 @@ Every design choice, line of code, dependency, default setting, and CI check acr
    - Strictly `constdecimalserrno` / `OwO-Workshop` public identity (`ADR-0002`) - never commit real names, private emails, hostnames, Tailscale IPs, or local volume paths.
 5. **Mandatory Per-Product MCP & 100% Agent-User Action Parity:**
    - Every product exposes its own `0600` `AF_UNIX` `AbilityManifest` / Service RPC v1 surface using canonical underscore wire names (`owo_<service>_<action>`), routed through the single user-facing **`owo mcp`** stdio entry point (`owo mcp`, `owo mcp --service <product>`, `owo mcp --profile {dev,maker,hardware}`).
-   - Anything a human can do via CLI or `owo ui`, an agent can invoke via `owo mcp` (zero GUI-only capabilities). Privileged or physical trust-boundary actions resolve to `prompt-user` and stage a 1-click human **Micro-Approval Card** (via `owo ui`) or Touch ID confirmation.
+   - Anything a human can do via CLI or `owo ui`, an agent can invoke via `owo mcp` (zero GUI-only capabilities). Services default to `allow` (Start-Free Default); users can opt into `read-only`, `prompt-user` (staging a 1-click human **Micro-Approval Card** via `owo ui` or Touch ID), or `deny` per-service or per-action in `~/.config/owo/mcp-policy.toml`.
 6. **UX First & "Just Works":**
    - Zero manual setup tax: installing and launching any OwO app, CLI, or `owo ui` surface works immediately without hand-editing TOML files or fixing permissions.
    - Missing or legacy configs auto-bootstrap sensible defaults, auto-migrate cleanly on load, or offer a direct 1-click repair in plain English.

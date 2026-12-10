@@ -109,16 +109,16 @@ flowchart LR
     CONTROL -- "IOKit Vial HID (0xFF60/61)" --> PAD
     MUX -. "Mux Cmd-, & Quiet '+' -> owo ui <surface>" .-> CONTROL
 
-    MCP -- "AF_UNIX 0600 + PTY-ancestry guard" --> MUX
-    MCP -- "opt-in Touch ID 16 KiB lease" --> SPEAK
-    MCP -- "safe direct + prompt-user approvals" --> BROKER
-    MCP -- "read direct + write/exec prompt-user" --> MACROS
-    MCP -- "read/slice direct + physical prompt-user" --> PRINT
-    MCP -- "read/check direct + write prompt-user" --> MAKER
-    MCP -- "read/play/write + publish prompt-user" --> ENGINE
-    MCP -- "read/paint + takeover lock + prompt-user" --> PIXEL
-    MCP -- "read + AllowSafety kill + prompt-user" --> ROOM
-    MCP -- "owo_harness_* (read + prompt-user)" --> HARNESS
+    MCP -- "AF_UNIX 0600 + opt-in PTY-ancestry guard" --> MUX
+    MCP -- "AF_UNIX 0600 (default allow; opt-in Touch ID)" --> SPEAK
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> BROKER
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> MACROS
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> PRINT
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> MAKER
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> ENGINE
+    MCP -- "AF_UNIX 0600 (default allow; takeover lock)" --> PIXEL
+    MCP -- "AF_UNIX 0600 (default allow; opt-in prompt-user)" --> ROOM
+    MCP -- "owo_harness_* (default allow; opt-in prompt-user)" --> HARNESS
     SPEAK -. "state.watch speak.runtime / control.sock\n(mandatory visible REC broadcast)" .-> ROOM
     ROOM -. "owo://room/join confirm sheet +\nPhase 3 approved PTY co-working" .-> MUX
     MAKER -. "local .step/.stl exports" .-> PRINT
@@ -146,7 +146,7 @@ flowchart LR
    - Every OwO product's settings and configuration are accessible through **three equal surfaces**: **MCP** (`owo_<service>_*`), **standalone WebView** (`owo ui <surface>[/<path>]` in a hardened `127.0.0.1` loopback tab), and as an **`OwO Mux` Session** (`owo-ui://` over `0600` `AF_UNIX`, 0 TCP ports, including click-through from `--surface`-targeted External App Sessions). All WebView and Mux Session surfaces share The OwO Line's visual identity (`.owo-spec/tokens/`, `.owo-spec/themes/`, `.owo-spec/ui-kit/`) while displaying each product's own logo ([normative contract](owo-control.md#3a-owo-ui-launcher-contract-normative)).
    - Every OwO product MUST expose its own local `0600` `AF_UNIX` `AbilityManifest` / **Service RPC v1** surface (`owo_control_*` / `owo_config_*`, `owo_mux_*`, `owo_speak_*`, `owo_hardware_*`, `owo_macros_*`, `owo_print_*`, `owo_maker_*`, `owo_engine_*`, `owo_pixel_*`, `owo_room_*`, `owo_harness_*`), routed through **`owo mcp`** (`owo mcp`, `owo mcp --service <product>`, `owo mcp --profile {dev,maker,hardware,engine}`) as the sole user-facing MCP stdio entry point (with direct `control.sock` fallback when `owod` is absent). All user CLI commands dispatch through the sole `$PATH` **`owo`** CLI (`owo <service> <action>`); see [`products/owo-control.md` §3b](owo-control.md#3b-one-cli-dynamic-dispatch-cold-start-fallback--libexec-layout-normative).
    - Anything a human user can do in an OwO product MUST be invokable by an agent via MCP through the exact same core command layer — zero GUI-only capabilities.
-   - Everyday/non-destructive actions execute directly per `mcp-policy.toml`; privileged or trust-boundary actions (software installs, `mcp-policy.toml` edits, enabling `allow_orchestrate`, unlocking encrypted `OwO Speak` transcripts/vaults, destructive hardware resets/flashes, Vial EEPROM writes, and `OwO Print` physical actions `start_print` / `set_temps` / `stop_print` / `send_gcode`) remain 100% agent-invokable and resolve to **`prompt-user`**, staging the exact diff/action (including live bed camera frame, temps, and Vortek/AMS mapping for `OwO Print`) into a 1-click human **Micro-Approval Card** (`owo ui` / `OwO Mux` `WKWebView`) or macOS Touch ID confirmation so prompt-injected agents never silently cross trust boundaries.
+   - **Start-Free Default (`allow`) + Opt-In `mcp-policy.toml`:** When `~/.config/owo/mcp-policy.toml` is absent or minimal (`{ "schema_version": 1 }`), every service and action resolves to **`allow`** with zero approval prompts. Users who want guardrails can opt into per-service tiers (`read-only`, `prompt-user`, `deny`), per-action rules, named profiles, or opt-in hardening knobs (`require_touch_id`, `deny_pty_descendants`, `immutable_via_mcp`) in `mcp-policy.toml`. When a rule resolves to `prompt-user`, the service stages the exact diff/action (including live bed camera frame, temps, and Vortek/AMS mapping for `OwO Print`) into a 1-click human **Micro-Approval Card** (`owo ui` / `OwO Mux` `WKWebView`) or macOS Touch ID confirmation. Existing malformed, symlinked, or group/world-writable `mcp-policy.toml` files still fail closed to `deny` (Pillar 2).
 1. **Zero-Network OwO Core & 3-Zone Installer Separation (Zones B1 / B2 / B3):**
    - **Zone B1 (Runtime Apps & Daemons):** `OwO Mux.app`, `OwO Speak.app` / `owo-core.xpc`, `OwO Macros.app`, `bin/owo` (`owo <service> <action>`, `owo ui`, `owo mcp`), `libexec/owod`, and `libexec/owo-hw-broker` hold UI, TCC grants, and encrypted vaults with **zero network entitlements** (CI-linted). The sole network activity during normal use comes from user-launched coding agents, shells, or SSH sessions running *inside* an `OwO Mux` PTY — plus `OwO Print`'s strictly scoped **LAN-only local-hardware peripheral boundary** (TLS exclusively to user-pinned RFC 1918 / link-local printer IPs; zero internet, zero Bambu Cloud, public IPs rejected fail-closed) and `OwO Room`'s strictly scoped **User-Initiated Direct P2P Session Boundary** (Charter Pillar 2 exception #4: zero idle ports, zero cloud/SaaS/telemetry, mandatory Pillar 5 knocking-room admission, and strict separation of the local `owo ui room` control plane from `owo-roomd`'s ephemeral guest HTTPS/WSS plane).
    - **Zone B2 (`libexec/owo-fetch`):** Ephemeral, App-Sandboxed one-shot downloader holding `com.apple.security.network.client` **only** (zero Microphone, zero Accessibility, zero Keychain, zero home-dir access), fetching from allowlisted TLS 1.3 origins or importing local air-gapped `.owo-pkg` bundles (`--from-file`).
