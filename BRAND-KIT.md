@@ -144,6 +144,17 @@ Self-hosted, fast, and strict about byte budget (keep total subsetted webfont pa
 
 Always ship `OFL-SpaceGrotesk.txt` and `OFL-JetBrainsMono.txt` alongside any bundled `.woff2` files.
 
+### WebView Layout, Proportions & Top-Right Product Branding
+
+Every local WebView (`owo ui <product>`), `OwO Mux` session surface, and standalone web fallback conforms to a single normative layout and contrast contract defined in `tokens/tokens.css`, `themes/themes.css`, `ui-kit/owo-ui.css`, and `ui-kit/owo-ui.js`:
+
+- **Topbar (`52px`):** `.owo-topbar` is locked to `--owo-topbar-height: 52px` with horizontal padding `var(--owo-canvas-pad, 20px)` (`24px` at `>= 1200px`) and a `1px` bottom hairline tinted from `--owo-accent-text-rgb`.
+- **Top-Right Product Badge (`.owo-product-badge`):** Pinned rightmost inside `.owo-topbar-actions` (`order: 999`), locked to `36px` (`--owo-control-height`). Displays the product's canonical `24×24` SVG icon (`border-radius: 5px`), full product name in `Space Grotesk` `700` at `14px` (bare `"OwO"` / `"owo"` is rejected per §2), optional `11.5px` mono metadata, and an optional `8×8` 6-state live dot driven by `data-owo-state="idle|thinking|working|happy|alert|sleeping"`. Mounted exclusively via `OwOUI.mountProductBadge()` with strict-CSP pure DOM construction and a 15-slug allowlist matching `assets/product-icons/manifest.json`.
+- **Sidebar & Canvas Rhythm:** `.owo-sidebar` defaults to `--owo-sidebar-width: 260px` (`--owo-inspector-width: 300px` for split inspector rails). `.owo-main` uses `--owo-canvas-pad: 20px` (`24px` at `>= 1200px`), `.owo-card` bodies use `--owo-card-pad: 16px`, and `.owo-grid` / `.owo-split` use `--owo-grid-gap: 16px`.
+- **Typography Floor (`>= 11.5px`):** No UI text declaration may drop below `--owo-font-mono-min: 11.5px` (body prose `--owo-font-body: 13px`, panel title `--owo-font-panel-title: 20px`).
+- **Control Height & Focus Integrity:** Interactive controls (`.owo-input`, `.owo-select`, `.owo-btn`, `.owo-segmented`, `.owo-nav-item`) align to `--owo-control-height: 36px` (`--owo-control-height-sm: 28px` for compact buttons). `:focus-visible` outlines (`2px solid var(--owo-border-accent)`, `outline-offset: 1px`) must never be suppressed with `outline: none`, and `.owo-card` must never clip focus rings with `overflow: hidden`.
+- **WCAG 2.1 AA Accent & Surface Contrast:** Every preset in `themes/themes.json` defines `--owo-accent-text` (`--owo-accent-text-rgb`) verified at `>= 4.5:1` contrast against `bg_window`, `bg_panel`, and `bg_surface`, alongside `>= 4.5:1` for all text/pill/diff/danger pairs and `>= 3.0:1` non-text contrast (WCAG 1.4.11) for `--owo-accent-primary` against `bg_panel`, enforced in CI by `scripts/check-themes.py`.
+
 ---
 
 ## 5. Signature Marks, Icons & Sprites

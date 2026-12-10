@@ -507,6 +507,14 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/themes/themes.css" "real owo-s
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.css" "real owo-spec syncs ui-kit/owo-ui.css"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.js" "real owo-spec syncs ui-kit/owo-ui.js"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/README.md" "real owo-spec syncs ui-kit/README.md"
+if grep -q -- '--owo-accent-text:' "${TARGET_REAL_SPEC}/.owo-spec/themes/themes.css" \
+  && grep -q -- '--owo-accent-text-rgb:' "${TARGET_REAL_SPEC}/.owo-spec/themes/themes.css" \
+  && grep -q -- '\.owo-product-badge' "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.css" \
+  && grep -q -- 'mountProductBadge' "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/owo-ui.js"; then
+  pass "real owo-spec synced themes/themes.css (--owo-accent-text) and ui-kit/ (.owo-product-badge, mountProductBadge)"
+else
+  fail "real owo-spec synced themes/ or ui-kit/ missing expected UI-KIT-01 tokens/primitives"
+fi
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-SpaceGrotesk-700.woff2" "real owo-spec syncs ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.woff2" "real owo-spec syncs ui-kit/fonts/sub-JetBrainsMono-400.woff2"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "real owo-spec syncs ui-kit/fonts/OFL-SpaceGrotesk.txt"

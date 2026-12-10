@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Deterministic generator and validator for themes/themes.json -> themes/themes.css.
 
-Validates every preset's 20 surface/text/border/accent/terminal tokens, RGB triplets,
-6-state semantic tokens, 16-color ANSI palette, schemas/v1/owo.schema.json enum parity,
-and zero-external-URL invariant across themes/ and ui-kit/.
+Validates every preset's 21 surface/text/border/accent/terminal tokens, RGB triplets,
+WCAG 2.1 AA contrast ratios, 6-state semantic tokens, 16-color ANSI palette,
+schemas/v1/owo.schema.json enum parity, and zero-external-URL invariant across themes/ and ui-kit/.
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ REQUIRED_COLOR_KEYS = [
     "context_warn",
     "accent_primary",
     "accent_primary_hover",
+    "accent_text",
     "terminal_bg",
     "terminal_fg",
     "terminal_cursor",
@@ -64,6 +65,7 @@ REQUIRED_STATE_KEYS = [
 
 RGB_CSS_COLOR_KEYS = [
     "accent_primary",
+    "accent_text",
     "border_accent",
     "status_running",
     "status_attention",
@@ -78,8 +80,120 @@ def hex_to_rgb(value: str) -> list[int]:
     return [int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16)]
 
 
-def is_rgb_light(rgb: list[int]) -> bool:
-    return (299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2]) > 127_500
+def srgb_relative_luminance(rgb: list[int]) -> float:
+    def linearize(channel: int) -> float:
+        s = channel / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    return (
+        0.2126 * linearize(rgb[0])
+        + 0.7152 * linearize(rgb[1])
+        + 0.0722 * linearize(rgb[2])
+    )
+
+
+def contrast_ratio(rgb1: list[int], rgb2: list[int]) -> float:
+    l1 = srgb_relative_luminance(rgb1)
+    l2 = srgb_relative_luminance(rgb2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def blend_rgb(fg: list[int], bg: list[int], alpha: float) -> list[int]:
+    return [round(fg[i] * alpha + bg[i] * (1.0 - alpha)) for i in range(3)]
+
+
+def choose_accent_ink(preset_id: str, accent_rgb: list[int]) -> tuple[str, list[int]]:
+    dark_ink = ("#101113", [16, 17, 19])
+    light_ink = (
+        ("#FAFAFA", [250, 250, 250])
+        if preset_id == "monochrome_light"
+        else ("#FFFFFF", [255, 255, 255])
+    )
+    return (
+        dark_ink
+        if contrast_ratio(dark_ink[1], accent_rgb) >= contrast_ratio(light_ink[1], accent_rgb)
+        else light_ink
+    )
+
+
+def validate_wcag_aa(preset: dict) -> None:
+    pid = preset["id"]
+    colors = preset["colors"]
+    rgb_map = preset["rgb"]
+    states = preset["states"]
+
+    if colors["bg_surface_hover"] == colors["bg_surface_active"]:
+        raise ValueError(
+            f"{pid}: bg_surface_hover ({colors['bg_surface_hover']}) must differ from bg_surface_active"
+        )
+
+    surfaces = (
+        ("bg_window", rgb_map["bg_window"]),
+        ("bg_panel", rgb_map["bg_panel"]),
+        ("bg_surface", rgb_map["bg_surface"]),
+    )
+    for token in ("text_primary", "text_secondary", "text_muted", "accent_text"):
+        for sname, srgb in surfaces:
+            ratio = contrast_ratio(rgb_map[token], srgb)
+            if ratio < 4.5:
+                raise ValueError(
+                    f"{pid}: WCAG AA fail: {token} ({colors[token]}) on {sname} ({colors[sname]}) = {ratio:.2f}:1 (< 4.5:1)"
+                )
+
+    ink_hex, ink_rgb = choose_accent_ink(pid, rgb_map["accent_primary"])
+    for accent_key in ("accent_primary", "accent_primary_hover"):
+        ratio = contrast_ratio(ink_rgb, rgb_map[accent_key])
+        if ratio < 4.5:
+            raise ValueError(
+                f"{pid}: WCAG AA fail: accent_ink ({ink_hex}) on {accent_key} ({colors[accent_key]}) = {ratio:.2f}:1 (< 4.5:1)"
+            )
+
+    accent_panel_ratio = contrast_ratio(rgb_map["accent_primary"], rgb_map["bg_panel"])
+    if accent_panel_ratio < 3.0:
+        raise ValueError(
+            f"{pid}: WCAG 1.4.11 fail: accent_primary ({colors['accent_primary']}) on bg_panel ({colors['bg_panel']}) = {accent_panel_ratio:.2f}:1 (< 3.0:1)"
+        )
+
+    danger_bg = blend_rgb(rgb_map["status_error"], rgb_map["bg_panel"], 0.14)
+    danger_ratio = contrast_ratio(rgb_map["status_error"], danger_bg)
+    if danger_ratio < 4.5:
+        raise ValueError(
+            f"{pid}: WCAG AA fail: .owo-btn-danger status_error ({colors['status_error']}) = {danger_ratio:.2f}:1 (< 4.5:1)"
+        )
+
+    diff_add_bg = blend_rgb(rgb_map["status_running"], rgb_map["terminal_bg"], 0.14)
+    diff_add_ratio = contrast_ratio(rgb_map["status_running"], diff_add_bg)
+    if diff_add_ratio < 4.5:
+        raise ValueError(
+            f"{pid}: WCAG AA fail: .owo-diff-add status_running ({colors['status_running']}) = {diff_add_ratio:.2f}:1 (< 4.5:1)"
+        )
+
+    diff_del_bg = blend_rgb(rgb_map["status_error"], rgb_map["terminal_bg"], 0.14)
+    diff_del_ratio = contrast_ratio(rgb_map["status_error"], diff_del_bg)
+    if diff_del_ratio < 4.5:
+        raise ValueError(
+            f"{pid}: WCAG AA fail: .owo-diff-del status_error ({colors['status_error']}) = {diff_del_ratio:.2f}:1 (< 4.5:1)"
+        )
+
+    for skey in REQUIRED_STATE_KEYS:
+        srgb = states[skey]["rgb"]
+        if skey == "sleeping":
+            pill_bg = blend_rgb(srgb, rgb_map["bg_panel"], 0.25)
+            pill_fg = rgb_map["text_muted"]
+        elif skey == "idle":
+            pill_bg = blend_rgb(srgb, rgb_map["bg_panel"], 0.12)
+            # Matches ui-kit/owo-ui.css color-mix(in srgb, var(--owo-state-idle) 55%, var(--owo-text-primary))
+            pill_fg = blend_rgb(srgb, rgb_map["text_primary"], 0.55)
+        else:
+            alpha = 0.14 if skey == "alert" else 0.12
+            pill_bg = blend_rgb(srgb, rgb_map["bg_panel"], alpha)
+            pill_fg = srgb
+        pill_ratio = contrast_ratio(pill_fg, pill_bg)
+        if pill_ratio < 4.5:
+            raise ValueError(
+                f"{pid}: WCAG AA fail: .owo-pill--{skey} ({states[skey]['hex']}) = {pill_ratio:.2f}:1 (< 4.5:1)"
+            )
 
 
 def validate_themes(doc: dict, owo_schema: dict | None) -> list[dict]:
@@ -137,6 +251,8 @@ def validate_themes(doc: dict, owo_schema: dict | None) -> list[dict]:
         for idx, color in enumerate(ansi):
             hex_to_rgb(color)
 
+        validate_wcag_aa(preset)
+
     if owo_schema is not None:
         theme_def = owo_schema.get("$defs", {}).get("theme", {}).get("properties", {}).get("preset", {})
         schema_enum = theme_def.get("enum")
@@ -170,7 +286,12 @@ def render_css(presets: list[dict], default_preset: str) -> str:
         states = preset["states"]
         ansi = preset["terminal"]["ansi"]
 
-        accent_ink = "#101113" if is_rgb_light(rgb_map["accent_primary"]) else "#ECEAE4"
+        accent_ink, _ = choose_accent_ink(pid, rgb_map["accent_primary"])
+        shadow_elevated = (
+            "0 8px 24px rgba(15, 23, 42, 0.12)"
+            if appearance == "light"
+            else "0 8px 24px rgba(0, 0, 0, 0.35)"
+        )
 
         selector = (
             f':root,\n[data-owo-theme="{pid}"]'
@@ -184,6 +305,7 @@ def render_css(presets: list[dict], default_preset: str) -> str:
             css_key = key.replace("_", "-")
             lines.append(f"  --owo-{css_key}: {colors[key].lower()};")
         lines.append(f"  --owo-accent-ink: {accent_ink.lower()};")
+        lines.append(f"  --owo-shadow-elevated: {shadow_elevated};")
         for key in RGB_CSS_COLOR_KEYS:
             css_key = key.replace("_", "-")
             r, g, b = rgb_map[key]
