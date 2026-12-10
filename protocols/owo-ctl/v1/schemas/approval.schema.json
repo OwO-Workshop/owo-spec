@@ -3,7 +3,7 @@
   "$id": "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1/schemas/approval.schema.json",
   "title": "owo-ctl Approval Lifecycle Introspection Payloads",
   "description": "Schemas for peer-scoped approval.status and approval.cancel RPCs observing or cancelling staged Pillar 5 Micro-Approval Cards.",
-  "oneOf": [
+  "anyOf": [
     { "$ref": "#/$defs/approvalStatusParams" },
     { "$ref": "#/$defs/approvalStatusResult" },
     { "$ref": "#/$defs/approvalCancelParams" },

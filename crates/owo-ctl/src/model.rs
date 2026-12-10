@@ -2319,12 +2319,12 @@ pub fn is_valid_mime_type(s: &str) -> bool {
     valid_part(major) && valid_part(minor)
 }
 
-/// Validates an `ArtifactRef.path`: non-empty, `<= 1024` bytes, absolute (`/`-prefixed),
-/// zero NUL/control bytes (`< 0x20`), and zero `..` path traversal segments.
+/// Validates an `ArtifactRef.path`: non-empty, `2..=1024` bytes, absolute (`/`-prefixed,
+/// never bare `"/"`), zero NUL/control/DEL bytes, and zero `..` path traversal segments.
 pub fn validate_artifact_path(path: &str) -> Result<(), CtlError> {
-    if path.is_empty() || path.len() > 1024 {
+    if path.len() < 2 || path.len() > 1024 {
         return Err(CtlError::InvalidParams(
-            "artifact_ref.path length must be 1..=1024 bytes".into(),
+            "artifact_ref.path length must be 2..=1024 bytes".into(),
         ));
     }
     if !path.starts_with('/') {
@@ -2345,11 +2345,11 @@ pub fn validate_artifact_path(path: &str) -> Result<(), CtlError> {
     Ok(())
 }
 
-/// Validates a reserved `<service_id>.job.progress` notification method/topic.
+/// Validates a reserved `<service_id>.job.progress` notification method/topic
+/// (must also satisfy `is_valid_event_topic` / `Envelope::Notify` method grammar).
 #[must_use]
 pub fn is_valid_job_progress_topic(s: &str) -> bool {
-    s.strip_suffix(".job.progress")
-        .is_some_and(is_valid_service_id)
+    is_valid_event_topic(s) && s.ends_with(".job.progress")
 }
 
 /// Enforces `approval.status` / `approval.cancel` peer-scoping (`audit_token_hash`).
@@ -2679,6 +2679,40 @@ pub struct JobStatusResult {
     pub updated_at_unix_ms: Option<u64>,
 }
 
+fn validate_job_progress_fields(
+    job_id: &str,
+    progress_pct: Option<u8>,
+    detail: Option<&str>,
+    result_ref: Option<&ArtifactRef>,
+    error: Option<&ErrorObject>,
+) -> Result<(), CtlError> {
+    if !is_valid_job_id(job_id) {
+        return Err(CtlError::InvalidParams(format!("invalid job_id '{job_id}'")));
+    }
+    if let Some(pct) = progress_pct
+        && pct > 100
+    {
+        return Err(CtlError::InvalidParams(format!(
+            "progress_pct {pct} exceeds 100"
+        )));
+    }
+    if let Some(detail) = detail {
+        let len = detail.chars().count();
+        if len == 0 || len > 512 {
+            return Err(CtlError::InvalidParams(format!(
+                "job detail length {len} outside 1..=512"
+            )));
+        }
+    }
+    if let Some(artifact) = result_ref {
+        artifact.validate()?;
+    }
+    if let Some(err) = error {
+        err.validate()?;
+    }
+    Ok(())
+}
+
 impl JobStatusResult {
     /// Validates `job.status` result fields including `progress_pct <= 100` and `ArtifactRef`.
     pub fn validate(&self) -> Result<(), CtlError> {
@@ -2688,66 +2722,21 @@ impl JobStatusResult {
                 self.service_id
             )));
         }
-        if !is_valid_job_id(&self.job_id) {
-            return Err(CtlError::InvalidParams(format!(
-                "invalid job_id '{}'",
-                self.job_id
-            )));
-        }
-        if let Some(pct) = self.progress_pct
-            && pct > 100
-        {
-            return Err(CtlError::InvalidParams(format!(
-                "progress_pct {pct} exceeds 100"
-            )));
-        }
-        if let Some(ref detail) = self.detail {
-            let len = detail.chars().count();
-            if len == 0 || len > 512 {
-                return Err(CtlError::InvalidParams(format!(
-                    "job detail length {len} outside 1..=512"
-                )));
-            }
-        }
-        if let Some(ref artifact) = self.result_ref {
-            artifact.validate()?;
-        }
-        if let Some(ref err) = self.error {
-            err.validate()?;
-        }
-        Ok(())
+        validate_job_progress_fields(
+            &self.job_id,
+            self.progress_pct,
+            self.detail.as_deref(),
+            self.result_ref.as_ref(),
+            self.error.as_ref(),
+        )
     }
 }
 
 /// `job.cancel` request params (`job.schema.json#/$defs/jobCancelParams`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct JobCancelParams {
-    pub service_id: String,
-    pub job_id: String,
-}
+pub type JobCancelParams = JobStatusParams;
 
 /// Alias matching the spec short name `JobCancel`.
 pub type JobCancel = JobCancelParams;
-
-impl JobCancelParams {
-    /// Validates `job.cancel` params.
-    pub fn validate(&self) -> Result<(), CtlError> {
-        if !is_valid_service_id(&self.service_id) {
-            return Err(CtlError::InvalidParams(format!(
-                "invalid service_id '{}'",
-                self.service_id
-            )));
-        }
-        if !is_valid_job_id(&self.job_id) {
-            return Err(CtlError::InvalidParams(format!(
-                "invalid job_id '{}'",
-                self.job_id
-            )));
-        }
-        Ok(())
-    }
-}
 
 /// `job.cancel` response result (`job.schema.json#/$defs/jobCancelResult`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2798,34 +2787,13 @@ pub type JobProgress = JobProgressParams;
 impl JobProgressParams {
     /// Validates `<service_id>.job.progress` notification params (`progress_pct <= 100`, `ArtifactRef`).
     pub fn validate(&self) -> Result<(), CtlError> {
-        if !is_valid_job_id(&self.job_id) {
-            return Err(CtlError::InvalidParams(format!(
-                "invalid job_id '{}'",
-                self.job_id
-            )));
-        }
-        if let Some(pct) = self.progress_pct
-            && pct > 100
-        {
-            return Err(CtlError::InvalidParams(format!(
-                "progress_pct {pct} exceeds 100"
-            )));
-        }
-        if let Some(ref detail) = self.detail {
-            let len = detail.chars().count();
-            if len == 0 || len > 512 {
-                return Err(CtlError::InvalidParams(format!(
-                    "job detail length {len} outside 1..=512"
-                )));
-            }
-        }
-        if let Some(ref artifact) = self.result_ref {
-            artifact.validate()?;
-        }
-        if let Some(ref err) = self.error {
-            err.validate()?;
-        }
-        Ok(())
+        validate_job_progress_fields(
+            &self.job_id,
+            self.progress_pct,
+            self.detail.as_deref(),
+            self.result_ref.as_ref(),
+            self.error.as_ref(),
+        )
     }
 }
 
@@ -3042,6 +3010,14 @@ impl ComponentInfo {
             return Err(CtlError::InvalidParams(format!(
                 "display_name length {name_len} outside 1..=64"
             )));
+        }
+        if let Some(ref version) = self.version {
+            let ver_len = version.chars().count();
+            if ver_len == 0 || ver_len > 64 {
+                return Err(CtlError::InvalidParams(format!(
+                    "component version length {ver_len} outside 1..=64"
+                )));
+            }
         }
         if let Some(pid) = self.pid
             && pid == 0
@@ -3265,27 +3241,10 @@ impl ApprovalStatusResult {
 }
 
 /// `approval.cancel` request params (`approval.schema.json#/$defs/approvalCancelParams`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ApprovalCancelParams {
-    pub approval_id: String,
-}
+pub type ApprovalCancelParams = ApprovalStatusParams;
 
 /// Alias matching the spec short name `ApprovalCancel`.
 pub type ApprovalCancel = ApprovalCancelParams;
-
-impl ApprovalCancelParams {
-    /// Validates `approval.cancel` params.
-    pub fn validate(&self) -> Result<(), CtlError> {
-        if !is_valid_approval_id(&self.approval_id) {
-            return Err(CtlError::InvalidParams(format!(
-                "invalid approval_id '{}'",
-                self.approval_id
-            )));
-        }
-        Ok(())
-    }
-}
 
 /// `approval.cancel` response result (`approval.schema.json#/$defs/approvalCancelResult`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

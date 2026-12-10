@@ -3,7 +3,7 @@
   "$id": "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1/schemas/theme-config.schema.json",
   "title": "owo-ctl theme.set, config.get, config.set, config.validate & config.changed Payloads",
   "description": "Schemas for live theme synchronization, policy-gated config.get/set/validate operations, and ~/.config/owo/*.toml change fan-out.",
-  "oneOf": [
+  "anyOf": [
     { "$ref": "#/$defs/themeSetParams" },
     { "$ref": "#/$defs/themeSetResult" },
     { "$ref": "#/$defs/configGetParams" },
@@ -115,8 +115,7 @@
           "description": "When true, validates and computes changed_keys without writing to disk or fanning out."
         },
         "approval_token": {
-          "type": "string",
-          "pattern": "^apr_[0-9a-f]{16,64}$",
+          "$ref": "approval.schema.json#/$defs/approvalId",
           "description": "Single-use Pillar 5 Micro-Approval token when mcp-policy.toml requires prompt-user."
         }
       }

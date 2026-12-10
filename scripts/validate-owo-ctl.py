@@ -304,6 +304,15 @@ class SchemaRegistry:
                     errors.extend(self._validate_node(item, schema["items"], doc, f"{path}[{idx}]"))
 
         if isinstance(instance, dict):
+            if "maxProperties" in schema and len(instance) > schema["maxProperties"]:
+                errors.append(
+                    f"{path}: object has {len(instance)} properties > maxProperties {schema['maxProperties']}"
+                )
+            prop_names = schema.get("propertyNames")
+            if isinstance(prop_names, dict):
+                for key in instance:
+                    errors.extend(self._validate_node(key, prop_names, doc, f"{path}.<key:{key}>"))
+
             for req_key in schema.get("required", []):
                 if req_key not in instance:
                     errors.append(f"{path}: missing required property '{req_key}'")
@@ -327,6 +336,15 @@ class SchemaRegistry:
             )
             if matches != 1:
                 errors.append(f"{path}: expected exactly 1 oneOf match, got {matches}")
+
+        if "anyOf" in schema:
+            matches = sum(
+                1
+                for sub in schema["anyOf"]
+                if len(self._validate_node(instance, sub, doc, path)) == 0
+            )
+            if matches < 1:
+                errors.append(f"{path}: expected >= 1 anyOf match, got 0")
 
         return errors
 

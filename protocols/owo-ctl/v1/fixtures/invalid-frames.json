@@ -768,7 +768,7 @@
           "state": "succeeded",
           "result_ref": {
             "artifact_id": "art_0123456789abcdef",
-            "path": "/Users/test/Library/Caches/owo/../../etc/passwd",
+            "path": "/var/owo/caches/../../etc/passwd",
             "mime_type": "image/png",
             "byte_len": 128,
             "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -791,7 +791,7 @@
           "state": "succeeded",
           "result_ref": {
             "artifact_id": "art_0123456789abcdef",
-            "path": "/Users/test/Library/Caches/owo/pixel/out.png",
+            "path": "/var/owo/caches/pixel/out.png",
             "mime_type": "image/png",
             "byte_len": 128,
             "sha256": "not-a-valid-sha256"
@@ -812,6 +812,29 @@
         "method": "approval.status",
         "params": {
           "approval_id": "bad_id"
+        }
+      },
+      "expected_error": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "schema_artifact_ref_leading_dotdot",
+      "kind": "schema",
+      "description": "G5 ArtifactRef with leading '/../' traversal rejected by schema regex",
+      "payload_schema": "job.schema.json#/$defs/jobProgressParams",
+      "payload_field": "params",
+      "envelope": {
+        "type": "notify",
+        "method": "pixel.job.progress",
+        "params": {
+          "job_id": "job_0123456789abcdef",
+          "state": "succeeded",
+          "result_ref": {
+            "artifact_id": "art_0123456789abcdef",
+            "path": "/../etc/passwd",
+            "mime_type": "image/png",
+            "byte_len": 128,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
         }
       },
       "expected_error": "SCHEMA_VIOLATION"

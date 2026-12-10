@@ -2377,11 +2377,13 @@ fn v2_parity_models_unit_roundtrip_and_validation() -> TestResult {
     manifest.validate()?;
     assert!(is_valid_job_progress_topic("print.job.progress"));
     assert!(!is_valid_job_progress_topic("print.other.progress"));
+    assert!(!is_valid_job_progress_topic("owo-print.job.progress"));
+    assert!(!is_valid_job_progress_topic("0svc.job.progress"));
 
     // G5: ArtifactRef + ErrorCode::LockedByHuman
     let artifact = ArtifactRef {
         artifact_id: "art_0123456789abcdef".into(),
-        path: "/Users/test/Library/Caches/owo/print/plate_01.gcode.3mf".into(),
+        path: "/var/owo/caches/print/plate_01.gcode.3mf".into(),
         mime_type: "application/octet-stream".into(),
         byte_len: 4096,
         sha256: "b".repeat(64),
@@ -2852,7 +2854,7 @@ fn v2_parity_sim_async_job_and_approval_peer_isolation() -> TestResult {
     // Tier 3 Sim 1: Async job lifecycle (queued -> running 25% -> running 75% -> succeeded with ArtifactRef)
     let artifact = ArtifactRef {
         artifact_id: "art_9988776655443322".into(),
-        path: "/Users/sim/Library/Caches/owo/maker/chassis.glb".into(),
+        path: "/var/owo/caches/maker/chassis.glb".into(),
         mime_type: "model/gltf-binary".into(),
         byte_len: 1_048_576,
         sha256: "e".repeat(64),
@@ -2916,11 +2918,27 @@ fn v2_parity_sim_async_job_and_approval_peer_isolation() -> TestResult {
 
 #[test]
 fn v2_parity_adversarial_fuzz_fail_closed() -> TestResult {
-    // 1. ArtifactRef path traversal, relative path, NUL byte, invalid sha256
+    // 1. ArtifactRef path traversal (nested & leading /..), bare "/", relative path, NUL byte, invalid sha256
     let bad_artifacts = [
         ArtifactRef {
             artifact_id: "art_0123456789abcdef".into(),
-            path: "/Users/test/Caches/owo/../../etc/passwd".into(),
+            path: "/var/owo/caches/../../etc/passwd".into(),
+            mime_type: "image/png".into(),
+            byte_len: 10,
+            sha256: "a".repeat(64),
+            expires_at_unix_ms: None,
+        },
+        ArtifactRef {
+            artifact_id: "art_0123456789abcdef".into(),
+            path: "/../etc/passwd".into(),
+            mime_type: "image/png".into(),
+            byte_len: 10,
+            sha256: "a".repeat(64),
+            expires_at_unix_ms: None,
+        },
+        ArtifactRef {
+            artifact_id: "art_0123456789abcdef".into(),
+            path: "/".into(),
             mime_type: "image/png".into(),
             byte_len: 10,
             sha256: "a".repeat(64),
@@ -2936,7 +2954,7 @@ fn v2_parity_adversarial_fuzz_fail_closed() -> TestResult {
         },
         ArtifactRef {
             artifact_id: "art_0123456789abcdef".into(),
-            path: "/Users/test/file\0evil.png".into(),
+            path: "/var/owo/file\0evil.png".into(),
             mime_type: "image/png".into(),
             byte_len: 10,
             sha256: "a".repeat(64),
@@ -2944,7 +2962,7 @@ fn v2_parity_adversarial_fuzz_fail_closed() -> TestResult {
         },
         ArtifactRef {
             artifact_id: "art_0123456789abcdef".into(),
-            path: "/Users/test/file.png".into(),
+            path: "/var/owo/file.png".into(),
             mime_type: "image/png".into(),
             byte_len: 10,
             sha256: "ZZZZ_not_hex".into(),

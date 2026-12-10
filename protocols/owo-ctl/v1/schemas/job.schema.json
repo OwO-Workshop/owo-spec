@@ -3,7 +3,7 @@
   "$id": "https://owo-workshop.github.io/owo-spec/protocols/owo-ctl/v1/schemas/job.schema.json",
   "title": "owo-ctl Async Job Progress & Cancellation Payloads",
   "description": "Schemas for job.status, job.cancel, and <service_id>.job.progress notifications for long-running product commands (> 30 s).",
-  "oneOf": [
+  "anyOf": [
     { "$ref": "#/$defs/jobStatusParams" },
     { "$ref": "#/$defs/jobStatusResult" },
     { "$ref": "#/$defs/jobCancelParams" },

@@ -82,8 +82,7 @@
           "default": false
         },
         "approval_token": {
-          "type": "string",
-          "pattern": "^apr_[0-9a-f]{16,64}$"
+          "$ref": "approval.schema.json#/$defs/approvalId"
         }
       }
     },
