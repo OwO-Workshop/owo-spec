@@ -3514,12 +3514,21 @@ def stricter(a, b):
 def evaluate_policy(policy_path, service, action, risk_tier, profile=None, approval_token=None, used_tokens=None):
     used_tokens = used_tokens if used_tokens is not None else set()
     wire = f"owo_{service}_{action}"
+    healed_mode = False
     if policy_path is None or not os.path.lexists(policy_path):
         policy = {"schema_version": 1}
     else:
         st = os.lstat(policy_path)
-        if stat.S_ISLNK(st.st_mode) or (st.st_mode & 0o022) != 0:
+        if (
+            stat.S_ISLNK(st.st_mode)
+            or not stat.S_ISREG(st.st_mode)
+            or st.st_uid != os.geteuid()
+            or (st.st_mode & 0o022) != 0
+        ):
             return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
+        if (st.st_mode & 0o077) != 0:
+            os.chmod(policy_path, 0o600)
+            healed_mode = True
         try:
             policy = json.loads(pathlib.Path(policy_path).read_text(encoding="utf-8"))
         except Exception:
@@ -3551,7 +3560,7 @@ def evaluate_policy(policy_path, service, action, risk_tier, profile=None, appro
     if decision == "deny":
         return {"decision": "deny", "code": "POLICY_DENIED"}
     if decision == "read-only":
-        return {"decision": "allow", "code": "OK"} if risk_tier == "read_only" else {"decision": "deny", "code": "POLICY_DENIED"}
+        return {"decision": "allow", "code": "OK", "healed_mode": healed_mode} if risk_tier == "read_only" else {"decision": "deny", "code": "POLICY_DENIED"}
     if decision == "prompt-user":
         expected_tok = "apr_" + hashlib.sha256(wire.encode()).hexdigest()[:32]
         if approval_token is None:
@@ -3560,7 +3569,7 @@ def evaluate_policy(policy_path, service, action, risk_tier, profile=None, appro
             return {"decision": "deny", "code": "UNAUTHORIZED"}
         used_tokens.add(approval_token)
         return {"decision": "allow", "code": "OK", "consumed": expected_tok}
-    return {"decision": "allow", "code": "OK"}
+    return {"decision": "allow", "code": "OK", "healed_mode": healed_mode}
 
 with tempfile.TemporaryDirectory(dir=test_root) as td:
     td_path = pathlib.Path(td)
@@ -3591,6 +3600,20 @@ with tempfile.TemporaryDirectory(dir=test_root) as td:
     assert evaluate_policy(wide_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
     os.chmod(wide_file, 0o602)
     assert evaluate_policy(wide_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    # 2b. Non-regular file (directory) -> fail closed to deny
+    non_reg = td_path / "not-a-file.json"
+    non_reg.mkdir(mode=0o700)
+    assert evaluate_policy(non_reg, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    # 2c. Same-UID non-symlink regular file with 0644 / 0640 / 0604 readable drift -> auto-chmod 0600 self-heal
+    for drift_mode in (0o644, 0o640, 0o604):
+        drift_file = td_path / f"drift-{oct(drift_mode)}.json"
+        drift_file.write_text('{"schema_version": 1}', encoding="utf-8")
+        os.chmod(drift_file, drift_mode)
+        res = evaluate_policy(drift_file, "print", "start_print", "physical")
+        assert res["code"] == "OK" and res["healed_mode"] is True, f"expected self-heal for {oct(drift_mode)}: {res}"
+        assert stat.S_IMODE(os.lstat(drift_file).st_mode) == 0o600, f"expected chmod 0600 for {oct(drift_mode)}"
 
     # 3-6. Full 6-layer precedence matrix (validated against live schemas/v1/mcp-policy.schema.json)
     pol_doc = {
@@ -3644,9 +3667,67 @@ with tempfile.TemporaryDirectory(dir=test_root) as td:
     assert evaluate_policy(pol_file, "engine", "scene_mutate", "write", profile="strict")["code"] == "POLICY_DENIED"
 PY
 then
-  pass "6-layer mcp-policy.toml precedence matrix simulation passes (absent->allow, invalid/symlink/0o022->deny, stricter action merge, prompt-user single-use token, profile overrides)"
+  pass "6-layer mcp-policy.toml precedence matrix simulation passes (absent->allow, 0644->auto-chmod 0600, invalid/symlink/non-regular/0o022->deny, stricter action merge, prompt-user single-use token, profile overrides)"
 else
   fail "6-layer mcp-policy.toml precedence matrix simulation failed"
+fi
+
+# Test 30: [PERM-01] 0644 mode-drift self-healing & Start-Free Default doc/schema consistency
+if python3 - "$REPO_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+
+def read(rel):
+    return (root / rel).read_text(encoding="utf-8")
+
+# 1. All 7 canonical docs/schemas codify same-UID non-symlink 0644 -> auto-chmod 0600 self-healing
+for rel in (
+    "CHARTER.md",
+    "policies/security.md",
+    "schemas/v1/mcp-policy.schema.json",
+    "protocols/owo-ctl/v1/OWOD.md",
+    "protocols/owo-ctl/v1/SPEC.md",
+    "schemas/v1/owo.schema.json",
+    "products/owo-control.md",
+):
+    text = read(rel)
+    assert "0644" in text and "0600" in text, f"{rel}: must codify 0644 -> auto-chmod 0600 self-healing"
+    assert "same-UID" in text or "same-uid" in text.lower(), f"{rel}: must scope self-healing to same-UID regular files"
+
+# 2. mcp-policy.schema.json fail_closed_on_invalid preserves fail-closed on symlink/foreign-UID/non-regular/corrupt
+mcp = json.loads(read("schemas/v1/mcp-policy.schema.json"))
+fci_desc = mcp["properties"]["fail_closed_on_invalid"]["description"]
+assert "0644" in fci_desc and "chmod 0600" in fci_desc, "mcp-policy.schema.json: fail_closed_on_invalid must document 0644 auto-chmod 0600"
+assert "foreign-UID" in fci_desc and "symlink" in fci_desc, "mcp-policy.schema.json: fail_closed_on_invalid must preserve symlink & foreign-UID fail-closed"
+
+# 3. owo.schema.json fail_closed_on_mode_drift and updates.auto_apply
+owo = json.loads(read("schemas/v1/owo.schema.json"))
+md_desc = owo["$defs"]["security"]["properties"]["fail_closed_on_mode_drift"]["description"]
+assert "0644" in md_desc and "0600" in md_desc, "owo.schema.json: fail_closed_on_mode_drift must document 0644 -> chmod 0600 self-healing"
+aa_desc = owo["$defs"]["updates"]["properties"]["auto_apply"]["description"]
+assert "unattended" in aa_desc.lower() or "background" in aa_desc.lower(), "owo.schema.json: updates.auto_apply must clarify unattended/background updates only"
+assert "mcp-policy.toml" in aa_desc, "owo.schema.json: updates.auto_apply must distinguish explicit agent/user commands governed by mcp-policy.toml"
+
+# 4. products/owo-mux.md & products/owo-room.md distinguish remote guests vs local agent MCP calls
+for rel in ("products/owo-mux.md", "products/owo-room.md"):
+    text = read(rel)
+    assert "allow_unapproved_remote_input = false" in text, f"{rel}: must reference allow_unapproved_remote_input = false"
+    assert "mcp-policy.toml" in text, f"{rel}: must distinguish local agent calls governed by mcp-policy.toml"
+
+# 5. products/owo-control.md & migration-guides/AGENT-ONBOARDING.md have no stale Start-Free Default contradictions
+ctrl = read("products/owo-control.md")
+assert "User clicks *Install* / *Update* in a Micro-Approval Card or runs `owo install`." not in ctrl, "products/owo-control.md: stale mandatory Micro-Approval Card copy in Zone B1 install pipeline"
+onboard = read("migration-guides/AGENT-ONBOARDING.md")
+assert "Fail Closed Everywhere" not in onboard, "migration-guides/AGENT-ONBOARDING.md: stale '(Fail Closed Everywhere)' Pillar 2 heading"
+assert "Host-Security Fail Closed" in onboard, "migration-guides/AGENT-ONBOARDING.md: Pillar 2 must use '(Host-Security Fail Closed)'"
+PY
+then
+  pass "[PERM-01] 0644 mode-drift self-healing and Start-Free Default doc/schema consistency checks pass"
+else
+  fail "[PERM-01] 0644 mode-drift self-healing and Start-Free Default doc/schema consistency checks failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
