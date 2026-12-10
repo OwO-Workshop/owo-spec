@@ -193,25 +193,25 @@ impl UnsupportedVersionData {
 
     /// Converts this payload into a JSON object suitable for `ErrorObject::with_data`.
     #[must_use]
-    pub fn to_json_map(&self) -> Map<String, Value> {
-        let mut map = Map::new();
-        map.insert(
-            "server_version".to_owned(),
-            Value::String(self.server_version.clone()),
-        );
-        map.insert(
-            "server_min_version".to_owned(),
-            Value::String(self.server_min_version.clone()),
-        );
-        map.insert(
-            "client_version".to_owned(),
-            Value::String(self.client_version.clone()),
-        );
-        map.insert(
-            "upgrade_cmd".to_owned(),
-            Value::String(self.upgrade_cmd.clone()),
-        );
-        map
+    pub(crate) fn to_json_map(&self) -> Map<String, Value> {
+        Map::from_iter([
+            (
+                "server_version".to_owned(),
+                Value::String(self.server_version.clone()),
+            ),
+            (
+                "server_min_version".to_owned(),
+                Value::String(self.server_min_version.clone()),
+            ),
+            (
+                "client_version".to_owned(),
+                Value::String(self.client_version.clone()),
+            ),
+            (
+                "upgrade_cmd".to_owned(),
+                Value::String(self.upgrade_cmd.clone()),
+            ),
+        ])
     }
 }
 
@@ -268,7 +268,7 @@ pub fn classify_compat(
     let Ok(peer) = ProtocolVersion::parse(raw) else {
         return ProtocolCompat::Incompatible;
     };
-    if peer.major != server.major || peer < server_min {
+    if server_min > server || peer.major != server.major || peer < server_min {
         return ProtocolCompat::Incompatible;
     }
     match peer.minor.cmp(&server.minor) {

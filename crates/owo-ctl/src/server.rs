@@ -3,14 +3,14 @@
 
 use std::io::{Read, Write};
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::codec::{read_frame, write_frame};
 use crate::error::{CtlError, ErrorObject};
 use crate::model::{
-    ClientIdentity, Envelope, HelloParams, HelloResult, HelloSnapshot, MIN_NEGOTIATED_FRAME_BYTES,
-    PeerRole,
+    ClientIdentity, Envelope, HelloParams, HelloResult, HelloSnapshot, PeerRole,
+    default_max_frame_bytes,
 };
 use crate::peer::VerifiedPeer;
 use crate::version::{
@@ -60,35 +60,20 @@ impl Default for ServerConfig {
 }
 
 /// Wire shape sent by legacy integer v1 peers during the 1-release `allow_legacy_v1` bridge.
+/// Frozen v1 format retains `deny_unknown_fields` to prevent field smuggling across the bridge.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct LegacyV1HelloParams {
     protocol: String,
+    #[allow(dead_code)]
     protocol_version: u32,
     min_version: u32,
-    #[serde(default = "default_legacy_max_frame_bytes")]
+    #[serde(default = "default_max_frame_bytes")]
     max_frame_bytes: u32,
     role: PeerRole,
     client: ClientIdentity,
     #[serde(default)]
     capabilities: Vec<String>,
-}
-
-const fn default_legacy_max_frame_bytes() -> u32 {
-    MAX_FRAME_BYTES as u32
-}
-
-/// Wire shape returned to legacy integer v1 peers (which expect `negotiated_version: 1`).
-#[derive(Debug, Clone, Serialize)]
-struct LegacyV1HelloResult {
-    protocol: String,
-    negotiated_version: u32,
-    daemon_version: String,
-    session_id: String,
-    max_frame_bytes: u32,
-    ping_interval_ms: u64,
-    idle_timeout_ms: u64,
-    capabilities: Vec<String>,
-    snapshot: HelloSnapshot,
 }
 
 /// Pure SemVer 2.0.0 `hello` version and frame-size negotiation (`SPEC.md` §6.1).
@@ -237,6 +222,15 @@ impl<S: Read + Write> CtlServerSession<S> {
             return self.accept_legacy_v1_hello(req_id, num.as_u64(), params, config, session_id, snapshot);
         }
 
+        if params.contains_key("min_version") {
+            let err = CtlError::InvalidParams(
+                "legacy 'min_version' is forbidden in SemVer 2.0.0 hello; use 'min_protocol_version'"
+                    .into(),
+            );
+            let _ = self.send_response_err(req_id, err.to_error_object());
+            return Err(err);
+        }
+
         let hello: HelloParams = match serde_json::from_value(Value::Object(params)) {
             Ok(parsed) => parsed,
             Err(parse_err) => {
@@ -299,23 +293,8 @@ impl<S: Read + Write> CtlServerSession<S> {
             }
         };
 
-        if legacy.protocol != PROTOCOL_NAME
-            || legacy.protocol_version != 1
-            || legacy.min_version != 1
-            || legacy.max_frame_bytes < MIN_NEGOTIATED_FRAME_BYTES
-            || legacy.max_frame_bytes as usize > MAX_FRAME_BYTES
-        {
-            let err = CtlError::InvalidParams("invalid legacy v1 hello constraints".into());
-            let _ = self.send_response_err(req_id, err.to_error_object());
-            return Err(err);
-        }
-
-        if !config.allow_legacy_v1 {
-            let err = CtlError::UnsupportedVersion(UnsupportedVersionData::new(
-                config.protocol_version.to_string(),
-                config.min_protocol_version.to_string(),
-                LEGACY_V1_VERSION_STR,
-            ));
+        if legacy.min_version != 1 {
+            let err = CtlError::InvalidParams("invalid legacy v1 min_version".into());
             let _ = self.send_response_err(req_id, err.to_error_object());
             return Err(err);
         }
@@ -335,23 +314,52 @@ impl<S: Read + Write> CtlServerSession<S> {
             return Err(err);
         }
 
+        if !config.allow_legacy_v1 {
+            let err = CtlError::UnsupportedVersion(UnsupportedVersionData::new(
+                config.protocol_version.to_string(),
+                config.min_protocol_version.to_string(),
+                LEGACY_V1_VERSION_STR,
+            ));
+            let _ = self.send_response_err(req_id, err.to_error_object());
+            return Err(err);
+        }
+
         let negotiated_max = synthesized
             .max_frame_bytes
             .min(config.max_frame_bytes)
             .min(MAX_FRAME_BYTES as u32);
-        let legacy_res = LegacyV1HelloResult {
+        // Validate server response invariants (session_id, daemon_version, negotiated_max, timeouts, caps)
+        // via HelloResult::validate() before sending the legacy v1 wire reply.
+        let check_res = HelloResult {
             protocol: PROTOCOL_NAME.to_owned(),
-            negotiated_version: 1,
+            negotiated_protocol_version: config.protocol_version,
+            server_protocol_version: config.protocol_version,
+            server_min_protocol_version: config.min_protocol_version,
+            protocol_compat: Some(ProtocolCompat::LegacyV1),
             daemon_version: config.daemon_version.clone(),
-            session_id,
+            session_id: session_id.clone(),
             max_frame_bytes: negotiated_max,
             ping_interval_ms: config.ping_interval_ms,
             idle_timeout_ms: config.idle_timeout_ms,
             capabilities: config.capabilities.clone(),
-            snapshot,
+            snapshot: snapshot.clone(),
         };
-        let res_val = serde_json::to_value(&legacy_res)
-            .map_err(|err| CtlError::InvalidFrame(format!("serialize legacy hello result: {err}")))?;
+        if let Err(err) = check_res.validate() {
+            let _ = self.send_response_err(req_id, err.to_error_object());
+            return Err(err);
+        }
+
+        let res_val = serde_json::json!({
+            "protocol": PROTOCOL_NAME,
+            "negotiated_version": 1u32,
+            "daemon_version": config.daemon_version,
+            "session_id": session_id,
+            "max_frame_bytes": negotiated_max,
+            "ping_interval_ms": config.ping_interval_ms,
+            "idle_timeout_ms": config.idle_timeout_ms,
+            "capabilities": config.capabilities,
+            "snapshot": snapshot,
+        });
         let Value::Object(res_map) = res_val else {
             return Err(CtlError::InvalidFrame(
                 "legacy hello result did not serialize to object".into(),

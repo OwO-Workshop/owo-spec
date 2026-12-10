@@ -502,7 +502,7 @@ pub struct HelloParams {
 /// Alias matching the issue/spec short name `Hello`.
 pub type Hello = HelloParams;
 
-const fn default_max_frame_bytes() -> u32 {
+pub(crate) const fn default_max_frame_bytes() -> u32 {
     MAX_FRAME_BYTES as u32
 }
 
@@ -603,14 +603,16 @@ impl HelloResult {
                 "server_min_protocol_version must be <= server_protocol_version".into(),
             ));
         }
-        if self.negotiated_protocol_version < self.server_min_protocol_version
+        if self.negotiated_protocol_version.major != self.server_protocol_version.major
+            || self.negotiated_protocol_version < self.server_min_protocol_version
             || self.negotiated_protocol_version > self.server_protocol_version
         {
             return Err(CtlError::InvalidParams(format!(
-                "negotiated_protocol_version {} outside server range {}..={}",
+                "negotiated_protocol_version {} outside server range {}..={} (major {})",
                 self.negotiated_protocol_version,
                 self.server_min_protocol_version,
-                self.server_protocol_version
+                self.server_protocol_version,
+                self.server_protocol_version.major
             )));
         }
         if self.daemon_version.is_empty() || self.daemon_version.len() > 64 {

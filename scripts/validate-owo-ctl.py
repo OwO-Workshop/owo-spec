@@ -370,11 +370,19 @@ def check_semver_parity_and_compat_policy(repo_root: pathlib.Path, registry: Sch
 
     m_proto = re.search(r'pub const PROTOCOL_VERSION_STR:\s*&str\s*=\s*"([^"]+)";', lib_rs)
     m_min = re.search(r'pub const MIN_PROTOCOL_VERSION_STR:\s*&str\s*=\s*"([^"]+)";', lib_rs)
+    m_proto_const = re.search(
+        r"pub const PROTOCOL_VERSION:\s*ProtocolVersion\s*=\s*ProtocolVersion::new\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\);",
+        lib_rs,
+    )
+    m_min_const = re.search(
+        r"pub const MIN_PROTOCOL_VERSION:\s*ProtocolVersion\s*=\s*ProtocolVersion::new\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\);",
+        lib_rs,
+    )
     m_cargo = re.search(r'^version\s*=\s*"([^"]+)"', cargo_toml, re.MULTILINE)
-    if not m_proto or not m_min or not m_cargo:
+    if not m_proto or not m_min or not m_proto_const or not m_min_const or not m_cargo:
         raise ValidationError(
             "SEMVER_PARITY",
-            "missing PROTOCOL_VERSION_STR, MIN_PROTOCOL_VERSION_STR, or Cargo.toml version",
+            "missing PROTOCOL_VERSION(_STR), MIN_PROTOCOL_VERSION(_STR), or Cargo.toml version",
         )
     proto_ver, min_ver, cargo_ver = m_proto.group(1), m_min.group(1), m_cargo.group(1)
     for label, val in (
@@ -384,6 +392,25 @@ def check_semver_parity_and_compat_policy(repo_root: pathlib.Path, registry: Sch
     ):
         if not _ecma_regex_matches(SEMVER_PATTERN, val):
             raise ValidationError("SEMVER_PARITY", f"{label} '{val}' is not strict SemVer")
+    proto_const_str = f"{m_proto_const.group(1)}.{m_proto_const.group(2)}.{m_proto_const.group(3)}"
+    min_const_str = f"{m_min_const.group(1)}.{m_min_const.group(2)}.{m_min_const.group(3)}"
+    if proto_const_str != proto_ver:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"PROTOCOL_VERSION ({proto_const_str}) != PROTOCOL_VERSION_STR ({proto_ver})",
+        )
+    if min_const_str != min_ver:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"MIN_PROTOCOL_VERSION ({min_const_str}) != MIN_PROTOCOL_VERSION_STR ({min_ver})",
+        )
+    proto_tuple = tuple(int(x) for x in proto_ver.split("."))
+    min_tuple = tuple(int(x) for x in min_ver.split("."))
+    if min_tuple > proto_tuple:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"MIN_PROTOCOL_VERSION ({min_ver}) > PROTOCOL_VERSION ({proto_ver})",
+        )
     if cargo_ver != proto_ver:
         raise ValidationError(
             "SEMVER_PARITY",

@@ -1447,12 +1447,13 @@ fn semver_parsing_and_negotiation_matrix_unit() -> TestResult {
         return Err("expected 3.0.0 vs 2.0.0 MAJOR mismatch to fail".into());
     }
 
-    // classify_compat covers all 6 verdicts
+    // classify_compat covers all 6 verdicts + fails closed on inverted server range
     if classify_compat(Some("2.0.0"), v20, v20) != ProtocolCompat::Current
         || classify_compat(Some("2.0.0"), v21, v20) != ProtocolCompat::MinorBehind
         || classify_compat(Some("2.1.0"), v20, v20) != ProtocolCompat::MinorAhead
         || classify_compat(Some(LEGACY_V1_VERSION_STR), v20, v20) != ProtocolCompat::LegacyV1
         || classify_compat(Some("1.0.0"), v20, v20) != ProtocolCompat::Incompatible
+        || classify_compat(Some("2.0.0"), v20, v21) != ProtocolCompat::Incompatible
         || classify_compat(None, v20, v20) != ProtocolCompat::Unknown
     {
         return Err("classify_compat failed to emit expected verdicts".into());
@@ -1476,7 +1477,7 @@ fn evolving_payloads_tolerate_unknown_fields_while_security_frames_reject_them()
         "negotiated_protocol_version": "2.0.0",
         "server_protocol_version": "2.1.0",
         "server_min_protocol_version": "2.0.0",
-        "protocol_compat": "minor_ahead",
+        "protocol_compat": "minor_behind",
         "daemon_version": "2.1.0",
         "session_id": "ses_0123456789abcdef",
         "max_frame_bytes": 262144,
@@ -1963,6 +1964,24 @@ fn adversarial_handshake_frames_fail_closed_without_panic() -> TestResult {
             "role": "client",
             "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-5" }
         }),
+        // Mixed SemVer hello + legacy min_version smuggling
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": "2.0.0",
+            "min_protocol_version": "2.0.0",
+            "min_version": 1,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-6" }
+        }),
+        // Legacy v1 hello with smuggled unknown field
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 1,
+            "min_version": 1,
+            "smuggled": true,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-7" }
+        }),
     ];
 
     for bad_params in adversarial_params {
@@ -2032,6 +2051,64 @@ fn adversarial_handshake_frames_fail_closed_without_panic() -> TestResult {
     ) {
         return Err("expected >256 KiB handshake frame to fail with FrameTooLarge".into());
     }
+
+    // Rogue server returning incompatible negotiated_protocol_version (3.0.0) must fail closed on CtlClient::handshake
+    let sock_rogue = sock_path.clone();
+    let rogue_client = thread::spawn(move || -> Result<(), String> {
+        let mut c = CtlClient::connect(&sock_rogue, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let hello = HelloParams {
+            protocol: "owo-ctl".into(),
+            protocol_version: ProtocolVersion::new(2, 0, 0),
+            min_protocol_version: ProtocolVersion::new(2, 0, 0),
+            spec_version: None,
+            max_frame_bytes: MAX_FRAME_BYTES as u32,
+            role: PeerRole::Client,
+            client: ClientIdentity {
+                service_id: None,
+                version: "2.0.0".into(),
+                pid: std::process::id(),
+                instance_id: "cli-rogue-check".into(),
+            },
+            capabilities: Vec::new(),
+        };
+        match c.handshake(&hello) {
+            Err(CtlError::UnsupportedVersion(_)) if !c.is_handshaken() => Ok(()),
+            other => Err(format!("expected UnsupportedVersion from rogue server, got {other:?}")),
+        }
+    });
+    let (mut stream, _peer) = listener.accept_verified()?;
+    let req = owo_ctl::read_frame(&mut stream, MAX_FRAME_BYTES)?;
+    let req_id = match req {
+        Envelope::Req { id, .. } => id,
+        other => return Err(format!("expected Req, got {other:?}").into()),
+    };
+    let forged = serde_json::json!({
+        "protocol": "owo-ctl",
+        "negotiated_protocol_version": "3.0.0",
+        "server_protocol_version": "3.0.0",
+        "server_min_protocol_version": "3.0.0",
+        "daemon_version": "3.0.0",
+        "session_id": "ses_6666666666666666",
+        "max_frame_bytes": 262144,
+        "ping_interval_ms": 15000,
+        "idle_timeout_ms": 45000,
+        "capabilities": ["registry"],
+        "snapshot": { "theme_preset": "owo_brass", "config_rev": 0 }
+    });
+    let forged_map = forged.as_object().ok_or("forged not obj")?.clone();
+    owo_ctl::write_frame(
+        &mut stream,
+        &Envelope::ResOk {
+            id: req_id,
+            result: forged_map,
+        },
+        MAX_FRAME_BYTES,
+    )?;
+    rogue_client
+        .join()
+        .map_err(|_| "rogue_client panicked")?
+        .map_err(|e| format!("rogue_client failed: {e}"))?;
 
     Ok(())
 }
