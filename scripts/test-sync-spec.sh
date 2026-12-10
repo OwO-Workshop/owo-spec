@@ -3528,6 +3528,79 @@ assert_fails_matching "schemas/v1/room\.schema\.json" \
   "sync refuses spec missing schemas/v1/room.schema.json" \
   bash "$SYNC_SCRIPT" --spec-dir "$SPEC_NO_ROOM_SCHEMA" --target "$TARGET_NO_ROOM_SCHEMA"
 
+# Test 28: OwO Mux hooks for OwO Room (owo:// scheme, recording indicator, open-world --surface, Phase 3 PTY seam)
+if python3 - "$REPO_ROOT" <<'PY'
+import pathlib, re, sys
+
+repo_root = pathlib.Path(sys.argv[1])
+mux_path = repo_root / "products" / "owo-mux.md"
+mux_text = mux_path.read_text(encoding="utf-8")
+
+STALE_CLOSED_SURFACE_ALLOWLIST = "config|mux|speak|hardware|macros|maker|harness|install|approve|print"
+
+def validate_mux_room_hooks(text: str) -> None:
+    required_tokens = (
+        "CFBundleURLTypes",
+        "owo://room/join#<payload>",
+        "Join confirmation sheet",
+        "never auto-joins silently",
+        'indicator: "none" | "recording"',
+        "--indicator",
+        "● REC",
+        "set_session_status",
+        "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "drop-in component manifests",
+        "`room`",
+        "`engine`",
+        "`pixel`",
+        "never multiplexed over `owod.sock`",
+        "(peer_id, OWO_MUX_SESSION_ID, watch|drive, ttl)",
+        "SHARED: WATCH",
+        "SHARED: DRIVE",
+        "kill-switch",
+        "(owo-room.md)",
+    )
+    for token in required_tokens:
+        if token not in text:
+            raise ValueError(f"products/owo-mux.md: missing required OwO Room hook token {token!r}")
+
+    if STALE_CLOSED_SURFACE_ALLOWLIST in text:
+        raise ValueError("products/owo-mux.md: stale closed --surface allowlist must be replaced with open-world drop-in manifest discovery")
+
+    if re.search(r"owo://room/join\?", text):
+        raise ValueError("products/owo-mux.md: owo://room/join must keep join payload in fragment (#<payload>), never query string")
+
+validate_mux_room_hooks(mux_text)
+
+# Validate local relative markdown links in products/owo-mux.md
+link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+for match in link_re.finditer(mux_text):
+    target = match.group(1).strip()
+    if not target or target.startswith(("http://", "https://", "mailto:")):
+        continue
+    resolved = (mux_path.parent / target).resolve()
+    if not resolved.exists():
+        raise SystemExit(f"products/owo-mux.md: broken relative link target {target!r} -> {resolved}")
+
+# Negative probes: verify query-string secret leak, stale allowlist, and missing tokens fail closed
+for label, mutated in (
+    ("query-string owo://room/join?", mux_text + "\nowo://room/join?host=h&id=1&k=secret\n"),
+    ("stale closed --surface allowlist", mux_text + f"\n({STALE_CLOSED_SURFACE_ALLOWLIST})\n"),
+    ("missing SHARED: DRIVE badge", mux_text.replace("SHARED: DRIVE", "")),
+):
+    try:
+        validate_mux_room_hooks(mutated)
+    except ValueError:
+        pass
+    else:
+        raise SystemExit(f"expected negative probe {label!r} to fail, but it passed!")
+PY
+then
+  pass "products/owo-mux.md codifies owo://room/join#<payload>, recording indicator, open-world --surface, and Phase 3 PTY seam"
+else
+  fail "products/owo-mux.md OwO Room hooks validation failed"
+fi
+
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 if [ "$FAIL_COUNT" -ne 0 ]; then
   exit 1
