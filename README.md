@@ -103,7 +103,7 @@ See [CHARTER.md](CHARTER.md) for the full enforceable contract.
 | [crates/owo-ctl/](crates/owo-ctl/) | Handrolled zero-async `owo-ctl` Rust protocol crate (`Cargo.toml` + `src/`, `MIT OR Apache-2.0`) | Yes (`Cargo.toml` + `src/`) |
 | [BRAND-KIT.md](BRAND-KIT.md) | Visual, verbal, naming, icon/AMOLED/Buddy, README identity, portfolio, and trademark brand bible | Hub only |
 | [assets/owo-buddies/](assets/owo-buddies/) | Clean-room 16-character 2-color Pincer-family sprite atlas (`512x4096`), markers, manifest (`2.1.0`), 16 SVGs, strips, and generator | Yes (runtime sheet, markers, manifest & SVGs; `concepts/`, `strips/` & generator stay hub-only) |
-| [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 12 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
+| [assets/product-icons/](assets/product-icons/) | Canonical Figma Product Icons ([master file](https://www.figma.com/design/QxpkEf3wXU7xgzUz5RWovq/The-OwO-Line-%E2%80%94-Product-Icons)): `manifest.json`, 15 SVGs, and 3 `1024x1024` macOS `.app` PNGs | Yes |
 | [scripts/sync-spec.sh](scripts/sync-spec.sh) | Atomic, fail-closed spec sync & drift-check tool (tested by `scripts/test-sync-spec.sh`) | Hub only |
 | [migration-guides/AGENT-ONBOARDING.md](migration-guides/AGENT-ONBOARDING.md) | Agent-agnostic onboarding guide across all layers | Hub only |
 
