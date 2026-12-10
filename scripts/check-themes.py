@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Deterministic generator and validator for themes/themes.json -> themes/themes.css.
 
-Validates every preset's 21 surface/text/border/accent/terminal tokens, RGB triplets,
+Validates every preset's 24 surface/text/border/accent/helper/terminal tokens, RGB triplets,
 WCAG 2.1 AA contrast ratios, 6-state semantic tokens, 16-color ANSI palette,
-schemas/v1/owo.schema.json enum parity, and zero-external-URL invariant across themes/ and ui-kit/.
+16-silhouette buddySlotMap, 6 ambientPresets, schemas/v1/owo.schema.json parity,
+and zero-external-URL invariant across themes/ and ui-kit/.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ REQUIRED_PRESET_IDS = [
 ]
 
 REQUIRED_COLOR_KEYS = [
+    "canvas_bg",
     "bg_window",
     "bg_panel",
     "bg_surface",
@@ -49,9 +51,49 @@ REQUIRED_COLOR_KEYS = [
     "accent_primary",
     "accent_primary_hover",
     "accent_text",
+    "helper_accent",
+    "helper_text",
     "terminal_bg",
     "terminal_fg",
     "terminal_cursor",
+]
+
+REQUIRED_BUDDY_IDS = [
+    "owo_bot",
+    "neko",
+    "hoot",
+    "bolt",
+    "byte",
+    "clack",
+    "cloud",
+    "hex",
+    "moth",
+    "pincer",
+    "pip",
+    "shell",
+    "spark",
+    "sprout",
+    "squid",
+    "wisp",
+]
+
+ALLOWED_BUDDY_SLOTS = {
+    "accent_primary",
+    "border_accent",
+    "helper_accent",
+    "status_running",
+    "status_attention",
+    "status_error",
+    "text_muted",
+}
+
+REQUIRED_AMBIENT_PRESETS = [
+    "harmonic_ribbons",
+    "topographic_isolines",
+    "constellation_telemetry",
+    "voice_oscilloscope",
+    "architectural_horizon",
+    "watchmaker_orbital_arcs",
 ]
 
 REQUIRED_STATE_KEYS = [
@@ -67,6 +109,7 @@ RGB_CSS_COLOR_KEYS = [
     "accent_primary",
     "accent_text",
     "border_accent",
+    "helper_accent",
     "status_running",
     "status_attention",
     "status_stopped",
@@ -133,7 +176,7 @@ def validate_wcag_aa(preset: dict) -> None:
         ("bg_panel", rgb_map["bg_panel"]),
         ("bg_surface", rgb_map["bg_surface"]),
     )
-    for token in ("text_primary", "text_secondary", "text_muted", "accent_text"):
+    for token in ("text_primary", "text_secondary", "text_muted", "accent_text", "helper_text"):
         for sname, srgb in surfaces:
             ratio = contrast_ratio(rgb_map[token], srgb)
             if ratio < 4.5:
@@ -253,8 +296,20 @@ def validate_themes(doc: dict, owo_schema: dict | None) -> list[dict]:
 
         validate_wcag_aa(preset)
 
+    buddy_slot_map = doc.get("buddySlotMap")
+    if not isinstance(buddy_slot_map, dict) or list(buddy_slot_map.keys()) != REQUIRED_BUDDY_IDS:
+        raise ValueError(f"buddySlotMap keys must equal {REQUIRED_BUDDY_IDS}")
+    for buddy_id, slot in buddy_slot_map.items():
+        if slot not in ALLOWED_BUDDY_SLOTS:
+            raise ValueError(f"buddySlotMap.{buddy_id}: invalid semantic slot {slot!r}")
+
+    ambient_presets = doc.get("ambientPresets")
+    if ambient_presets != REQUIRED_AMBIENT_PRESETS:
+        raise ValueError(f"ambientPresets must equal {REQUIRED_AMBIENT_PRESETS}, got {ambient_presets!r}")
+
     if owo_schema is not None:
-        theme_def = owo_schema.get("$defs", {}).get("theme", {}).get("properties", {}).get("preset", {})
+        theme_props = owo_schema.get("$defs", {}).get("theme", {}).get("properties", {})
+        theme_def = theme_props.get("preset", {})
         schema_enum = theme_def.get("enum")
         schema_default = theme_def.get("default")
         if schema_enum != ids:
@@ -264,6 +319,16 @@ def validate_themes(doc: dict, owo_schema: dict | None) -> list[dict]:
         if schema_default != doc["defaultPreset"]:
             raise ValueError(
                 f"schemas/v1/owo.schema.json [theme].preset default {schema_default!r} != {doc['defaultPreset']!r}"
+            )
+        ambient_def = theme_props.get("ambient_preset", {})
+        if ambient_def.get("enum") != ambient_presets:
+            raise ValueError(
+                f"schemas/v1/owo.schema.json [theme].ambient_preset enum {ambient_def.get('enum')!r} != themes.json {ambient_presets!r}"
+            )
+        color_override_props = theme_props.get("color_overrides", {}).get("properties", {})
+        if list(color_override_props.keys()) != REQUIRED_COLOR_KEYS:
+            raise ValueError(
+                f"schemas/v1/owo.schema.json [theme].color_overrides keys must equal {REQUIRED_COLOR_KEYS}"
             )
 
     return presets
@@ -305,6 +370,17 @@ def render_css(presets: list[dict], default_preset: str) -> str:
             css_key = key.replace("_", "-")
             lines.append(f"  --owo-{css_key}: {colors[key].lower()};")
         lines.append(f"  --owo-accent-ink: {accent_ink.lower()};")
+        ba_r, ba_g, ba_b = rgb_map["border_accent"]
+        ap_r, ap_g, ap_b = rgb_map["accent_primary"]
+        ha_r, ha_g, ha_b = rgb_map["helper_accent"]
+        lines.append(f"  --owo-sidebar-border: rgba({ba_r}, {ba_g}, {ba_b}, 0.36);")
+        lines.append(f"  --owo-accent-soft: rgba({ap_r}, {ap_g}, {ap_b}, 0.13);")
+        lines.append(f"  --owo-accent-border: rgba({ap_r}, {ap_g}, {ap_b}, 0.42);")
+        lines.append(f"  --owo-purple: {colors['helper_accent'].lower()};")
+        lines.append(f"  --owo-purple-rgb: {ha_r} {ha_g} {ha_b};")
+        lines.append(f"  --owo-purple-soft: rgba({ha_r}, {ha_g}, {ha_b}, 0.14);")
+        lines.append(f"  --owo-purple-border: rgba({ha_r}, {ha_g}, {ha_b}, 0.44);")
+        lines.append(f"  --owo-purple-text: {colors['helper_text'].lower()};")
         lines.append(f"  --owo-shadow-elevated: {shadow_elevated};")
         for key in RGB_CSS_COLOR_KEYS:
             css_key = key.replace("_", "-")

@@ -17,7 +17,7 @@ const UI_CSS_PATH = path.join(REPO_ROOT, 'ui-kit', 'owo-ui.css');
 const MANIFEST_PATH = path.join(REPO_ROOT, 'assets', 'product-icons', 'manifest.json');
 
 // Minimal strict-CSP DOM harness (no innerHTML support — throws if anything tries to use it).
-function createMockEnv() {
+function createMockEnv(locationOverride) {
   class MockElement {
     constructor(tagName, doc) {
       this.tagName = String(tagName).toUpperCase();
@@ -203,7 +203,8 @@ function createMockEnv() {
     document: doc,
     Element: MockElement,
     CustomEvent: MockCustomEvent,
-    location: { protocol: 'owo-ui:', hostname: '' },
+    URLSearchParams,
+    location: Object.assign({ protocol: 'owo-ui:', hostname: '', search: '' }, locationOverride || {}),
     setTimeout,
     clearTimeout,
     console,
@@ -252,6 +253,55 @@ test('OwOUI.getTheme() returns normalized active theme and defaults to owo_brass
   assert.equal(OwOUI.getTheme(), 'slate_light');
   doc.documentElement.dataset.owoTheme = 'mono-dark';
   assert.equal(OwOUI.getTheme(), 'monochrome_dark');
+});
+
+test('OwOUI.syncEmbeddedMode() and OwOUI.isEmbedded() enforce [data-owo-embedded="true"] contract', () => {
+  // 1. Auto-detects owo-ui:// transport
+  const env1 = createMockEnv({ protocol: 'owo-ui:', hostname: '', search: '' });
+  assert.equal(Object.isFrozen(env1.OwOUI), true);
+  assert.equal(env1.OwOUI.isEmbedded(), false);
+  let lastEvent = null;
+  env1.doc.documentElement.addEventListener('owo:embedded-change', (ev) => {
+    lastEvent = ev.detail;
+  });
+  assert.equal(env1.OwOUI.syncEmbeddedMode(), true);
+  assert.equal(env1.OwOUI.isEmbedded(), true);
+  assert.equal(env1.doc.documentElement.getAttribute('data-owo-embedded'), 'true');
+  assert.equal(lastEvent.embedded, true);
+
+  // 2. Explicit force=false clears attribute even under owo-ui://
+  assert.equal(env1.OwOUI.syncEmbeddedMode(false), false);
+  assert.equal(env1.OwOUI.isEmbedded(), false);
+  assert.equal(env1.doc.documentElement.hasAttribute('data-owo-embedded'), false);
+  assert.equal(lastEvent.embedded, false);
+
+  // 3. Loopback standalone stays non-embedded unless ?embedded=1 or ?embedded=true
+  const env2 = createMockEnv({ protocol: 'http:', hostname: '127.0.0.1', search: '' });
+  assert.equal(env2.OwOUI.syncEmbeddedMode(), false);
+  assert.equal(env2.OwOUI.isEmbedded(), false);
+
+  const env3 = createMockEnv({ protocol: 'http:', hostname: '127.0.0.1', search: '?embedded=1' });
+  assert.equal(env3.OwOUI.syncEmbeddedMode(), true);
+  assert.equal(env3.OwOUI.isEmbedded(), true);
+
+  const env4 = createMockEnv({ protocol: 'http:', hostname: '127.0.0.1', search: '?embedded=true' });
+  assert.equal(env4.OwOUI.syncEmbeddedMode(), true);
+  assert.equal(env4.OwOUI.isEmbedded(), true);
+});
+
+test('Adversarial: syncEmbeddedMode() ignores spoofed non-boolean args & invalid query values, applyTheme() stays allowlisted', () => {
+  const { OwOUI, doc } = createMockEnv({ protocol: 'http:', hostname: '127.0.0.1', search: '?embedded=<script>' });
+  for (const bad of ['true', '1', {}, ['true'], 1, '<img src=x>']) {
+    assert.equal(OwOUI.syncEmbeddedMode(bad), false);
+    assert.equal(OwOUI.isEmbedded(), false);
+    assert.equal(doc.documentElement.hasAttribute('data-owo-embedded'), false);
+  }
+  // Host-injected non-"true" attribute does not count as embedded
+  doc.documentElement.setAttribute('data-owo-embedded', '1');
+  assert.equal(OwOUI.isEmbedded(), false);
+  // Allowlisted applyTheme rejects arbitrary payloads and falls back to owo_brass
+  assert.equal(OwOUI.applyTheme('evil" onclick="alert(1)'), 'owo_brass');
+  assert.equal(doc.documentElement.dataset.owoTheme, 'owo_brass');
 });
 
 test('OwOUI.mountProductBadge() accepts all 15 canonical slugs from manifest.json', () => {
@@ -505,6 +555,15 @@ test('Static CSS: zero font-size below 11.5px, zero outline: none on :focus*, ze
 
   // 3. Required primitives & classes present
   for (const required of [
+    '--owo-subnav-height: 32px',
+    'html[data-owo-embedded="true"]',
+    'html[data-owo-embedded="true"] .owo-topbar',
+    'html[data-owo-embedded="true"] .owo-sidebar',
+    'html[data-owo-embedded="true"] .owo-subnav',
+    'html[data-owo-embedded="true"] .owo-tabs',
+    '--canvas-bg:',
+    '--accent:',
+    '--accent-border:',
     '.owo-product-badge',
     '.owo-product-badge-icon',
     '.owo-product-badge-title',

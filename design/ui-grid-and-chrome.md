@@ -200,18 +200,18 @@ When OwO Mux hosts any OwO product inside a Session (`WKWebView` over `owo-ui://
 
 | # | Product | Session Kind | Pip Glyph | Sub-Bar Actions | Embedded Layout Pattern (`[data-owo-embedded="true"]`) | Figma |
 |---|---|---|---|---|---|---|
-| 1 | **OwO Mux Terminal** | Native PTY | `>_` | *none* | Full-bleed native terminal surface (`--terminal-bg`, `--terminal-fg`, `--terminal-cursor`); zero WebView chrome. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-2) |
-| 2 | **OwO Print** | WebView (`owo ui print`) | `Pr` | `↗ ↻ ×` | 2-column split: Live Bed Camera + 3D Plate Preview + Job Controls \| AMS/Vortek trays + Queue + Plate-Cleared gate. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-236) |
-| 3 | **OwO Control** | WebView (`owo ui control`) | `⚙` | `↗ ↻ ×` | `32px` inline strip (`Overview · Config · Approvals · Install · Setup · Console`) + live 9-theme picker + MCP policy. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-587) |
-| 4 | **OwO Speak** | WebView (`owo ui speak`) | `Sp` | `↗ ↻ ×` | `32px` inline strip (`Overview · Transcript · Settings · Permissions`) + live dual-stream `Me` / `Others` transcript. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-990) |
-| 5 | **OwO Maker** | WebView (`owo ui maker`) | `Mk` | `↗ ↻ ×` | `32px` inline strip (`Runs · Health · Config · Approvals`) + `.step`/`.stl`/`.glb` DFM runs + 1-click Print handoff. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-1302) |
-| 6 | **OwO Pixel** | WebView (`owo ui pixel`) | `Px` | `↗ ↻ ×` | Compact `32px` tool strip + Canvas2D pixel viewport + Instant Human Takeover Lock + collapsible tool/layer rails. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=2-1619) |
-| 7 | **OwO Engine** | WebView (`owo ui engine`) | `En` | `↗ ↻ ×` | `32px` transport strip + 3-pane Hierarchy \| 3D PS1/N64 Viewport + Replay Scrubber \| Inspector. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-2) |
-| 8 | **OwO Room** | WebView (`owo ui room`) | `Rm` | `↗ ↻ ×` | 2-column split: Active Room bar + visible `REC` badge + Knocking Queue \| Peer Roster + Terminal Co-Working. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-334) |
-| 9 | **OwO Hardware** | WebView (`owo ui hardware`) | `Hw` | `↗ ↻ ×` | `32px` segmented bar (`OwO Terminal · OwO Pad`) + AMOLED 6-State / RGB / Foley / 3-key macro slots. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-660) |
-| 10 | **OwO Macros** | WebView (`owo ui macros`) | `Mc` | `↗ ↻ ×` | `32px` inline switcher (`Keymap · Setup`) + visual keypad (`owo-pad` / `wooting-uwu` / `custom`) + Macro Slot Action Editor. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-983) |
-| 11 | **OwO Harness** | WebView (`owo ui harness`) | `Hn` | `↗ ↻ ×` | `32px` inline strip (`Panel · Update · Doctor · Setup`) + rule/skill status and health diagnostics. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-1297) |
-| 12 | **OwO Monitor** | Native PTY (TUI) | `>_` | *none* | Native Rust TUI (`owo-monitor`) inside a standard PTY session; inherits terminal ANSI + `--terminal-*` tokens. | [Frame](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=3-1603) |
+| 1 | **OwO Mux Terminal** | Native PTY | — | *none* | Full-bleed native terminal surface (`--terminal-bg`, `--terminal-fg`, `--terminal-cursor`); clickable `OwO Monitor ↗` pill in Row 3 footer; zero WebView chrome. | [Page 05](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6) |
+| 2 | **OwO Print** | WebView (`owo ui print`) | — | `↗ ↻ ×` | `32px` inline strip (`Live Printer · 3D Plate · Queue · AMS / Vortek`); info-serving layout, action buttons at bottom, Plate-Cleared safety gate. | [Page 06](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-7) |
+| 3 | **OwO Control** | WebView (`owo ui control`) | — | `↗ ↻ ×` | `32px` inline strip (`Overview · Config · Approvals · Install · Setup · Console`) + live 9-theme picker + 100% color slots + Default Coding Agent/Model + central Pillar 5 Approvals. | [Page 07](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-8) |
+| 4 | **OwO Speak** | WebView (`owo ui speak`) | — | `↗ ↻ ×` | `32px` inline strip starting on `Transcript` (`Transcript · Overview · Settings · Permissions`) + clean calm transcript lines (no colored left border bars). | [Page 08](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9) |
+| 5 | **OwO Maker** | WebView (`owo ui maker`) | — | `↗ ↻ ×` | `32px` inline strip (`Runs · Health · Config`) — no Approvals tab (all approvals live in OwO Control) + 1-click Send to OwO Print. | [Page 09](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-10) |
+| 6 | **OwO Pixel** | WebView (`owo ui pixel`) | — | `↗ ↻ ×` | Single unified studio view: compact `32px` tool strip + `🔒 Human Takeover Lock`, center Canvas2D, bottom Animation Timeline (`idle`/`walk`/`blink` + frame strip), right Layers + Palette + Color Picker. | [Page 10](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-11) |
+| 7 | **OwO Engine** | WebView (`owo ui engine`) | — | `↗ ↻ ×` | Single clean tab bar (`3D Viewport · Scripts · Shaders · WASM`) — no Hierarchy, no Inspector, no double tab bar; clean visual viewport + quiet replay scrubber. | [Page 11](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-12) |
+| 8 | **OwO Room** | WebView (`owo ui room`) | — | `↗ ↻ ×` | `32px` inline strip (`Active Room · People & Settings · Recordings`); visual meeting room with live camera/avatar tiles + glowing speaking ring + `● REC` badge + Knocking Queue. | [Page 12](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-13) |
+| 9 | **OwO Hardware** | WebView (`owo ui hardware`) | — | `↗ ↻ ×` | `32px` inline strip (`OwO Terminal · OwO Pad · Firmware`); AMOLED 6-State, RGB sync, Foley, and clean standard firmware update controls (no scary red lock button). | [Page 13](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-14) |
+| 10 | **OwO Macros** | WebView (`owo ui macros`) | — | `↗ ↻ ×` | `32px` inline switcher (`Keymap · Setup`); system-wide custom key/hotkey/HID intercept + visual keypad (`owo-pad` / `wooting-uwu` / `custom`) + Macro Slot Action Editor. | [Page 14](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-15) |
+| 11 | **OwO Harness** | WebView (`owo ui harness`) | — | `↗ ↻ ×` | `32px` inline strip (`Core Principles & Workflow · Doctor & Setup`); visual learning guide with workflow diagrams + 8-point Doctor. | [Page 15](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-16) |
+| 12 | **OwO Monitor** | Native PTY (TUI) | — | *none* | Native Rust TUI (`owo-monitor`) launched from Row 3 `OwO Monitor ↗` pill; CPU/GPU/MEM/Daemons/Tailnet inheriting terminal ANSI + `--terminal-*` tokens. | [Page 05](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6) |
 
 *(Generic non-product views—such as standalone `.glb`/`.stl` 3D Model viewers using pip `3D` and Markdown/HTML Artifacts using pip `◫`—follow the same WebView rules with `↗ ↻ ×` sub-bar actions.)*
 
@@ -225,33 +225,33 @@ All theme values are sourced from [themes/themes.json](../themes/themes.json) (`
 
 | CSS Variable | JSON Token | Hex / Value | Role |
 |---|---|---|---|
-| `--canvas-bg` | *(grid shell)* | `#090A0D` | Recessed outer canvas behind inset cards (dark themes; `#E2E8F0` for light) |
-| `--bg-window` | `bg_window` | `#101113` | Primary window/ambient base (Anodized Black) |
-| `--bg-panel` | `bg_panel` | `#17191D` | Inset cards, `40px` sub-bars, Row 3 command buttons (Milled Panel) |
-| `--bg-surface` | `bg_surface` | `#121417` | Recessed wells, Buddy containers, buttons, plugin tiles |
-| `--bg-surface-active` | `bg_surface_active` | `#1F2228` | Active tabs and pressed controls |
-| `--bg-surface-hover` | `bg_surface_hover` | `#262A32` | Row and button hover fill |
-| `--border-subtle` | `border_subtle` | `#262930` | Default card dividers, tree rail, button outlines |
-| `--border-accent` | `border_accent` | `#8DB4FF` | Starlight Blue focus ring / sidebar base hue |
-| `--sidebar-border` | *(role tint)* | `rgba(141, 180, 255, 0.36)` | Row 2 Col 1 Sessions card border |
-| `--accent` | `accent_primary` | `#C8A86B` | Satin Brass primary accent, active ambient indicator |
-| `--accent-hover` | `accent_primary_hover` | `#DEC084` | Brass highlight hover |
-| `--accent-soft` | *(role tint)* | `rgba(200, 168, 107, 0.13)` | Active session row and accent button fill |
-| `--accent-border` | *(role tint)* | `rgba(200, 168, 107, 0.42)` | Row 2 Col 2 Active Session card border |
-| `--purple` | *(helper role)* | `#9B6BFF` | OwO Helper glyph and active accent |
-| `--purple-soft` | *(helper role)* | `rgba(155, 107, 255, 0.14)` | Active Helper plugin tile and button fill |
-| `--purple-border` | *(helper role)* | `rgba(155, 107, 255, 0.44)` | Row 2 Col 3 OwO Helper card border |
-| `--purple-text` | *(helper role)* | `#C9B2FF` | Helper accent text |
-| `--text-primary` | `text_primary` | `#ECEAE4` | Warm Ink headings, session titles, primary copy |
-| `--text-secondary` | `text_secondary` | `#B8B6B0` | Folder headers, button labels |
-| `--text-muted` | `text_muted` | `#8C8F96` | Metadata lines, counts, Row 3 footers, command shortcuts |
-| `--status-running` | `status_running` | `#56D364` | Active / healthy / `happy` state |
-| `--status-attention` | `status_attention` | `#E3B341` | Waiting on input / `working` / `context_warn` |
-| `--status-stopped` | `status_stopped` | `#7C5CFF` | Calm / stopped / `idle` state |
-| `--status-error` | `status_error` | `#FF6A5C` | Error / failed / `alert` state |
-| `--terminal-bg` | `terminal_bg` | `#101113` | Native PTY background |
-| `--terminal-fg` | `terminal_fg` | `#ECEAE4` | Native PTY foreground |
-| `--terminal-cursor` | `terminal_cursor` | `#8DB4FF` | Native PTY cursor |
+| `--owo-canvas-bg` (`--canvas-bg`) | `canvas_bg` | `#090A0D` | Recessed outer canvas behind inset cards (dark themes; `#E2E8F0` for `slate_light`, `#E5E5E5` for `monochrome_light`) |
+| `--owo-bg-window` (`--bg-window`) | `bg_window` | `#101113` | Primary window/ambient base (Anodized Black) |
+| `--owo-bg-panel` (`--bg-panel`) | `bg_panel` | `#17191D` | Inset cards, `40px` sub-bars, Row 3 command buttons (Milled Panel) |
+| `--owo-bg-surface` (`--bg-surface`) | `bg_surface` | `#121417` | Recessed wells, buttons, plugin tiles |
+| `--owo-bg-surface-active` (`--bg-surface-active`) | `bg_surface_active` | `#1F2228` | Active tabs and pressed controls |
+| `--owo-bg-surface-hover` (`--bg-surface-hover`) | `bg_surface_hover` | `#262A32` | Row and button hover fill |
+| `--owo-border-subtle` (`--border-subtle`) | `border_subtle` | `#262930` | Default card dividers, tree rail, button outlines |
+| `--owo-border-accent` (`--border-accent`) | `border_accent` | `#8DB4FF` | Starlight Blue focus ring / sidebar base hue |
+| `--owo-sidebar-border` (`--sidebar-border`) | *(derived from `border_accent`)* | `rgba(141, 180, 255, 0.36)` | Row 2 Col 1 Sessions card border |
+| `--owo-accent-primary` (`--accent`) | `accent_primary` | `#C8A86B` | Satin Brass primary accent, active ambient indicator |
+| `--owo-accent-primary-hover` (`--accent-hover`) | `accent_primary_hover` | `#DEC084` | Brass highlight hover |
+| `--owo-accent-soft` (`--accent-soft`) | *(derived from `accent_primary`)* | `rgba(200, 168, 107, 0.13)` | Active session row and accent button fill |
+| `--owo-accent-border` (`--accent-border`) | *(derived from `accent_primary`)* | `rgba(200, 168, 107, 0.42)` | Row 2 Col 2 Active Session (and coupled Browser Driver) card border |
+| `--owo-helper-accent` / `--owo-purple` (`--purple`) | `helper_accent` | `#9B6BFF` | OwO Helper glyph and active accent |
+| `--owo-purple-soft` (`--purple-soft`) | *(derived from `helper_accent`)* | `rgba(155, 107, 255, 0.14)` | Active Helper plugin tile and button fill |
+| `--owo-purple-border` (`--purple-border`) | *(derived from `helper_accent`)* | `rgba(155, 107, 255, 0.44)` | Row 2 Col 3 Global OwO Helper card border |
+| `--owo-helper-text` / `--owo-purple-text` (`--purple-text`) | `helper_text` | `#C9B2FF` | Helper accent text (WCAG 2.1 AA >= 4.5:1 across all surfaces) |
+| `--owo-text-primary` (`--text-primary`) | `text_primary` | `#ECEAE4` | Warm Ink headings, session titles, primary copy |
+| `--owo-text-secondary` (`--text-secondary`) | `text_secondary` | `#B8B6B0` | Folder headers, button labels |
+| `--owo-text-muted` (`--text-muted`) | `text_muted` | `#8C8F96` | Metadata lines, counts, Row 3 footers, command shortcuts |
+| `--owo-status-running` (`--status-running`) | `status_running` | `#56D364` | Active / healthy / `happy` state |
+| `--owo-status-attention` (`--status-attention`) | `status_attention` | `#E3B341` | Waiting on input / `working` / `context_warn` |
+| `--owo-status-stopped` (`--status-stopped`) | `status_stopped` | `#7C5CFF` | Calm / stopped / `idle` state |
+| `--owo-status-error` (`--status-error`) | `status_error` | `#FF6A5C` | Error / failed / `alert` state |
+| `--owo-terminal-bg` (`--terminal-bg`) | `terminal_bg` | `#101113` | Native PTY background |
+| `--owo-terminal-fg` (`--terminal-fg`) | `terminal_fg` | `#ECEAE4` | Native PTY foreground |
+| `--owo-terminal-cursor` (`--terminal-cursor`) | `terminal_cursor` | `#8DB4FF` | Native PTY cursor |
 
 ### All 9 Canonical Themes (`themes/themes.json`)
 
@@ -293,7 +293,7 @@ Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](
 | **16 — Vector Art Buddies & Ambient** *(Pixel→Vector all 16, 6 variations, 6 theme palettes)* | 3 | `46:17` | [Open Page 16](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17) |
 
 ### Baseline Snapshot Archive ("Old Design UI")
-Archived locally under `old-design-ui/` (25 PNGs incl. 13 live headless Metal captures + exact Git SHAs: `owo-mux@1eaf8a8fef`, `owo-spec@b7c6a412c5`).
+Archived in the `OwO-Workshop/old-design-ui` baseline archive (25 PNGs incl. 13 live headless Metal captures + exact Git SHAs: `owo-mux@1eaf8a8fef`, `owo-spec@b7c6a412c5`).
 
 ---
 
@@ -304,10 +304,27 @@ Archived locally under `old-design-ui/` (25 PNGs incl. 13 live headless Metal ca
 - Render the chosen OwO Buddy bare at `24×24px`, with the **status dot (`9×9px` with `2px` panel cutout)** anchored at the Buddy's bottom-right corner.
 - Session identity comes purely from the **Session Name** and **chosen OwO Buddy**; only the center viewport changes.
 - **Theme-Adaptive Color Slots (Zero Hardcoded Hexes):** Every Buddy SVG binds its body fill to one of the active theme's **6 canonical semantic color slots** (`--accent`, `--border-accent`, `--purple`, `--status-running`, `--status-attention`, `--status-error`, plus `--text-muted` for neutrals), while eyes always stay **warm white (`#FFFFFF` / `#ECEAE4`, never black)**. Switching themes in `themes.json` automatically re-harmonizes all 16 Buddies and all Vector Ambient Top Bars.
-- **Vector Buddy Finalists (Figma Page 16 [`46:17`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17)):** Moving from pixel art toward crisp vector Buddies preserving all 16 original silhouettes, narrowed to 3 finalists (all compatible with theme-adaptive `currentColor` + subtle white specular overlay):
-  1. **#1 Tactile Soft-Gradient** (matches official `owo-mux.svg` squircle DNA)
-  2. **#2 Flat High-Contrast Geometric** (maximum `24px` legibility)
-  3. **#4 Anodized Duo-Tone (Matte + Specular Top)** (machined hardware feel)
+- **Locked Vector Buddy Style — `#4 Anodized Duo-Tone (Matte + Specular Top)`** (Figma Page 16 [`46:17`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17)): Machined hardware feel using CSS `currentColor` matte body fill + subtle white top specular overlay — zero per-theme hex tables needed. Original Pixel Buddies remain archived and admired alongside the theme-adaptive Vector Buddies.
+- **Canonical 16-Buddy Semantic Slot Map (`themes/themes.json` `buddySlotMap`):**
+
+| Buddy | Semantic Slot | CSS Token | Buddy | Semantic Slot | CSS Token |
+|---|---|---|---|---|---|
+| `owo_bot` | `accent_primary` | `--owo-accent-primary` | `moth` | `helper_accent` | `--owo-helper-accent` |
+| `neko` | `accent_primary` | `--owo-accent-primary` | `pincer` | `status_error` | `--owo-status-error` |
+| `hoot` | `border_accent` | `--owo-border-accent` | `pip` | `status_running` | `--owo-status-running` |
+| `bolt` | `status_attention` | `--owo-status-attention` | `shell` | `text_muted` | `--owo-text-muted` |
+| `byte` | `border_accent` | `--owo-border-accent` | `spark` | `status_attention` | `--owo-status-attention` |
+| `clack` | `text_muted` | `--owo-text-muted` | `sprout` | `status_running` | `--owo-status-running` |
+| `cloud` | `border_accent` | `--owo-border-accent` | `squid` | `helper_accent` | `--owo-helper-accent` |
+| `hex` | `helper_accent` | `--owo-helper-accent` | `wisp` | `status_running` | `--owo-status-running` |
+
+- **Canonical 6 Vector Ambient Top Bar Presets (`themes/themes.json` `ambientPresets` / `owo.toml` `theme.ambient_preset`):**
+  1. `harmonic_ribbons` *(default)* — Harmonic Ribbons
+  2. `topographic_isolines` — Topographic Isolines
+  3. `constellation_telemetry` — Constellation Telemetry
+  4. `voice_oscilloscope` — Voice Oscilloscope
+  5. `architectural_horizon` — Architectural Horizon
+  6. `watchmaker_orbital_arcs` — Watchmaker Orbital Arcs
 
 ### Context-Driven Right Panel & Two Session Primitives (Terminal + Unified Browser)
 - **Two Fundamental Primitives:** OwO Mux has only two session types under the hood:

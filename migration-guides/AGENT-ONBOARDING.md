@@ -44,13 +44,14 @@ Before touching code or opening a branch, read these files in order:
 2. [`../policies/security.md`](../policies/security.md) - security-to-a-fault checklist and CI gate rules.
 3. [`../policies/apple-silicon-performance.md`](../policies/apple-silicon-performance.md) - Apple Silicon M-series build flags, Metal/telemetry rules, and SIMD/asm gate.
 4. [`../policies/release-and-versioning.md`](../policies/release-and-versioning.md) - SemVer tags, `SHA256SUMS.txt`, keyless SLSA Sigstore provenance, and macOS signing policy.
-5. [`../README.md`](../README.md) - master spec index and local sync/check commands.
-6. [`../products/README.md`](../products/README.md) - complete product catalog, 3 Persona Suites, trust boundaries, and links to every per-product design doc (`../products/owo-*.md`).
-7. [`../protocols/owo-ctl/v1/SPEC.md`](../protocols/owo-ctl/v1/SPEC.md) (and [`OWOD.md`](../protocols/owo-ctl/v1/OWOD.md)) - normative `owo-ctl/v1` control-plane protocol, `owod.sock` / `ui.sock` architecture, and Pillar 1 standalone fallback.
-8. [`../BRAND-KIT.md`](../BRAND-KIT.md) - product naming, visual language, icon/sprite rules, and trademark boundaries.
-9. [`../tokens/tokens.json`](../tokens/tokens.json), [`../themes/themes.json`](../themes/themes.json), and [`../ui-kit/README.md`](../ui-kit/README.md) - canonical colors, 9 shared themes (`owo_brass` default), and zero-network local WebView UI kit.
-10. `../templates/` - legal and governance templates (`LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`).
-11. Your target product's design doc in `../products/` and your assigned issue in the target repository's GitHub issue tracker.
+5. [`../policies/ui-design-governance.md`](../policies/ui-design-governance.md) and [`../design/ui-grid-and-chrome.md`](../design/ui-grid-and-chrome.md) - mandatory Figma-First UI governance (16 pages / 54 frames), Walled-Garden Cohesion (zero third-party icon packs, zero MCP visual overrides), 3×3 Inset Canvas Grid, `[data-owo-embedded="true"]` contract, and Vector Buddies.
+6. [`../README.md`](../README.md) - master spec index and local sync/check commands.
+7. [`../products/README.md`](../products/README.md) - complete product catalog, 3 Persona Suites, trust boundaries, and links to every per-product design doc (`../products/owo-*.md`).
+8. [`../protocols/owo-ctl/v1/SPEC.md`](../protocols/owo-ctl/v1/SPEC.md) (and [`OWOD.md`](../protocols/owo-ctl/v1/OWOD.md)) - normative `owo-ctl/v1` control-plane protocol, `owod.sock` / `ui.sock` architecture, and Pillar 1 standalone fallback.
+9. [`../BRAND-KIT.md`](../BRAND-KIT.md) - product naming, visual language, icon/sprite rules, and trademark boundaries.
+10. [`../tokens/tokens.json`](../tokens/tokens.json), [`../themes/themes.json`](../themes/themes.json), and [`../ui-kit/README.md`](../ui-kit/README.md) - canonical colors, 9 shared themes (`owo_brass` default), and zero-network local WebView UI kit.
+11. `../templates/` - legal and governance templates (`LICENSE-APACHE-2.0`, `LICENSE-MIT`, `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARK.md`).
+12. Your target product's design doc in `../products/` and your assigned issue in the target repository's GitHub issue tracker.
 
 ---
 
