@@ -3474,14 +3474,24 @@ else
   fail "products/owo-mux.md OwO Room hooks validation failed"
 fi
 
-# Test 29: Tier 3 Policy-Precedence Matrix Simulation (6-layer default-open mcp-policy.toml contract)
-if python3 - "$REPO_ROOT" <<'PY'
+# Test 29: Tier 3 Policy-Precedence Matrix Simulation (6-layer default-open mcp-policy.toml contract, schema-validated)
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
 import hashlib
+import importlib.util
 import json
 import os
 import pathlib
 import stat
+import sys
 import tempfile
+
+repo_root = pathlib.Path(sys.argv[1])
+test_root = pathlib.Path(sys.argv[2])
+mcp_schema = json.loads((repo_root / "schemas" / "v1" / "mcp-policy.schema.json").read_text(encoding="utf-8"))
+
+spec = importlib.util.spec_from_file_location("schema_validator", test_root / "schema_validator.py")
+sv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sv)
 
 STRICTNESS = {"allow": 0, "prompt-user": 1, "deny": 2}
 
@@ -3505,10 +3515,14 @@ def evaluate_policy(policy_path, service, action, risk_tier, profile=None, appro
             policy = json.loads(pathlib.Path(policy_path).read_text(encoding="utf-8"))
         except Exception:
             return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
+        if sv.validate(mcp_schema, mcp_schema, policy):
+            return {"decision": "deny", "code": "POLICY_DENIED", "reason": "fail_closed_on_invalid"}
 
     prof = (policy.get("profiles") or {}).get(profile) if profile else None
     decision = None
     if prof and wire in (prof.get("tool_denylist") or []):
+        decision = "deny"
+    elif prof and prof.get("tool_allowlist") and wire not in prof["tool_allowlist"]:
         decision = "deny"
     elif prof and wire in (prof.get("actions") or {}):
         decision = prof["actions"][wire]
@@ -3539,16 +3553,21 @@ def evaluate_policy(policy_path, service, action, risk_tier, profile=None, appro
         return {"decision": "allow", "code": "OK", "consumed": expected_tok}
     return {"decision": "allow", "code": "OK"}
 
-with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+with tempfile.TemporaryDirectory(dir=test_root) as td:
     td_path = pathlib.Path(td)
     # 1. Absent file -> allow (even for physical commands)
     assert evaluate_policy(td_path / "missing.json", "print", "start_print", "physical")["code"] == "OK"
 
-    # 2. Malformed / symlinked / group-writable (0o022) existing file -> fail closed to deny
+    # 2. Malformed / schema-invalid / symlinked / group-or-world-writable (0o022) existing file -> fail closed to deny
     bad_json = td_path / "malformed.json"
     bad_json.write_text("{not valid json", encoding="utf-8")
     os.chmod(bad_json, 0o600)
     assert evaluate_policy(bad_json, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
+
+    bad_schema = td_path / "bad-schema.json"
+    bad_schema.write_text(json.dumps({"schema_version": 1, "fail_closed_on_invalid": False}), encoding="utf-8")
+    os.chmod(bad_schema, 0o600)
+    assert evaluate_policy(bad_schema, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
 
     good_target = td_path / "target.json"
     good_target.write_text('{"schema_version": 1}', encoding="utf-8")
@@ -3564,9 +3583,8 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
     os.chmod(wide_file, 0o602)
     assert evaluate_policy(wide_file, "print", "get_status", "read_only")["code"] == "POLICY_DENIED"
 
-    # 3-6. Full 6-layer precedence matrix
-    pol_file = td_path / "policy.json"
-    pol_file.write_text(json.dumps({
+    # 3-6. Full 6-layer precedence matrix (validated against live schemas/v1/mcp-policy.schema.json)
+    pol_doc = {
         "schema_version": 1,
         "services": {
             "engine": {"mode": "read-only"},
@@ -3581,9 +3599,16 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
                 "services": {"engine": "allow"},
                 "actions": {"owo_print_start_print": "allow"},
                 "tool_denylist": ["owo_engine_build_publish_wasm"],
-            }
+            },
+            "strict": {
+                "tool_allowlist": ["owo_engine_scene_query"],
+            },
         },
-    }), encoding="utf-8")
+    }
+    errs = sv.validate(mcp_schema, mcp_schema, pol_doc)
+    assert not errs, f"sim policy doc failed live schema validation: {errs}"
+    pol_file = td_path / "policy.json"
+    pol_file.write_text(json.dumps(pol_doc), encoding="utf-8")
     os.chmod(pol_file, 0o600)
 
     # read-only tier: read_only allowed, write denied
@@ -3601,10 +3626,13 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
     assert evaluate_policy(pol_file, "print", "start_print", "physical", approval_token=tok, used_tokens=used)["code"] == "OK"
     assert evaluate_policy(pol_file, "print", "start_print", "physical", approval_token=tok, used_tokens=used)["code"] == "UNAUTHORIZED"
 
-    # profile.services overrides service.mode; profile.actions overrides top-level/service actions; profile.tool_denylist beats all
+    # profile.services overrides service.mode; profile.actions overrides top-level/service actions;
+    # profile.tool_denylist beats all; non-empty profile.tool_allowlist denies unlisted tools
     assert evaluate_policy(pol_file, "engine", "scene_mutate", "write", profile="dev")["code"] == "OK"
     assert evaluate_policy(pol_file, "print", "start_print", "physical", profile="dev")["code"] == "OK"
     assert evaluate_policy(pol_file, "engine", "build_publish_wasm", "privileged", profile="dev")["code"] == "POLICY_DENIED"
+    assert evaluate_policy(pol_file, "engine", "scene_query", "read_only", profile="strict")["code"] == "OK"
+    assert evaluate_policy(pol_file, "engine", "scene_mutate", "write", profile="strict")["code"] == "POLICY_DENIED"
 PY
 then
   pass "6-layer mcp-policy.toml precedence matrix simulation passes (absent->allow, invalid/symlink/0o022->deny, stricter action merge, prompt-user single-use token, profile overrides)"

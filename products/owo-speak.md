@@ -30,7 +30,7 @@ A **headless daemon** in **The OwO Line** (zero native settings window, zero men
 | **CLI, MCP & WebView Surface** | CLI: `owo speak <action>` · MCP: `owo mcp --service speak` (wire prefix `owo_speak_*`, 100% Agent-User Action Parity) · WebView: `owo ui speak` |
 | **User Config (`0700` dir / `0600` file, non-secret)** | `~/.config/owo/speak.toml` (`schemas/v1/speak.schema.json`: audio/ASR/cleanup/pill/meetings + optional non-secret `public_glossary` only; zero personal dictionary or snippets) |
 | **Encrypted `.owoe` Vault (`0700` dir / `0600` files)** | `~/Library/Application Support/owo/speak/vault/{dictionary.owoe,snippets.owoe,transcripts/}` (versioned `.owoe` `AES-256-GCM` ARMv8 Crypto envelope + Keychain `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) |
-| **Optional Control Socket** | `~/Library/Application Support/owo/speak/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN` auth, opt-in; MCP defaults `off`) |
+| **Control Socket** | `~/Library/Application Support/owo/speak/control.sock` (`0600`, `getpeereid()` + `LOCAL_PEERTOKEN` auth, enabled by default; MCP defaults `allow` with opt-in `prompt-user` / `require_touch_id`) |
 | **Environment Variables** | `OWO_SPEAK_*` |
 | **Platform Target** | `aarch64-apple-darwin` (Apple Silicon M1-M4+, macOS 15/26+) exclusively |
 | **License** | Apache-2.0 (verbatim 201-line `templates/LICENSE-APACHE-2.0`, No-CLA Inbound = Outbound) |

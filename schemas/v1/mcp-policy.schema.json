@@ -174,7 +174,7 @@
             "type": "string",
             "pattern": "^owo_[a-z0-9]+_[a-z0-9_]+$"
           },
-          "description": "Optional explicit underscore-delimited MCP wire tool allowlist (owo_<service>_<action>)."
+          "description": "Optional explicit underscore-delimited MCP wire tool allowlist (owo_<service>_<action>). When non-empty, tools not in this list are denied (evaluated right after tool_denylist)."
         },
         "tool_denylist": {
           "type": "array",

@@ -2190,12 +2190,16 @@ fn default_open_policy_peer_auth_and_advisory_requires_approval() -> TestResult 
         Err(CtlError::PtyAncestryDenied(_)) => {}
         other => {
             let _ = strict_tx.send(());
-            let _ = strict_client.join();
+            strict_client
+                .join()
+                .map_err(|_| "strict_client thread panicked")?;
             return Err(format!("expected PtyAncestryDenied, got {other:?}").into());
         }
     }
     let _ = strict_tx.send(());
-    let _ = strict_client.join();
+    strict_client
+        .join()
+        .map_err(|_| "strict_client thread panicked")?;
 
     Ok(())
 }
