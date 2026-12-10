@@ -110,6 +110,7 @@ printf '# OwO Print\n' > "${MOCK_SPEC}/products/owo-print.md"
 printf '# OwO Maker\n' > "${MOCK_SPEC}/products/owo-maker.md"
 printf '# OwO Engine\n' > "${MOCK_SPEC}/products/owo-engine.md"
 printf '# OwO Pixel\n' > "${MOCK_SPEC}/products/owo-pixel.md"
+printf '# OwO Room\n' > "${MOCK_SPEC}/products/owo-room.md"
 for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   printf '{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://owo-workshop.github.io/owo-spec/schemas/v1/%s.schema.json","title":"%s","type":"object","additionalProperties":false,"properties":{"schema_version":{"const":1}}}\n' "$schema_name" "$schema_name" > "${MOCK_SPEC}/schemas/v1/${schema_name}.schema.json"
 done
@@ -187,6 +188,7 @@ assert_file_exists "${TARGET_1}/.owo-spec/products/owo-print.md" "sync copies pr
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-maker.md" "sync copies products/owo-maker.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-engine.md" "sync copies products/owo-engine.md"
 assert_file_exists "${TARGET_1}/.owo-spec/products/owo-pixel.md" "sync copies products/owo-pixel.md"
+assert_file_exists "${TARGET_1}/.owo-spec/products/owo-room.md" "sync copies products/owo-room.md"
 for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_1}/.owo-spec/schemas/v1/${schema_name}.schema.json" "sync copies schemas/v1/${schema_name}.schema.json"
 done
@@ -495,6 +497,7 @@ assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-print.md" "real o
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-maker.md" "real owo-spec syncs products/owo-maker.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-engine.md" "real owo-spec syncs products/owo-engine.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-pixel.md" "real owo-spec syncs products/owo-pixel.md"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/products/owo-room.md" "real owo-spec syncs products/owo-room.md"
 for schema_name in owo mux speak hardware hardware-viewer-state macros print maker harness mcp-policy component-manifest engine pixel; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/schemas/v1/${schema_name}.schema.json" "real owo-spec syncs schemas/v1/${schema_name}.schema.json"
 done
@@ -2998,6 +3001,160 @@ then
   pass "hardware-viewer-state.schema.json, hardware.schema.json registration, specs, sim & fuzz probes pass fail-closed"
 else
   fail "hardware-viewer-state.schema.json 4-tier validation test failed"
+fi
+
+# Test 26: Validate OwO Room Charter Pillar 2 amendment, security policy, canonical product doc, registration, relative links, and negative fuzz probes
+if python3 - "$REPO_ROOT" <<'PY'
+import pathlib
+import re
+import sys
+
+repo_root = pathlib.Path(sys.argv[1])
+
+def validate_room_registration(docs):
+    room_doc = docs.get("products/owo-room.md", "")
+    if not room_doc:
+        raise ValueError("missing products/owo-room.md")
+
+    required_headings = [
+        "# Product Design Document: OwO Room",
+        "## 1. Product Description",
+        "## 2. Canonical Identity",
+        "## 3. Direct P2P Session Architecture, Join Links, Ingress Modes & Manifest",
+        "## 4. `OwO Speak` Auto-REC Broadcast & Phase 3 Terminal Co-Working",
+        "## 5. `owo_room_*` 3-Surface Parity & Pillar 5 MCP Tool Table",
+        "## 6. 4-Tier Testing Contract (`RULE-030`)",
+        "## 7. Security-to-a-Fault Threat Model & Invariants",
+        "## 8. Interfaces & Integration Points",
+    ]
+    for heading in required_headings:
+        if heading not in room_doc:
+            raise ValueError(f"products/owo-room.md: missing required heading {heading!r}")
+
+    required_terms = [
+        "OwO-Workshop/owo-room",
+        "libexec/owo-roomd",
+        "owo ui room",
+        "https://owoworkshop.dev/room/<id>#<payload>",
+        "owo://room/join",
+        "funnel",
+        "serve",
+        "lan",
+        "custom",
+        "ReadOnly",
+        "PromptUser",
+        "AllowSafety",
+        "owo_room_start",
+        "owo_room_admit_peer",
+        "owo_room_share_terminal",
+        "owo_room_stop",
+        "owo_room_kick_peer",
+        "state.watch",
+        "speak.runtime",
+        "speak/control.sock",
+        "owo-site",
+        "open-redirect",
+        "share/owo/components/room.json",
+        "Phase 3",
+        "zero_idle_ports",
+        "zero_cloud_relay",
+        "kSecAttrAccessibleWhenUnlockedThisDeviceOnly",
+        "connect-src 'self'",
+    ]
+    for term in required_terms:
+        if term not in room_doc:
+            raise ValueError(f"products/owo-room.md: missing required contract term {term!r}")
+
+    # Charter Pillar 2 exception #4 & registration
+    charter = docs.get("CHARTER.md", "")
+    for needle in (
+        "User-Initiated Direct P2P Session Boundary",
+        "owo-roomd",
+        "owo_room_*",
+        "OwO-Workshop/owo-room",
+    ):
+        if needle not in charter:
+            raise ValueError(f"CHARTER.md: missing OwO Room registration term {needle!r}")
+
+    # Security policy §1, §2, §8, §9 invariants
+    security = docs.get("policies/security.md", "")
+    for needle in (
+        "User-Initiated Direct P2P Session Boundary",
+        "room.toml",
+        "owo-room",
+        "#<payload>",
+        "owo://room/join",
+        "ephemeral guest HTTPS/WSS plane",
+        "connect-src 'self'",
+    ):
+        if needle not in security:
+            raise ValueError(f"policies/security.md: missing OwO Room security invariant {needle!r}")
+
+    # Catalog, README, and Brand Kit registration
+    for rel in ("products/README.md", "README.md", "BRAND-KIT.md"):
+        text = docs.get(rel, "")
+        for needle in ("OwO Room", "OwO-Workshop/owo-room"):
+            if needle not in text:
+                raise ValueError(f"{rel}: missing OwO Room registration {needle!r}")
+
+    # TRADEMARK.md and templates/TRADEMARK.md parity + OwO Room mark
+    tm_root = docs.get("TRADEMARK.md", "")
+    tm_tpl = docs.get("templates/TRADEMARK.md", "")
+    if tm_root != tm_tpl:
+        raise ValueError("TRADEMARK.md and templates/TRADEMARK.md must be byte-identical")
+    if "OwO Room" not in tm_root:
+        raise ValueError("TRADEMARK.md: missing OwO Room mark")
+
+tracked = [
+    "products/owo-room.md",
+    "CHARTER.md",
+    "policies/security.md",
+    "products/README.md",
+    "README.md",
+    "BRAND-KIT.md",
+    "TRADEMARK.md",
+    "templates/TRADEMARK.md",
+]
+docs = {
+    rel: (repo_root / rel).read_text(encoding="utf-8") if (repo_root / rel).is_file() else ""
+    for rel in tracked
+}
+
+# Positive validation against live repo
+validate_room_registration(docs)
+
+# Validate local relative markdown links in products/owo-room.md
+link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+room_path = repo_root / "products" / "owo-room.md"
+for match in link_re.finditer(docs["products/owo-room.md"]):
+    target = match.group(1).strip()
+    if not target or target.startswith(("http://", "https://", "mailto:")):
+        continue
+    resolved = (room_path.parent / target).resolve()
+    if not resolved.exists():
+        raise SystemExit(f"products/owo-room.md: broken relative link target {target!r} -> {resolved}")
+
+# Negative fuzz probes: verify missing charter, security, trademark, or contract terms fail closed
+fuzz_cases = [
+    ("missing charter exception #4", {**docs, "CHARTER.md": docs["CHARTER.md"].replace("User-Initiated Direct P2P Session Boundary", "")}),
+    ("missing charter owo_room_*", {**docs, "CHARTER.md": docs["CHARTER.md"].replace("owo_room_*", "")}),
+    ("missing security deep link", {**docs, "policies/security.md": docs["policies/security.md"].replace("owo://room/join", "")}),
+    ("missing fragment-only payload invariant", {**docs, "policies/security.md": docs["policies/security.md"].replace("#<payload>", "")}),
+    ("missing trademark parity", {**docs, "templates/TRADEMARK.md": docs["templates/TRADEMARK.md"].replace("OwO Room", "")}),
+    ("missing open-redirect guardrail", {**docs, "products/owo-room.md": docs["products/owo-room.md"].replace("open-redirect", "")}),
+]
+for label, mutated in fuzz_cases:
+    try:
+        validate_room_registration(mutated)
+    except ValueError:
+        pass
+    else:
+        raise SystemExit(f"expected OwO Room fuzz probe {label!r} to fail, but it passed!")
+PY
+then
+  pass "OwO Room Charter Pillar 2 amendment, security policy, product doc, registration, links, and fuzz probes pass"
+else
+  fail "OwO Room registration / security / contract / fuzz validation failed"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
