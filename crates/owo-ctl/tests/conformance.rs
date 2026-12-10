@@ -18,17 +18,20 @@ use owo_ctl::{
     DirWatcher, Envelope, ErrorCode, ErrorObject, EventEmitParams, EventSubscribeParams,
     FrameDecoder, HealthGetParams, HealthGetResult, HealthReportParams, HelloParams, HelloResult,
     HelloSnapshot, HubDrainingParams, HubDrainingReason, HubHandoffMode, INVALID_AUDIT_TOKEN,
-    MAX_FRAME_BYTES, MAX_JSON_DEPTH, MAX_STATE_PAYLOAD_BYTES, MAX_SUN_PATH_BYTES, PeerAuthPolicy,
-    PeerCodeSigningIdentity, PeerRole, PollInterest, ProductAbilitiesRecord, ReconnectMachine,
-    ReconnectState, RegisterParams, RiskTier, ServerConfig, SplitStream, StateDeltaParams,
-    StateEntry, StateGetParams, StateGetResult, StatePublishParams, StateWatchParams,
-    StateWatchResult, SummaryState, ThemePreset, ThemeSetParams, UpdateApplyParams,
-    UpdateApplyResult, UpdateChannel, UpdateCheckMode, UpdateCheckParams, UpdateCheckResult,
-    UpdateDrainParams, UpdateDrainResult, UpdatePrepareParams, UpdatePrepareResult,
-    UpdateServiceDiff, check_json_depth, decode_frame, encode_frame, ensure_socket_dir,
+    LEGACY_V1_VERSION_STR, MAX_FRAME_BYTES, MAX_JSON_DEPTH, MAX_STATE_PAYLOAD_BYTES,
+    MAX_SUN_PATH_BYTES, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, PeerAuthPolicy,
+    PeerCodeSigningIdentity, PeerRole, PollInterest, ProductAbilitiesRecord, ProtocolCompat,
+    ProtocolTransport, ProtocolVersion, ReconnectMachine, ReconnectState, RegisterParams,
+    RiskTier, ServerConfig, ServiceHealthStatus, SplitStream, StateDeltaParams, StateEntry,
+    StateGetParams, StateGetResult, StatePublishParams, StateWatchParams, StateWatchResult,
+    SummaryState, ThemePreset, ThemeSetParams, UpdateApplyParams, UpdateApplyResult,
+    UpdateChannel, UpdateCheckMode, UpdateCheckParams, UpdateCheckResult, UpdateDrainParams,
+    UpdateDrainResult, UpdatePrepareParams, UpdatePrepareResult, UpdateServiceDiff,
+    check_json_depth, classify_compat, decode_frame, encode_frame, ensure_socket_dir,
     event_topic_matches_service, is_pid_descendant_of, is_valid_config_file, is_valid_event_topic,
-    is_valid_state_key, is_valid_surface_id, resolve_socket_path_with, validate_audit_token_fields,
-    validate_peer_code_signing, validate_socket_path, verify_socket_file, wait_ready,
+    is_valid_state_key, is_valid_surface_id, negotiate, resolve_socket_path_with,
+    validate_audit_token_fields, validate_peer_code_signing, validate_socket_path,
+    verify_socket_file, wait_ready,
 };
 use serde_json::{Map, Value};
 
@@ -407,6 +410,16 @@ fn golden_invalid_frames_all_rejected() -> TestResult {
                         .unwrap_or("params");
                     let payload_val = env_val.get(field).ok_or("missing payload_field")?.clone();
                     let payload_res: Result<(), CtlError> = match payload_schema {
+                        "error.schema.json" => {
+                            serde_json::from_value::<ErrorObject>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
+                        "hello.schema.json#/$defs/helloParams" => {
+                            serde_json::from_value::<HelloParams>(payload_val)
+                                .map_err(|e| CtlError::InvalidParams(e.to_string()))
+                                .and_then(|p| p.validate())
+                        }
                         "hello.schema.json#/$defs/registerParams" => {
                             serde_json::from_value::<RegisterParams>(payload_val)
                                 .map_err(|e| CtlError::InvalidParams(e.to_string()))
@@ -723,8 +736,9 @@ fn uds_hardened_listener_handshake_and_bidirectional_flow() -> TestResult {
     )?;
     let hello_res = client.handshake(&HelloParams {
         protocol: "owo-ctl".into(),
-        protocol_version: 1,
-        min_version: 1,
+        protocol_version: PROTOCOL_VERSION,
+        min_protocol_version: MIN_PROTOCOL_VERSION,
+        spec_version: Some("2.0.0".into()),
         max_frame_bytes: 131_072,
         role: PeerRole::Product,
         client: ClientIdentity {
@@ -735,7 +749,9 @@ fn uds_hardened_listener_handshake_and_bidirectional_flow() -> TestResult {
         },
         capabilities: vec!["theme.apply".into()],
     })?;
-    if hello_res.negotiated_version != 1 || hello_res.max_frame_bytes != 131_072 {
+    if hello_res.negotiated_protocol_version != PROTOCOL_VERSION
+        || hello_res.max_frame_bytes != 131_072
+    {
         return Err(format!("unexpected hello result: {hello_res:?}").into());
     }
 
@@ -923,6 +939,10 @@ fn one_cli_abilities_and_command_invoke_validation_boundaries() -> TestResult {
         version: "0.2.0".into(),
         online: true,
         pid: Some(6120),
+        protocol_version: Some("2.0.0".into()),
+        negotiated_protocol_version: Some("2.0.0".into()),
+        transport: Some(ProtocolTransport::Owod),
+        protocol_compat: Some(ProtocolCompat::Current),
         capabilities: vec!["commands".into()],
         abilities: AbilityManifest {
             commands: vec![valid_cmd.clone()],
@@ -1095,14 +1115,15 @@ fn sim_traits_and_handshake_error_paths() -> TestResult {
 
     // Test UNSUPPORTED_VERSION negotiation failure.
     let cfg = ServerConfig {
-        protocol_version: 2,
-        min_version: 2,
+        protocol_version: ProtocolVersion::new(2, 0, 0),
+        min_protocol_version: ProtocolVersion::new(2, 0, 0),
         ..ServerConfig::default()
     };
     let old_hello = HelloParams {
         protocol: "owo-ctl".into(),
-        protocol_version: 1,
-        min_version: 1,
+        protocol_version: ProtocolVersion::new(1, 0, 0),
+        min_protocol_version: ProtocolVersion::new(1, 0, 0),
+        spec_version: None,
         max_frame_bytes: 65_536,
         role: PeerRole::Client,
         client: ClientIdentity {
@@ -1122,7 +1143,15 @@ fn sim_traits_and_handshake_error_paths() -> TestResult {
             config_rev: 0,
         },
     ) {
-        Err(CtlError::UnsupportedVersion { .. }) => {}
+        Err(CtlError::UnsupportedVersion(data)) => {
+            if data.server_version != "2.0.0"
+                || data.server_min_version != "2.0.0"
+                || data.client_version != "1.0.0"
+                || data.upgrade_cmd.is_empty()
+            {
+                return Err(format!("unexpected UnsupportedVersionData: {data:?}").into());
+            }
+        }
         other => return Err(format!("expected UnsupportedVersion, got {other:?}").into()),
     }
     Ok(())
@@ -1333,6 +1362,753 @@ fn temp_test_dir_prefers_darwin_user_temp_dir_and_refuses_shared_tmp() -> TestRe
     if TempTestDir::create_in(&traversal, "traversal").is_ok() {
         return Err("expected TempTestDir to refuse '..' parent traversal".into());
     }
+
+    Ok(())
+}
+
+#[test]
+fn semver_parsing_and_negotiation_matrix_unit() -> TestResult {
+    // Valid strict SemVer strings
+    for (raw, expected) in [
+        ("0.0.0", ProtocolVersion::new(0, 0, 0)),
+        ("2.0.0", ProtocolVersion::new(2, 0, 0)),
+        ("2.1.3", ProtocolVersion::new(2, 1, 3)),
+        ("65535.65535.65535", ProtocolVersion::new(65535, 65535, 65535)),
+    ] {
+        let parsed = ProtocolVersion::parse(raw)?;
+        if parsed != expected || parsed.to_string() != raw {
+            return Err(format!("unexpected parse result for '{raw}': {parsed}").into());
+        }
+    }
+
+    // Invalid strict SemVer strings (leading zeros, pre-release, overflow, empty, garbage)
+    for bad in [
+        "",
+        "2",
+        "2.0",
+        "2.0.0.0",
+        "02.0.0",
+        "2.00.0",
+        "2.0.01",
+        "2.0.0-alpha",
+        "2.0.0+build.1",
+        "v2.0.0",
+        " 2.0.0",
+        "2.0.0 ",
+        "-1.0.0",
+        "2.-1.0",
+        "65536.0.0",
+        "2.99999.0",
+        "1.0.0-legacy",
+        &"9".repeat(64),
+    ] {
+        if ProtocolVersion::parse(bad).is_ok() {
+            return Err(format!("invalid SemVer '{bad}' unexpectedly parsed").into());
+        }
+    }
+
+    let v20 = ProtocolVersion::new(2, 0, 0);
+    let v20_1 = ProtocolVersion::new(2, 0, 1);
+    let v21 = ProtocolVersion::new(2, 1, 0);
+    let v22 = ProtocolVersion::new(2, 2, 0);
+    let v10 = ProtocolVersion::new(1, 0, 0);
+    let v30 = ProtocolVersion::new(3, 0, 0);
+
+    // Same MAJOR.MINOR -> Current (even with patch diff)
+    let (neg, compat) = negotiate(v20_1, v20, v20, v20)
+        .map_err(|e| format!("unexpected failure: {e:?}"))?;
+    if neg != v20 || compat != ProtocolCompat::Current {
+        return Err(format!("expected (2.0.0, Current), got ({neg}, {compat})").into());
+    }
+
+    // Client minor behind server within server_min -> MinorBehind
+    let (neg, compat) = negotiate(v20, v20, v21, v20)
+        .map_err(|e| format!("unexpected failure: {e:?}"))?;
+    if neg != v20 || compat != ProtocolCompat::MinorBehind {
+        return Err(format!("expected (2.0.0, MinorBehind), got ({neg}, {compat})").into());
+    }
+
+    // Client minor ahead of server within client_min -> MinorAhead
+    let (neg, compat) = negotiate(v21, v20, v20, v20)
+        .map_err(|e| format!("unexpected failure: {e:?}"))?;
+    if neg != v20 || compat != ProtocolCompat::MinorAhead {
+        return Err(format!("expected (2.0.0, MinorAhead), got ({neg}, {compat})").into());
+    }
+
+    // Below server_min -> Incompatible (Err)
+    if negotiate(v20, v20, v22, v21).is_ok() {
+        return Err("expected client 2.0.0 < server_min 2.1.0 to fail".into());
+    }
+    // MAJOR mismatch -> Incompatible (Err)
+    if negotiate(v10, v10, v20, v20).is_ok() {
+        return Err("expected 1.0.0 vs 2.0.0 MAJOR mismatch to fail".into());
+    }
+    if negotiate(v30, v30, v20, v20).is_ok() {
+        return Err("expected 3.0.0 vs 2.0.0 MAJOR mismatch to fail".into());
+    }
+
+    // classify_compat covers all 6 verdicts + fails closed on inverted server range
+    if classify_compat(Some("2.0.0"), v20, v20) != ProtocolCompat::Current
+        || classify_compat(Some("2.0.0"), v21, v20) != ProtocolCompat::MinorBehind
+        || classify_compat(Some("2.1.0"), v20, v20) != ProtocolCompat::MinorAhead
+        || classify_compat(Some(LEGACY_V1_VERSION_STR), v20, v20) != ProtocolCompat::LegacyV1
+        || classify_compat(Some("1.0.0"), v20, v20) != ProtocolCompat::Incompatible
+        || classify_compat(Some("2.0.0"), v20, v21) != ProtocolCompat::Incompatible
+        || classify_compat(None, v20, v20) != ProtocolCompat::Unknown
+    {
+        return Err("classify_compat failed to emit expected verdicts".into());
+    }
+
+    // Default ServerConfig capabilities stay in sync with SPEC.md
+    let default_cfg = ServerConfig::default();
+    for cap in ["registry", "theme.fanout", "config.fanout", "config.get", "state", "updates", "events"] {
+        if !default_cfg.capabilities.iter().any(|c| c == cap) {
+            return Err(format!("ServerConfig::default().capabilities missing '{cap}'").into());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn evolving_payloads_tolerate_unknown_fields_while_security_frames_reject_them() -> TestResult {
+    // 1. Evolving payloads MUST deserialize cleanly with hypothetical 2.1.0 unknown optional fields.
+    let hello_res_val = serde_json::json!({
+        "protocol": "owo-ctl",
+        "negotiated_protocol_version": "2.0.0",
+        "server_protocol_version": "2.1.0",
+        "server_min_protocol_version": "2.0.0",
+        "protocol_compat": "minor_behind",
+        "daemon_version": "2.1.0",
+        "session_id": "ses_0123456789abcdef",
+        "max_frame_bytes": 262144,
+        "ping_interval_ms": 15000,
+        "idle_timeout_ms": 45000,
+        "capabilities": ["registry", "state", "config.get"],
+        "snapshot": { "theme_preset": "owo_brass", "config_rev": 1, "future_snap": 42 },
+        "future_hello_field": "ignored_by_2_0_0"
+    });
+    let parsed_hello: HelloResult = serde_json::from_value(hello_res_val)?;
+    parsed_hello.validate()?;
+
+    let cmd_spec_val = serde_json::json!({
+        "name": "print.slice_model",
+        "description": "Slice model.",
+        "input_schema": { "type": "object" },
+        "output_schema": { "type": "object" },
+        "risk_tier": "read_only",
+        "requires_approval": false,
+        "cli_alias_v21": "sm"
+    });
+    let _cmd: CommandSpec = serde_json::from_value(cmd_spec_val)?;
+
+    let manifest_val = serde_json::json!({
+        "commands": [],
+        "events": [],
+        "surfaces": [],
+        "future_manifest_meta": { "experimental": true }
+    });
+    let _manifest: AbilityManifest = serde_json::from_value(manifest_val)?;
+
+    let register_val = serde_json::json!({
+        "service_id": "mux",
+        "version": "2.1.0",
+        "pid": 1234,
+        "capabilities": ["commands"],
+        "abilities": { "commands": [], "events": [], "surfaces": [] },
+        "future_reg_field": true
+    });
+    let _reg: RegisterParams = serde_json::from_value(register_val)?;
+
+    let health_res_val = serde_json::json!({
+        "daemon_status": "healthy",
+        "daemon_uptime_secs": 100,
+        "daemon_version": "2.1.0",
+        "daemon_protocol_version": "2.1.0",
+        "daemon_min_protocol_version": "2.0.0",
+        "future_daemon_metric": 99,
+        "services": [{
+            "service_id": "speak",
+            "status": "healthy",
+            "version": "2.1.0",
+            "protocol_version": "2.1.0",
+            "negotiated_protocol_version": "2.0.0",
+            "transport": "owod",
+            "protocol_compat": "minor_ahead",
+            "uptime_secs": 50,
+            "subsystems": [],
+            "future_service_tag": "canary"
+        }]
+    });
+    let _health: HealthGetResult = serde_json::from_value(health_res_val)?;
+
+    let prod_ab_val = serde_json::json!({
+        "service_id": "speak",
+        "version": "2.1.0",
+        "online": true,
+        "pid": 42,
+        "protocol_version": "2.1.0",
+        "negotiated_protocol_version": "2.0.0",
+        "transport": "owod",
+        "protocol_compat": "minor_ahead",
+        "capabilities": ["commands"],
+        "abilities": { "commands": [], "events": [], "surfaces": [] },
+        "future_abilities_hint": ["fast"]
+    });
+    let parsed_prod: ProductAbilitiesRecord = serde_json::from_value(prod_ab_val)?;
+    parsed_prod.validate()?;
+
+    // 2. Security-critical outer Envelope, ErrorObject, and CommandInvokeParams MUST reject unknown fields.
+    if serde_json::from_value::<Envelope>(serde_json::json!({
+        "type": "ping",
+        "ts_ms": 1,
+        "smuggled": true
+    }))
+    .is_ok()
+    {
+        return Err("Envelope must reject unknown fields".into());
+    }
+    if serde_json::from_value::<ErrorObject>(serde_json::json!({
+        "code": "UNSUPPORTED_VERSION",
+        "message": "bad",
+        "smuggled": true
+    }))
+    .is_ok()
+    {
+        return Err("ErrorObject must reject unknown fields".into());
+    }
+    if serde_json::from_value::<CommandInvokeParams>(serde_json::json!({
+        "command": "print.slice_model",
+        "arguments": {},
+        "bypass_approval": true
+    }))
+    .is_ok()
+    {
+        return Err("CommandInvokeParams must reject unknown fields".into());
+    }
+
+    Ok(())
+}
+
+#[test]
+fn uds_handshake_semver_negotiation_and_legacy_v1_bridge() -> TestResult {
+    let tmp = TempTestDir::create("semver-uds")?;
+    let sock_path = tmp.path().join("owod.sock");
+    let listener = CtlUnixListener::bind(&sock_path)?;
+
+    let snap = || HelloSnapshot {
+        theme_preset: ThemePreset::OwoBrass,
+        config_rev: 1,
+    };
+
+    // Case A: 2.0.0 <-> 2.1.0 (minor_ahead client with extra unknown optional field)
+    let sock_a = sock_path.clone();
+    let client_a = thread::spawn(move || -> Result<HelloResult, String> {
+        let mut c = CtlClient::connect(&sock_a, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let mut raw_params = serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": "2.1.0",
+            "min_protocol_version": "2.0.0",
+            "role": "product",
+            "client": {
+                "service_id": "mux",
+                "version": "2.1.0",
+                "pid": std::process::id(),
+                "instance_id": "mux-210",
+                "future_client_field": true
+            },
+            "capabilities": ["commands"],
+            "future_hello_opt": "v2.1"
+        });
+        let map = raw_params
+            .as_object_mut()
+            .ok_or_else(|| "not obj".to_owned())?
+            .clone();
+        let id = c.send_request("hello", map).map_err(|e| format!("send: {e}"))?;
+        match c.recv_envelope().map_err(|e| format!("recv: {e}"))? {
+            Envelope::ResOk { id: rid, result } if rid == id => {
+                serde_json::from_value(Value::Object(result)).map_err(|e| format!("de: {e}"))
+            }
+            other => Err(format!("unexpected response: {other:?}")),
+        }
+    });
+    let (stream, peer) = listener.accept_verified()?;
+    let mut sess = CtlServerSession::new(stream, peer);
+    sess.accept_hello(&ServerConfig::default(), "ses_1111111111111111".into(), snap())?;
+    if sess.protocol_compat() != ProtocolCompat::MinorAhead
+        || sess.negotiated_protocol_version() != Some("2.0.0")
+    {
+        return Err(format!("unexpected session state: {:?}", sess.protocol_compat()).into());
+    }
+    let res_a = client_a
+        .join()
+        .map_err(|_| "client_a panicked")?
+        .map_err(|e| format!("client_a failed: {e}"))?;
+    if res_a.negotiated_protocol_version != ProtocolVersion::new(2, 0, 0)
+        || res_a.protocol_compat != Some(ProtocolCompat::MinorAhead)
+    {
+        return Err(format!("unexpected hello result A: {res_a:?}").into());
+    }
+
+    // Case B: Legacy integer 1 <-> 2.0.0 with allow_legacy_v1 = true -> succeeds as LegacyV1
+    let sock_b = sock_path.clone();
+    let client_b = thread::spawn(move || -> Result<Map<String, Value>, String> {
+        let mut c = CtlClient::connect(&sock_b, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let params = serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 1,
+            "min_version": 1,
+            "role": "product",
+            "client": {
+                "service_id": "print",
+                "version": "0.2.0",
+                "pid": std::process::id(),
+                "instance_id": "print-legacy"
+            },
+            "capabilities": ["commands"]
+        });
+        let map = params.as_object().ok_or_else(|| "not obj".to_owned())?.clone();
+        let id = c.send_request("hello", map).map_err(|e| format!("send: {e}"))?;
+        match c.recv_envelope().map_err(|e| format!("recv: {e}"))? {
+            Envelope::ResOk { id: rid, result } if rid == id => Ok(result),
+            other => Err(format!("unexpected response: {other:?}")),
+        }
+    });
+    let (stream, peer) = listener.accept_verified()?;
+    let mut sess = CtlServerSession::new(stream, peer);
+    let legacy_cfg = ServerConfig {
+        allow_legacy_v1: true,
+        ..ServerConfig::default()
+    };
+    sess.accept_hello(&legacy_cfg, "ses_2222222222222222".into(), snap())?;
+    if sess.protocol_compat() != ProtocolCompat::LegacyV1
+        || sess.peer_protocol_version() != Some(LEGACY_V1_VERSION_STR)
+    {
+        return Err(format!("expected LegacyV1 session, got {:?}", sess.protocol_compat()).into());
+    }
+    let res_b = client_b
+        .join()
+        .map_err(|_| "client_b panicked")?
+        .map_err(|e| format!("client_b failed: {e}"))?;
+    if res_b.get("negotiated_version").and_then(Value::as_u64) != Some(1) {
+        return Err(format!("legacy v1 reply must carry negotiated_version: 1, got {res_b:?}").into());
+    }
+
+    // Case C: Legacy integer 1 <-> 2.0.0 with allow_legacy_v1 = false -> UNSUPPORTED_VERSION + error.data
+    let sock_c = sock_path.clone();
+    let client_c = thread::spawn(move || -> Result<ErrorObject, String> {
+        let mut c = CtlClient::connect(&sock_c, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let params = serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 1,
+            "min_version": 1,
+            "role": "product",
+            "client": {
+                "service_id": "print",
+                "version": "0.2.0",
+                "pid": std::process::id(),
+                "instance_id": "print-legacy-denied"
+            }
+        });
+        let map = params.as_object().ok_or_else(|| "not obj".to_owned())?.clone();
+        let id = c.send_request("hello", map).map_err(|e| format!("send: {e}"))?;
+        match c.recv_envelope().map_err(|e| format!("recv: {e}"))? {
+            Envelope::ResErr { id: rid, error } if rid == id => Ok(error),
+            other => Err(format!("expected ResErr, got {other:?}")),
+        }
+    });
+    let (stream, peer) = listener.accept_verified()?;
+    let mut sess = CtlServerSession::new(stream, peer);
+    if !matches!(
+        sess.accept_hello(&ServerConfig::default(), "ses_3333333333333333".into(), snap()),
+        Err(CtlError::UnsupportedVersion(_))
+    ) {
+        return Err("expected UnsupportedVersion when allow_legacy_v1=false".into());
+    }
+    let err_c = client_c
+        .join()
+        .map_err(|_| "client_c panicked")?
+        .map_err(|e| format!("client_c failed: {e}"))?;
+    if err_c.code != ErrorCode::UnsupportedVersion {
+        return Err(format!("expected UNSUPPORTED_VERSION, got {:?}", err_c.code).into());
+    }
+    let data_c = err_c.data.ok_or("missing structured error.data")?;
+    for key in ["server_version", "server_min_version", "client_version", "upgrade_cmd"] {
+        if !data_c.contains_key(key) {
+            return Err(format!("error.data missing '{key}': {data_c:?}").into());
+        }
+    }
+
+    // Case D: SemVer 3.0.0 <-> 2.0.0 -> UNSUPPORTED_VERSION + error.data + socket close
+    let sock_d = sock_path.clone();
+    let client_d = thread::spawn(move || -> Result<ErrorObject, String> {
+        let mut c = CtlClient::connect(&sock_d, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let hello = HelloParams {
+            protocol: "owo-ctl".into(),
+            protocol_version: ProtocolVersion::new(3, 0, 0),
+            min_protocol_version: ProtocolVersion::new(3, 0, 0),
+            spec_version: None,
+            max_frame_bytes: MAX_FRAME_BYTES as u32,
+            role: PeerRole::Client,
+            client: ClientIdentity {
+                service_id: None,
+                version: "3.0.0".into(),
+                pid: std::process::id(),
+                instance_id: "cli-300".into(),
+            },
+            capabilities: Vec::new(),
+        };
+        match c.handshake(&hello) {
+            Err(CtlError::Remote(obj)) => Ok(obj),
+            other => Err(format!("expected Remote error, got {other:?}")),
+        }
+    });
+    let (stream, peer) = listener.accept_verified()?;
+    let mut sess = CtlServerSession::new(stream, peer);
+    if !matches!(
+        sess.accept_hello(&ServerConfig::default(), "ses_4444444444444444".into(), snap()),
+        Err(CtlError::UnsupportedVersion(_))
+    ) {
+        return Err("expected UnsupportedVersion for 3.0.0 peer".into());
+    }
+    drop(sess);
+    let err_d = client_d
+        .join()
+        .map_err(|_| "client_d panicked")?
+        .map_err(|e| format!("client_d failed: {e}"))?;
+    if err_d.code != ErrorCode::UnsupportedVersion {
+        return Err(format!("expected UNSUPPORTED_VERSION for 3.0.0, got {:?}", err_d.code).into());
+    }
+
+    Ok(())
+}
+
+#[test]
+fn sim_multi_service_fleet_protocol_compat_matrix() -> TestResult {
+    let daemon_ver = ProtocolVersion::new(2, 0, 0);
+    let daemon_min = ProtocolVersion::new(2, 0, 0);
+
+    struct FleetSimCase<'a> {
+        service_id: &'a str,
+        status: owo_ctl::FleetHealthStatus,
+        protocol_version: Option<&'a str>,
+        negotiated_version: Option<&'a str>,
+        transport: ProtocolTransport,
+        expected_compat: ProtocolCompat,
+    }
+
+    // Simulated fleet: online 2.0.0, online 2.1.0, online legacy_v1, offline 2.0.0, offline 1.0.0, offline unknown
+    let specs = [
+        FleetSimCase {
+            service_id: "mux",
+            status: owo_ctl::FleetHealthStatus::Healthy,
+            protocol_version: Some("2.0.0"),
+            negotiated_version: Some("2.0.0"),
+            transport: ProtocolTransport::Owod,
+            expected_compat: ProtocolCompat::Current,
+        },
+        FleetSimCase {
+            service_id: "speak",
+            status: owo_ctl::FleetHealthStatus::Healthy,
+            protocol_version: Some("2.1.0"),
+            negotiated_version: Some("2.0.0"),
+            transport: ProtocolTransport::Owod,
+            expected_compat: ProtocolCompat::MinorAhead,
+        },
+        FleetSimCase {
+            service_id: "print",
+            status: owo_ctl::FleetHealthStatus::Healthy,
+            protocol_version: Some(LEGACY_V1_VERSION_STR),
+            negotiated_version: Some(LEGACY_V1_VERSION_STR),
+            transport: ProtocolTransport::Owod,
+            expected_compat: ProtocolCompat::LegacyV1,
+        },
+        FleetSimCase {
+            service_id: "maker",
+            status: owo_ctl::FleetHealthStatus::Offline,
+            protocol_version: Some("2.0.0"),
+            negotiated_version: None,
+            transport: ProtocolTransport::Offline,
+            expected_compat: ProtocolCompat::Current,
+        },
+        FleetSimCase {
+            service_id: "macros",
+            status: owo_ctl::FleetHealthStatus::Offline,
+            protocol_version: Some("1.0.0"),
+            negotiated_version: None,
+            transport: ProtocolTransport::Offline,
+            expected_compat: ProtocolCompat::Incompatible,
+        },
+        FleetSimCase {
+            service_id: "hardware",
+            status: owo_ctl::FleetHealthStatus::Offline,
+            protocol_version: None,
+            negotiated_version: None,
+            transport: ProtocolTransport::Offline,
+            expected_compat: ProtocolCompat::Unknown,
+        },
+    ];
+
+    let mut health_entries = Vec::new();
+    let mut ability_records = Vec::new();
+    for case in specs {
+        let computed = classify_compat(case.protocol_version, daemon_ver, daemon_min);
+        if computed != case.expected_compat {
+            return Err(format!(
+                "service '{}' compat mismatch: got {computed}, expected {}",
+                case.service_id, case.expected_compat
+            )
+            .into());
+        }
+        health_entries.push(owo_ctl::FleetHealthEntry {
+            service_id: case.service_id.into(),
+            status: case.status,
+            version: "0.5.0".into(),
+            protocol_version: case.protocol_version.map(str::to_owned),
+            negotiated_protocol_version: case.negotiated_version.map(str::to_owned),
+            transport: Some(case.transport),
+            protocol_compat: Some(computed),
+            uptime_secs: if case.status == owo_ctl::FleetHealthStatus::Offline { 0 } else { 120 },
+            heartbeat_age_ms: None,
+            ui_hang_count: None,
+            subsystems: Vec::new(),
+            last_error: None,
+        });
+        ability_records.push(ProductAbilitiesRecord {
+            service_id: case.service_id.into(),
+            version: "0.5.0".into(),
+            online: case.status != owo_ctl::FleetHealthStatus::Offline,
+            pid: if case.status == owo_ctl::FleetHealthStatus::Offline { None } else { Some(1000) },
+            protocol_version: case.protocol_version.map(str::to_owned),
+            negotiated_protocol_version: case.negotiated_version.map(str::to_owned),
+            transport: Some(case.transport),
+            protocol_compat: Some(computed),
+            capabilities: vec!["commands".into()],
+            abilities: AbilityManifest::default(),
+        });
+    }
+
+    let health_res = HealthGetResult {
+        daemon_status: ServiceHealthStatus::Healthy,
+        daemon_uptime_secs: 600,
+        daemon_version: Some("2.0.0".into()),
+        daemon_protocol_version: Some(daemon_ver),
+        daemon_min_protocol_version: Some(daemon_min),
+        services: health_entries,
+    };
+    let roundtrip_h: HealthGetResult = serde_json::from_value(serde_json::to_value(&health_res)?)?;
+    if roundtrip_h != health_res {
+        return Err("HealthGetResult fleet sim roundtrip mismatch".into());
+    }
+
+    let abilities_res = AbilitiesGetResult {
+        products: ability_records,
+    };
+    abilities_res.validate()?;
+    let roundtrip_a: AbilitiesGetResult =
+        serde_json::from_value(serde_json::to_value(&abilities_res)?)?;
+    if roundtrip_a != abilities_res {
+        return Err("AbilitiesGetResult fleet sim roundtrip mismatch".into());
+    }
+
+    Ok(())
+}
+
+#[test]
+fn adversarial_handshake_frames_fail_closed_without_panic() -> TestResult {
+    let tmp = TempTestDir::create("fuzz-hello")?;
+    let sock_path = tmp.path().join("owod.sock");
+    let listener = CtlUnixListener::bind(&sock_path)?;
+
+    let adversarial_params: Vec<Value> = vec![
+        // Huge version string (10 KiB)
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": "2.".repeat(5_000),
+            "min_protocol_version": "2.0.0",
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-1" }
+        }),
+        // Zero integer
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 0,
+            "min_version": 0,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-2" }
+        }),
+        // Negative integer
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": -1,
+            "min_version": -1,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-3" }
+        }),
+        // Mixed string protocol_version + int min_protocol_version
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": "2.0.0",
+            "min_protocol_version": 1,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-4" }
+        }),
+        // Mixed int protocol_version + string min_protocol_version
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 1,
+            "min_protocol_version": "2.0.0",
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-5" }
+        }),
+        // Mixed SemVer hello + legacy min_version smuggling
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": "2.0.0",
+            "min_protocol_version": "2.0.0",
+            "min_version": 1,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-6" }
+        }),
+        // Legacy v1 hello with smuggled unknown field
+        serde_json::json!({
+            "protocol": "owo-ctl",
+            "protocol_version": 1,
+            "min_version": 1,
+            "smuggled": true,
+            "role": "client",
+            "client": { "version": "0.1.0", "pid": 1, "instance_id": "fuzz-7" }
+        }),
+    ];
+
+    for bad_params in adversarial_params {
+        let sock = sock_path.clone();
+        let client_handle = thread::spawn(move || -> Result<(), String> {
+            let mut c = CtlClient::connect(&sock, Duration::from_secs(2))
+                .map_err(|e| format!("connect: {e}"))?;
+            let map = bad_params
+                .as_object()
+                .ok_or_else(|| "not obj".to_owned())?
+                .clone();
+            let _ = c.send_request("hello", map);
+            let _ = c.recv_envelope();
+            Ok(())
+        });
+
+        let (stream, peer) = listener.accept_verified()?;
+        let mut sess = CtlServerSession::new(stream, peer);
+        let cfg = ServerConfig {
+            allow_legacy_v1: true,
+            ..ServerConfig::default()
+        };
+        if sess
+            .accept_hello(
+                &cfg,
+                "ses_5555555555555555".into(),
+                HelloSnapshot {
+                    theme_preset: ThemePreset::OwoBrass,
+                    config_rev: 0,
+                },
+            )
+            .is_ok()
+        {
+            return Err("adversarial hello params unexpectedly succeeded".into());
+        }
+        let _ = client_handle.join();
+    }
+
+    // Deeply nested unknown JSON field (> 64 depth) must fail closed with JsonDepthExceeded
+    let mut deep = String::from(r#"{"type":"req","id":1,"method":"hello","params":{"x":"#);
+    for _ in 0..65 {
+        deep.push('[');
+    }
+    deep.push('0');
+    for _ in 0..65 {
+        deep.push(']');
+    }
+    deep.push_str("}}");
+    let deep_bytes = deep.as_bytes();
+    let mut wire_deep = Vec::with_capacity(4 + deep_bytes.len());
+    wire_deep.extend_from_slice(&(deep_bytes.len() as u32).to_be_bytes());
+    wire_deep.extend_from_slice(deep_bytes);
+    if !matches!(
+        decode_frame(&wire_deep, MAX_FRAME_BYTES),
+        Err(CtlError::JsonDepthExceeded { .. })
+    ) {
+        return Err("expected deeply nested unknown field to fail with JsonDepthExceeded".into());
+    }
+
+    // > 256 KiB handshake payload must fail closed with FrameTooLarge
+    let oversized_len = (MAX_FRAME_BYTES as u32) + 1;
+    let mut wire_big = Vec::from(oversized_len.to_be_bytes());
+    wire_big.extend_from_slice(b"{}");
+    if !matches!(
+        decode_frame(&wire_big, MAX_FRAME_BYTES),
+        Err(CtlError::FrameTooLarge { .. })
+    ) {
+        return Err("expected >256 KiB handshake frame to fail with FrameTooLarge".into());
+    }
+
+    // Rogue server returning incompatible negotiated_protocol_version (3.0.0) must fail closed on CtlClient::handshake
+    let sock_rogue = sock_path.clone();
+    let rogue_client = thread::spawn(move || -> Result<(), String> {
+        let mut c = CtlClient::connect(&sock_rogue, Duration::from_secs(2))
+            .map_err(|e| format!("connect: {e}"))?;
+        let hello = HelloParams {
+            protocol: "owo-ctl".into(),
+            protocol_version: ProtocolVersion::new(2, 0, 0),
+            min_protocol_version: ProtocolVersion::new(2, 0, 0),
+            spec_version: None,
+            max_frame_bytes: MAX_FRAME_BYTES as u32,
+            role: PeerRole::Client,
+            client: ClientIdentity {
+                service_id: None,
+                version: "2.0.0".into(),
+                pid: std::process::id(),
+                instance_id: "cli-rogue-check".into(),
+            },
+            capabilities: Vec::new(),
+        };
+        match c.handshake(&hello) {
+            Err(CtlError::UnsupportedVersion(_)) if !c.is_handshaken() => Ok(()),
+            other => Err(format!("expected UnsupportedVersion from rogue server, got {other:?}")),
+        }
+    });
+    let (mut stream, _peer) = listener.accept_verified()?;
+    let req = owo_ctl::read_frame(&mut stream, MAX_FRAME_BYTES)?;
+    let req_id = match req {
+        Envelope::Req { id, .. } => id,
+        other => return Err(format!("expected Req, got {other:?}").into()),
+    };
+    let forged = serde_json::json!({
+        "protocol": "owo-ctl",
+        "negotiated_protocol_version": "3.0.0",
+        "server_protocol_version": "3.0.0",
+        "server_min_protocol_version": "3.0.0",
+        "daemon_version": "3.0.0",
+        "session_id": "ses_6666666666666666",
+        "max_frame_bytes": 262144,
+        "ping_interval_ms": 15000,
+        "idle_timeout_ms": 45000,
+        "capabilities": ["registry"],
+        "snapshot": { "theme_preset": "owo_brass", "config_rev": 0 }
+    });
+    let forged_map = forged.as_object().ok_or("forged not obj")?.clone();
+    owo_ctl::write_frame(
+        &mut stream,
+        &Envelope::ResOk {
+            id: req_id,
+            result: forged_map,
+        },
+        MAX_FRAME_BYTES,
+    )?;
+    rogue_client
+        .join()
+        .map_err(|_| "rogue_client panicked")?
+        .map_err(|e| format!("rogue_client failed: {e}"))?;
 
     Ok(())
 }

@@ -27,6 +27,7 @@ MAX_FRAME_BYTES = 262_144
 MAX_EVENT_PAYLOAD_BYTES = 4_096
 MAX_STATE_PAYLOAD_BYTES = 4_096
 MAX_JSON_DEPTH = 64
+SEMVER_PATTERN = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
 
 EXPECTED_SCHEMAS = [
     "abilities.schema.json",
@@ -362,6 +363,172 @@ def _payload_size_violation(envelope: dict[str, Any]) -> tuple[str, int, int] | 
     return None
 
 
+def check_semver_parity_and_compat_policy(repo_root: pathlib.Path, registry: SchemaRegistry) -> None:
+    """Enforce SemVer 2.0.0 parity across crates/owo-ctl, schemas, and component-manifest."""
+    lib_rs = (repo_root / "crates" / "owo-ctl" / "src" / "lib.rs").read_text(encoding="utf-8")
+    cargo_toml = (repo_root / "crates" / "owo-ctl" / "Cargo.toml").read_text(encoding="utf-8")
+
+    m_proto = re.search(r'pub const PROTOCOL_VERSION_STR:\s*&str\s*=\s*"([^"]+)";', lib_rs)
+    m_min = re.search(r'pub const MIN_PROTOCOL_VERSION_STR:\s*&str\s*=\s*"([^"]+)";', lib_rs)
+    m_proto_const = re.search(
+        r"pub const PROTOCOL_VERSION:\s*ProtocolVersion\s*=\s*ProtocolVersion::new\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\);",
+        lib_rs,
+    )
+    m_min_const = re.search(
+        r"pub const MIN_PROTOCOL_VERSION:\s*ProtocolVersion\s*=\s*ProtocolVersion::new\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\);",
+        lib_rs,
+    )
+    m_cargo = re.search(r'^version\s*=\s*"([^"]+)"', cargo_toml, re.MULTILINE)
+    if not m_proto or not m_min or not m_proto_const or not m_min_const or not m_cargo:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            "missing PROTOCOL_VERSION(_STR), MIN_PROTOCOL_VERSION(_STR), or Cargo.toml version",
+        )
+    proto_ver, min_ver, cargo_ver = m_proto.group(1), m_min.group(1), m_cargo.group(1)
+    for label, val in (
+        ("PROTOCOL_VERSION_STR", proto_ver),
+        ("MIN_PROTOCOL_VERSION_STR", min_ver),
+        ("Cargo.toml version", cargo_ver),
+    ):
+        if not _ecma_regex_matches(SEMVER_PATTERN, val):
+            raise ValidationError("SEMVER_PARITY", f"{label} '{val}' is not strict SemVer")
+    proto_const_str = f"{m_proto_const.group(1)}.{m_proto_const.group(2)}.{m_proto_const.group(3)}"
+    min_const_str = f"{m_min_const.group(1)}.{m_min_const.group(2)}.{m_min_const.group(3)}"
+    if proto_const_str != proto_ver:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"PROTOCOL_VERSION ({proto_const_str}) != PROTOCOL_VERSION_STR ({proto_ver})",
+        )
+    if min_const_str != min_ver:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"MIN_PROTOCOL_VERSION ({min_const_str}) != MIN_PROTOCOL_VERSION_STR ({min_ver})",
+        )
+    proto_tuple = tuple(int(x) for x in proto_ver.split("."))
+    min_tuple = tuple(int(x) for x in min_ver.split("."))
+    if min_tuple > proto_tuple:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"MIN_PROTOCOL_VERSION ({min_ver}) > PROTOCOL_VERSION ({proto_ver})",
+        )
+    if cargo_ver != proto_ver:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"Cargo.toml version '{cargo_ver}' != PROTOCOL_VERSION_STR '{proto_ver}'",
+        )
+
+    hello_schema = registry.by_name["hello.schema.json"]
+    semver_def = hello_schema.get("$defs", {}).get("semver", {})
+    if semver_def.get("pattern") != SEMVER_PATTERN:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            f"hello.schema.json#/$defs/semver pattern mismatch: {semver_def.get('pattern')!r}",
+        )
+    hello_res_props = hello_schema["$defs"]["helloResult"]["properties"]
+    if "const" in hello_res_props.get("negotiated_protocol_version", {}):
+        raise ValidationError(
+            "SEMVER_PARITY",
+            "hello.schema.json helloResult.negotiated_protocol_version must not hardcode const",
+        )
+
+    # Security-critical outer envelopes and auth payloads MUST keep additionalProperties: false.
+    env_schema = registry.by_name["envelope.schema.json"]
+    for def_name in (
+        "reqEnvelope",
+        "resOkEnvelope",
+        "resErrEnvelope",
+        "notifyEnvelope",
+        "pingEnvelope",
+        "pongEnvelope",
+    ):
+        if env_schema["$defs"][def_name].get("additionalProperties") is not False:
+            raise ValidationError(
+                "COMPAT_POLICY",
+                f"envelope.schema.json#/$defs/{def_name} must enforce additionalProperties: false",
+            )
+    if registry.by_name["error.schema.json"].get("additionalProperties") is not False:
+        raise ValidationError("COMPAT_POLICY", "error.schema.json must enforce additionalProperties: false")
+    if (
+        registry.by_name["command.schema.json"]["$defs"]["commandInvokeParams"].get("additionalProperties")
+        is not False
+    ):
+        raise ValidationError(
+            "COMPAT_POLICY",
+            "command.schema.json#/$defs/commandInvokeParams must enforce additionalProperties: false",
+        )
+
+    # Evolving metadata/result payloads MUST tolerate unknown optional minor fields.
+    evolving_nodes = [
+        ("hello.schema.json#/$defs/helloResult", hello_schema["$defs"]["helloResult"]),
+        ("hello.schema.json#/$defs/registerParams", hello_schema["$defs"]["registerParams"]),
+        ("abilities.schema.json", registry.by_name["abilities.schema.json"]),
+        (
+            "abilities.schema.json#/$defs/commandAbility",
+            registry.by_name["abilities.schema.json"]["$defs"]["commandAbility"],
+        ),
+        (
+            "abilities.schema.json#/$defs/productAbilitiesRecord",
+            registry.by_name["abilities.schema.json"]["$defs"]["productAbilitiesRecord"],
+        ),
+        (
+            "health.schema.json#/$defs/fleetHealthEntry",
+            registry.by_name["health.schema.json"]["$defs"]["fleetHealthEntry"],
+        ),
+        (
+            "health.schema.json#/$defs/healthGetResult",
+            registry.by_name["health.schema.json"]["$defs"]["healthGetResult"],
+        ),
+    ]
+    for label, node in evolving_nodes:
+        if node.get("additionalProperties") is False:
+            raise ValidationError(
+                "COMPAT_POLICY",
+                f"evolving payload {label} must not set additionalProperties: false",
+            )
+
+    # Component manifest schema must carry SemVer protocol_version + min_protocol_version + spec_version.
+    cm_path = repo_root / "schemas" / "v1" / "component-manifest.schema.json"
+    cm_doc = json.loads(cm_path.read_text(encoding="utf-8"))
+    cm_props = cm_doc.get("properties", {})
+    for field in ("protocol_version", "min_protocol_version"):
+        if cm_props.get(field, {}).get("pattern") != SEMVER_PATTERN:
+            raise ValidationError(
+                "SEMVER_PARITY",
+                f"component-manifest.schema.json property '{field}' must enforce strict SemVer pattern",
+            )
+    if "spec_version" not in cm_props:
+        raise ValidationError(
+            "SEMVER_PARITY",
+            "component-manifest.schema.json missing optional 'spec_version' property",
+        )
+    # Validate sample valid/invalid protocol_version values against component-manifest schema.
+    cm_reg = SchemaRegistry(cm_path.parent)
+    base_cm = {
+        "schema_version": 1,
+        "service_id": "mux",
+        "display_name": "OwO Mux",
+        "binary_path": "libexec/owo-muxd",
+        "default_policy_tier": "read-only",
+        "purge_metadata": {"runtime_dir": "mux"},
+    }
+    ok_cm = {
+        **base_cm,
+        "protocol_version": proto_ver,
+        "min_protocol_version": min_ver,
+        "spec_version": "2.0.0",
+    }
+    errs = cm_reg.validate(ok_cm, "component-manifest.schema.json")
+    if errs:
+        raise ValidationError("SEMVER_PARITY", f"valid component-manifest failed: {errs}")
+    for bad_ver in ("02.0.0", "2.0.0-alpha", "", "2.0", 2):
+        bad_cm = {**base_cm, "protocol_version": bad_ver}
+        if not cm_reg.validate(bad_cm, "component-manifest.schema.json"):
+            raise ValidationError(
+                "SEMVER_PARITY",
+                f"invalid component-manifest protocol_version {bad_ver!r} unexpectedly passed",
+            )
+
+
 def validate_repo(repo_root: pathlib.Path) -> None:
     proto_root = repo_root / "protocols" / "owo-ctl" / "v1"
     spec_md = proto_root / "SPEC.md"
@@ -388,6 +555,7 @@ def validate_repo(repo_root: pathlib.Path) -> None:
         if not doc.get("title") or not doc.get("description"):
             raise ValidationError("BAD_SCHEMA_META", f"{name}: missing title or description")
     registry.check_all_refs()
+    check_semver_parity_and_compat_policy(repo_root, registry)
 
     themes_doc = json.loads((repo_root / "themes" / "themes.json").read_text(encoding="utf-8"))
     canonical_presets = [p["id"] for p in themes_doc["presets"]]
