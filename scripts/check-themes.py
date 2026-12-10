@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Deterministic generator and validator for themes/themes.json -> themes/themes.css.
 
-Validates every preset's 20 surface/text/border/accent/terminal tokens, RGB triplets,
-6-state semantic tokens, 16-color ANSI palette, schemas/v1/owo.schema.json enum parity,
-and zero-external-URL invariant across themes/ and ui-kit/.
+Validates every preset's 21 surface/text/border/accent/terminal tokens, RGB triplets,
+WCAG 2.1 AA contrast ratios, 6-state semantic tokens, 16-color ANSI palette,
+schemas/v1/owo.schema.json enum parity, and zero-external-URL invariant across themes/ and ui-kit/.
 """
 
 from __future__ import annotations
