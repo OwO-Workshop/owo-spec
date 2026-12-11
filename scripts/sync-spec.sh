@@ -23,7 +23,7 @@ Syncs CHARTER.md, policies/, products/, protocols/owo-ctl/v1/, schemas/,
 tokens/, themes/, ui-kit/, templates/, crates/owo-ctl/ (Cargo.toml + src/),
 runtime assets/owo-buddies/ (sheet, markers, manifest, SVGs),
 assets/product-icons/ (manifest, SVGs, macOS app PNGs),
-assets/ui-icons/ (UI chrome & action SVGs), and SPEC_VERSION from
+assets/ui-icons/ (manifest, UI chrome & action SVGs), and SPEC_VERSION from
 OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
 Options:
@@ -275,6 +275,9 @@ for required_icon_png in owo-mux owo-speak owo-macros; do
     die "spec directory missing regular file assets/product-icons/png/${required_icon_png}.png: ${SPEC_DIR}"
   fi
 done
+if [ -L "${SPEC_DIR}/assets/ui-icons/manifest.json" ] || [ ! -f "${SPEC_DIR}/assets/ui-icons/manifest.json" ]; then
+  die "spec directory missing regular file assets/ui-icons/manifest.json: ${SPEC_DIR}"
+fi
 for required_ui_icon in tickets artifacts dictation helper close refresh external-link link; do
   if [ -L "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ] || [ ! -f "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ]; then
     die "spec directory missing regular file assets/ui-icons/svg/${required_ui_icon}.svg: ${SPEC_DIR}"

@@ -157,6 +157,7 @@ done
 for app_slug in owo-mux owo-speak owo-macros; do
   printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-%s-v1' "$app_slug" > "${MOCK_SPEC}/assets/product-icons/png/${app_slug}.png"
 done
+printf '{"schemaVersion":"1.0.0","brand":"The OwO Line","figma":{"fileKey":"vEAXvPK7qIWqYlbe8EB2Zc","pageNodeId":"78:2","frameNodeId":"80:2","url":"https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=80-2"},"icons":[{"slug":"tickets","name":"icon/tickets","fileKey":"vEAXvPK7qIWqYlbe8EB2Zc","nodeId":"111:2","svg":"svg/tickets.svg"}]}\n' > "${MOCK_SPEC}/assets/ui-icons/manifest.json"
 for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
   printf '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="icon/%s"><path d="M4 4L20 20" stroke="currentColor"/></g></svg>\n' "$ui_icon_slug" > "${MOCK_SPEC}/assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
@@ -232,6 +233,7 @@ done
 for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/png/${app_slug}.png" "sync copies assets/product-icons/png/${app_slug}.png"
 done
+assert_file_exists "${TARGET_1}/.owo-spec/assets/ui-icons/manifest.json" "sync copies assets/ui-icons/manifest.json"
 for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "sync copies assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
@@ -467,6 +469,17 @@ assert_fails_matching "symlink" \
   bash "$SYNC_SCRIPT" --spec-dir "$SPEC_BAD" --target "$TARGET_BAD_SRC"
 assert_not_exists "${TARGET_BAD_SRC}/.owo-spec" "refused bad source leaves target untouched"
 
+# Test 11b: Missing required assets/ui-icons/manifest.json is rejected
+SPEC_NO_UI_MANIFEST="${TEST_ROOT}/spec-missing-ui-manifest"
+cp -R -- "$MOCK_SPEC" "$SPEC_NO_UI_MANIFEST"
+rm -f -- "${SPEC_NO_UI_MANIFEST}/assets/ui-icons/manifest.json"
+TARGET_NO_UI_MANIFEST="${TEST_ROOT}/target-missing-ui-manifest"
+mkdir -p -- "$TARGET_NO_UI_MANIFEST"
+assert_fails_matching "assets/ui-icons/manifest\.json" \
+  "refuses spec source missing assets/ui-icons/manifest.json" \
+  bash "$SYNC_SCRIPT" --spec-dir "$SPEC_NO_UI_MANIFEST" --target "$TARGET_NO_UI_MANIFEST"
+assert_not_exists "${TARGET_NO_UI_MANIFEST}/.owo-spec" "refused missing ui-icons manifest leaves target untouched"
+
 # Test 12: Path traversal refusal (.. components)
 assert_fails_matching "traversal|\.\." \
   "refuses .. path traversal in --target" \
@@ -552,6 +565,7 @@ done
 for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/png/${app_slug}.png" "real owo-spec syncs assets/product-icons/png/${app_slug}.png"
 done
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/manifest.json" "real owo-spec syncs assets/ui-icons/manifest.json"
 for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "real owo-spec syncs assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
@@ -579,10 +593,31 @@ expected_nodes = {
     "owo-harness": "4:240",
     "owo-monitor": "4:251",
 }
+expected_master_file_key = "vEAXvPK7qIWqYlbe8EB2Zc"
+expected_master_nodes = {
+    "owo-line": "78:16",
+    "owo-mux": "78:52",
+    "owo-control": "78:97",
+    "owo-speak": "78:136",
+    "owo-terminal": "78:187",
+    "owo-pad": "78:239",
+    "owo-studio": "78:290",
+    "owo-macros": "78:329",
+    "owo-maker": "78:374",
+    "owo-print": "78:419",
+    "owo-engine": "78:465",
+    "owo-pixel": "78:510",
+    "owo-room": "78:558",
+    "owo-harness": "78:603",
+    "owo-monitor": "78:639",
+}
 expected_png_slugs = {"owo-mux", "owo-speak", "owo-macros"}
 
 if manifest.get("figma", {}).get("fileKey") != expected_file_key:
     raise SystemExit(f"unexpected figma.fileKey: {manifest.get('figma')}")
+master_figma = manifest.get("masterFigma")
+if not isinstance(master_figma, dict) or master_figma.get("fileKey") != expected_master_file_key or master_figma.get("pageNodeId") != "78:2" or master_figma.get("frameNodeId") != "78:3":
+    raise SystemExit(f"unexpected masterFigma: {master_figma!r}")
 
 entries = manifest.get("icons")
 if not isinstance(entries, list) or len(entries) != len(expected_nodes):
@@ -600,6 +635,8 @@ for entry in entries:
         raise SystemExit(f"{slug}: unexpected fileKey {entry.get('fileKey')!r}")
     if entry.get("nodeId") != expected_nodes[slug]:
         raise SystemExit(f"{slug}: expected nodeId {expected_nodes[slug]!r}, got {entry.get('nodeId')!r}")
+    if entry.get("masterNodeId") != expected_master_nodes[slug]:
+        raise SystemExit(f"{slug}: expected masterNodeId {expected_master_nodes[slug]!r}, got {entry.get('masterNodeId')!r}")
     expected_svg = f"svg/{slug}.svg"
     if entry.get("svg") != expected_svg:
         raise SystemExit(f"{slug}: expected svg {expected_svg!r}, got {entry.get('svg')!r}")
@@ -688,8 +725,40 @@ if (w, h) != (512, 4096):
 doc = json.loads((buddies_dir / "owo-buddies.json").read_text(encoding="utf-8"))
 if doc.get("schemaVersion") != "2.1.0":
     raise SystemExit(f"unexpected schemaVersion: {doc.get('schemaVersion')!r}")
+vector_figma = doc.get("vectorFigma")
+if not isinstance(vector_figma, dict) or vector_figma.get("fileKey") != "vEAXvPK7qIWqYlbe8EB2Zc" or vector_figma.get("pageNodeId") != "78:2" or vector_figma.get("frameNodeId") != "80:2":
+    raise SystemExit(f"unexpected vectorFigma: {vector_figma!r}")
 if len(doc.get("characters", [])) != 16:
     raise SystemExit(f"expected 16 characters, got {len(doc.get('characters', []))}")
+
+expected_buddy_nodes = {
+    "pincer": "111:68",
+    "owo_bot": "111:69",
+    "neko": "111:70",
+    "clack": "111:71",
+    "pip": "111:72",
+    "hex": "111:73",
+    "spark": "111:74",
+    "wisp": "111:75",
+    "hoot": "111:76",
+    "squid": "111:77",
+    "sprout": "111:78",
+    "byte": "111:79",
+    "moth": "111:80",
+    "bolt": "111:81",
+    "shell": "111:82",
+    "cloud": "111:83",
+}
+for ch in doc["characters"]:
+    slug = ch.get("slug")
+    if slug not in expected_buddy_nodes:
+        raise SystemExit(f"unexpected buddy slug: {slug!r}")
+    if ch.get("svg") != f"svg/{slug}.svg":
+        raise SystemExit(f"{slug}: expected svg 'svg/{slug}.svg', got {ch.get('svg')!r}")
+    if ch.get("svgPath") != f"svg/{slug}.svg":
+        raise SystemExit(f"{slug}: expected svgPath 'svg/{slug}.svg', got {ch.get('svgPath')!r}")
+    if ch.get("figmaNodeId") != expected_buddy_nodes[slug]:
+        raise SystemExit(f"{slug}: expected figmaNodeId {expected_buddy_nodes[slug]!r}, got {ch.get('figmaNodeId')!r}")
 
 total_bytes = sum(p.stat().st_size for p in buddies_dir.rglob("*") if p.is_file())
 if total_bytes >= 131072:
@@ -713,14 +782,60 @@ else
   fail "real synced assets/owo-buddies/ validation failed"
 fi
 
-if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/svg" <<'PY'
-import pathlib, sys, xml.etree.ElementTree as ET
+if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons" <<'PY'
+import json, pathlib, re, sys, xml.etree.ElementTree as ET
 
 SVG_NS = "http://www.w3.org/2000/svg"
-icons_dir = pathlib.Path(sys.argv[1])
-expected = ["tickets", "artifacts", "dictation", "helper", "close", "refresh", "external-link", "link"]
-for slug in expected:
+allowed_ns = {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}
+ui_icons_root = pathlib.Path(sys.argv[1])
+icons_dir = ui_icons_root / "svg"
+manifest = json.loads((ui_icons_root / "manifest.json").read_text(encoding="utf-8"))
+
+expected_file_key = "vEAXvPK7qIWqYlbe8EB2Zc"
+expected_nodes = {
+    "tickets": "111:2",
+    "artifacts": "111:8",
+    "dictation": "111:13",
+    "helper": "111:19",
+    "close": "111:30",
+    "refresh": "111:39",
+    "external-link": "111:49",
+    "link": "111:59",
+}
+
+figma = manifest.get("figma")
+if not isinstance(figma, dict) or figma.get("fileKey") != expected_file_key or figma.get("pageNodeId") != "78:2" or figma.get("frameNodeId") != "80:2":
+    raise SystemExit(f"unexpected ui-icons figma metadata: {figma!r}")
+
+entries = manifest.get("icons")
+if not isinstance(entries, list) or len(entries) != len(expected_nodes):
+    raise SystemExit(f"expected {len(expected_nodes)} ui-icon entries, got {len(entries) if isinstance(entries, list) else type(entries).__name__}")
+
+seen = set()
+for entry in entries:
+    slug = entry.get("slug")
+    if slug not in expected_nodes:
+        raise SystemExit(f"unexpected ui-icon slug: {slug!r}")
+    if slug in seen:
+        raise SystemExit(f"duplicate ui-icon slug: {slug!r}")
+    seen.add(slug)
+    if entry.get("name") != f"icon/{slug}":
+        raise SystemExit(f"{slug}: expected name 'icon/{slug}', got {entry.get('name')!r}")
+    if entry.get("fileKey") != expected_file_key:
+        raise SystemExit(f"{slug}: unexpected fileKey {entry.get('fileKey')!r}")
+    if entry.get("nodeId") != expected_nodes[slug]:
+        raise SystemExit(f"{slug}: expected nodeId {expected_nodes[slug]!r}, got {entry.get('nodeId')!r}")
+    if entry.get("svg") != f"svg/{slug}.svg":
+        raise SystemExit(f"{slug}: expected svg 'svg/{slug}.svg', got {entry.get('svg')!r}")
+
+if seen != set(expected_nodes):
+    raise SystemExit(f"missing ui-icon slugs: {set(expected_nodes) - seen}")
+
+for slug in expected_nodes:
     svg_text = (icons_dir / f"{slug}.svg").read_text(encoding="utf-8")
+    urls = [u for u in re.findall(r"https?://[^\s\"'<>]+", svg_text, re.IGNORECASE) if u not in allowed_ns]
+    if urls:
+        raise SystemExit(f"{slug}.svg contains disallowed external URLs: {urls}")
     root = ET.fromstring(svg_text)
     if root.attrib.get("viewBox") != "0 0 24 24":
         raise SystemExit(f"{slug}.svg expected viewBox 0 0 24 24, got {root.attrib.get('viewBox')!r}")
@@ -735,9 +850,9 @@ for slug in expected:
             raise SystemExit(f"{slug}.svg has non-currentColor stroke: {stroke!r}")
 PY
 then
-  pass "real synced assets/ui-icons/svg/ has 8 clean 24x24 currentColor vector SVGs"
+  pass "real synced assets/ui-icons/ has valid manifest and 8 clean 24x24 currentColor vector SVGs"
 else
-  fail "real synced assets/ui-icons/svg/ validation failed"
+  fail "real synced assets/ui-icons/ validation failed"
 fi
 
 # Test 15: Validate all real schemas/v1/*.schema.json files parse cleanly and follow Draft 2020-12 contract
