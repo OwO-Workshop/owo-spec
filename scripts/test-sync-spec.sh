@@ -3953,11 +3953,13 @@ for label, doc in [
     if not errs:
         raise SystemExit(f"owo.schema.json [SUITES-01] invalid case {label!r} unexpectedly passed!")
 
-# 2. Page 17 (17 Pages · 58 Frames, node-id=78-2, 24 canonical components) & Quick-Open / Suites docs
+# 2. Pages 17–20 (20 Pages · 67 Frames, node-id=78-2/157-93/160-93/164-93, 24 canonical components) & Quick-Open / Suites docs
 for rel in ("policies/ui-design-governance.md", "design/ui-grid-and-chrome.md"):
     text = read(rel)
     assert "node-id=78-2" in text, f"{rel}: must link Figma Page 17 (node-id=78-2)"
-    assert "17 Pages" in text and "58 Frames" in text, f"{rel}: must reflect 17 Pages · 58 Frames"
+    for page_node in ("node-id=157-93", "node-id=160-93", "node-id=164-93"):
+        assert page_node in text, f"{rel}: must link Figma Pages 18–20 ({page_node})"
+    assert "20 Pages" in text and "67 Frames" in text, f"{rel}: must reflect 20 Pages · 67 Frames"
     assert "icon/tickets" in text and "icon/helper" in text, f"{rel}: must document canonical Page 17 chrome/action icon components"
     assert "owo_mux_open_suite" in text and "owo open" in text, f"{rel}: must document Quick-Open & Suites (owo open, owo_mux_open_suite)"
     assert "lazy_start_coupled_driver" in text, f"{rel}: must document lazy coupled driver behavior"
