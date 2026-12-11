@@ -3247,3 +3247,64 @@ fn life_01_ui_close_and_lifecycle_hooks_validation() -> TestResult {
 
     Ok(())
 }
+
+#[test]
+fn launchd_socket_activation_peer_policy_and_connect_fail_closed() -> TestResult {
+    // Only macOS launchd (UID 0, PID 1) qualifies for client-side socket-activation peer acceptance.
+    assert!(owo_ctl::is_launchd_socket_activation_peer(0, 1));
+    assert!(!owo_ctl::is_launchd_socket_activation_peer(0, 2));
+    assert!(!owo_ctl::is_launchd_socket_activation_peer(0, 0));
+    assert!(!owo_ctl::is_launchd_socket_activation_peer(0, -1));
+    assert!(!owo_ctl::is_launchd_socket_activation_peer(501, 1));
+    assert!(!owo_ctl::is_launchd_socket_activation_peer(501, 501));
+
+    // Live same-UID 0600 socket in 0700 dir succeeds through connect_verified_with_policy
+    // and strict server-side accept_verified.
+    let dir = TempTestDir::create("lchd")?;
+    let sock_path = dir.path().join("ctl.sock");
+    let listener = CtlUnixListener::bind(&sock_path)?;
+    let accept_handle = thread::spawn(move || listener.accept_verified().map(|(_, peer)| peer));
+
+    let (_stream, peer) = owo_ctl::connect_verified_with_policy(
+        &sock_path,
+        Duration::from_secs(2),
+        &PeerAuthPolicy::default(),
+    )?;
+    // SAFETY: `geteuid()` is thread-safe and infallible.
+    let my_uid = unsafe { libc::geteuid() };
+    assert_eq!(peer.euid, my_uid);
+    assert_eq!(peer.pid, i32::try_from(std::process::id())?);
+
+    let accepted_peer = accept_handle
+        .join()
+        .map_err(|_| "accept thread panicked")??;
+    assert_eq!(accepted_peer.euid, my_uid);
+    assert_eq!(accepted_peer.pid, i32::try_from(std::process::id())?);
+
+    // Wrong-mode (0644) and symlinked sockets MUST fail closed before connecting.
+    let bad_dir = TempTestDir::create("lchdb")?;
+    let bad_sock = bad_dir.path().join("bad.sock");
+    let _bad_listener = CtlUnixListener::bind(&bad_sock)?;
+    fs::set_permissions(&bad_sock, fs::Permissions::from_mode(0o644))?;
+    assert!(matches!(
+        owo_ctl::connect_verified_with_policy(
+            &bad_sock,
+            Duration::from_secs(1),
+            &PeerAuthPolicy::default(),
+        ),
+        Err(CtlError::InsecurePermissions { .. })
+    ));
+
+    let link_sock = bad_dir.path().join("link.sock");
+    std::os::unix::fs::symlink(&bad_sock, &link_sock)?;
+    assert!(matches!(
+        owo_ctl::connect_verified_with_policy(
+            &link_sock,
+            Duration::from_secs(1),
+            &PeerAuthPolicy::default(),
+        ),
+        Err(CtlError::SymlinkRefused(_))
+    ));
+
+    Ok(())
+}
