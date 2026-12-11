@@ -424,6 +424,144 @@ await testAsync('OwOUI.confirmApproval() wires aria-labelledby, supports modal: 
   assert.equal(doc.activeElement, trigger);
 });
 
+await testAsync('OwOUI.bindHoldAction() requires >= 800ms pointer hold and cancels cleanly on early release/leave/blur', async () => {
+  const { OwOUI, doc } = createMockEnv();
+  assert.equal(typeof OwOUI.bindHoldAction, 'function');
+
+  const btn = doc.createElement('button');
+  btn.className = 'owo-btn owo-btn-danger';
+  btn.textContent = 'Delete Preset';
+  doc.body.appendChild(btn);
+
+  let confirmed = 0;
+  let started = 0;
+  let cancelled = 0;
+
+  // Passing durationMs < 800 must clamp up to 800ms floor
+  const handle = OwOUI.bindHoldAction(btn, () => { confirmed += 1; }, {
+    durationMs: 100,
+    onStart: () => { started += 1; },
+    onCancel: () => { cancelled += 1; },
+  });
+  assert.equal(handle.durationMs, 800);
+  assert.ok(btn.className.split(/\s+/).includes('owo-hold-btn'));
+  assert.equal(btn.getAttribute('data-owo-hold-duration'), '800');
+
+  // Single click never confirms
+  let clickDefaultPrevented = false;
+  btn.dispatchEvent({
+    type: 'click',
+    target: btn,
+    preventDefault() { clickDefaultPrevented = true; },
+    stopPropagation() {},
+  });
+  assert.equal(clickDefaultPrevented, true);
+  assert.equal(confirmed, 0);
+
+  // Non-primary mouse button ignored
+  btn.dispatchEvent({ type: 'pointerdown', button: 2, pointerId: 1 });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(started, 0);
+
+  // Early pointerup cancels with zero side effects
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 1 });
+  assert.equal(handle.isHolding(), true);
+  assert.equal(btn.getAttribute('data-owo-holding'), 'true');
+  assert.equal(started, 1);
+  btn.dispatchEvent({ type: 'pointerup', pointerId: 1 });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(btn.hasAttribute('data-owo-holding'), false);
+  assert.equal(cancelled, 1);
+  assert.equal(confirmed, 0);
+
+  // pointerleave cancels
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 2 });
+  btn.dispatchEvent({ type: 'pointerleave', pointerId: 2 });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(cancelled, 2);
+
+  // blur cancels
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 3 });
+  btn.dispatchEvent({ type: 'blur' });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(cancelled, 3);
+
+  // pointercancel cancels
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 4 });
+  btn.dispatchEvent({ type: 'pointercancel', pointerId: 4 });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(cancelled, 4);
+
+  // Full >= 800ms hold confirms exactly once
+  let holdEventDetail = null;
+  btn.addEventListener('owo:hold-confirm', (ev) => { holdEventDetail = ev.detail; });
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 5 });
+  await new Promise((r) => setTimeout(r, 860));
+  assert.equal(confirmed, 1);
+  assert.equal(handle.isHolding(), false);
+  assert.equal(btn.hasAttribute('data-owo-holding'), false);
+  assert.equal(btn.getAttribute('data-owo-hold-confirmed'), 'true');
+  assert.equal(holdEventDetail && holdEventDetail.durationMs, 800);
+
+  // Releasing pointer after confirm does not fire onCancel or re-confirm
+  btn.dispatchEvent({ type: 'pointerup', pointerId: 5 });
+  assert.equal(cancelled, 4);
+  assert.equal(confirmed, 1);
+
+  handle.destroy();
+});
+
+await testAsync('OwOUI.bindHoldAction() supports keyboard Space/Enter hold, Escape cancel, disabled guard, and destroy()', async () => {
+  const { OwOUI, doc } = createMockEnv();
+  const btn = doc.createElement('button');
+  btn.className = 'owo-btn owo-btn-danger';
+  doc.body.appendChild(btn);
+
+  let confirmed = 0;
+  let cancelled = 0;
+  const handle = OwOUI.bindHoldAction(btn, () => { confirmed += 1; }, {
+    onCancel: () => { cancelled += 1; },
+  });
+
+  // Space hold cancelled by Escape
+  let prevented = false;
+  btn.dispatchEvent({ type: 'keydown', key: ' ', repeat: false, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(handle.isHolding(), true);
+  btn.dispatchEvent({ type: 'keydown', key: ' ', repeat: true, preventDefault() {} });
+  assert.equal(handle.isHolding(), true);
+  btn.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  assert.equal(handle.isHolding(), false);
+  assert.equal(cancelled, 1);
+  assert.equal(confirmed, 0);
+
+  // Disabled button ignores hold attempts
+  btn.setAttribute('disabled', '');
+  btn.dispatchEvent({ type: 'keydown', key: 'Enter', repeat: false, preventDefault() {} });
+  assert.equal(handle.isHolding(), false);
+  btn.removeAttribute('disabled');
+
+  // Full Enter hold confirms
+  btn.dispatchEvent({ type: 'keydown', key: 'Enter', repeat: false, preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 860));
+  assert.equal(confirmed, 1);
+  assert.equal(handle.isHolding(), false);
+
+  // destroy() detaches listeners cleanly
+  handle.destroy();
+  btn.dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 9 });
+  assert.equal(handle.isHolding(), false);
+});
+
+test('Fuzz: bindHoldAction() fails closed on invalid element or callback', () => {
+  const { OwOUI, doc } = createMockEnv();
+  const btn = doc.createElement('button');
+  assert.throws(() => OwOUI.bindHoldAction(null, () => {}), /Element/i);
+  assert.throws(() => OwOUI.bindHoldAction({}, () => {}), /Element/i);
+  assert.throws(() => OwOUI.bindHoldAction(btn, null), /onConfirm/i);
+  assert.throws(() => OwOUI.bindHoldAction(btn, 'alert(1)'), /onConfirm/i);
+});
+
 // ---------- Tier 4: Adversarial Fuzzing (Strict-CSP Fail-Closed) ----------
 
 test('Fuzz: mountProductBadge() rejects unknown, traversal, and prototype-pollution slugs', () => {
@@ -594,6 +732,9 @@ test('Static CSS: zero font-size below 11.5px, zero outline: none on :focus*, ze
     '.owo-select--inline',
     '.owo-textarea--mono',
     '.owo-modal-backdrop',
+    '.owo-hold-btn',
+    '.owo-hold-btn::before',
+    '.owo-hold-btn[data-owo-holding="true"]',
     'prefers-reduced-motion',
   ]) {
     assert.ok(css.includes(required), `missing required CSS selector/feature: ${required}`);

@@ -774,6 +774,44 @@ code {
   color: var(--owo-text-primary, #eceae4);
 }
 
+/* ---------- Destructive Click-and-Hold Buttons (>= 800ms) ---------- */
+
+.owo-hold-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.owo-hold-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(var(--owo-status-error-rgb, 255 106 92) / 0.34);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 120ms ease-out;
+  pointer-events: none;
+}
+
+.owo-hold-btn[data-owo-holding="true"] {
+  border-color: var(--owo-status-error, #ff6a5c);
+}
+
+.owo-hold-btn[data-owo-holding="true"]::before {
+  transform: scaleX(1);
+  transition: transform var(--owo-hold-duration, 800ms) linear;
+}
+
+.owo-hold-btn[data-owo-hold-confirmed="true"]::before {
+  background: rgb(var(--owo-status-error-rgb, 255 106 92) / 0.52);
+  transform: scaleX(1);
+  transition: none;
+}
+
 /* ---------- 6-State Status Pills ---------- */
 
 .owo-pill {
