@@ -158,7 +158,7 @@ for app_slug in owo-mux owo-speak owo-macros; do
   printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-%s-v1' "$app_slug" > "${MOCK_SPEC}/assets/product-icons/png/${app_slug}.png"
 done
 printf '{"schemaVersion":"1.0.0","brand":"The OwO Line","figma":{"fileKey":"vEAXvPK7qIWqYlbe8EB2Zc","pageNodeId":"78:2","frameNodeId":"80:2","url":"https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=80-2"},"icons":[{"slug":"tickets","name":"icon/tickets","fileKey":"vEAXvPK7qIWqYlbe8EB2Zc","nodeId":"111:2","svg":"svg/tickets.svg"}]}\n' > "${MOCK_SPEC}/assets/ui-icons/manifest.json"
-for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link sessions session-terminal session-remote session-browser session-app; do
   printf '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="icon/%s"><path d="M4 4L20 20" stroke="currentColor"/></g></svg>\n' "$ui_icon_slug" > "${MOCK_SPEC}/assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
 printf '# Hub-only README\n' > "${MOCK_SPEC}/README.md"
@@ -234,7 +234,7 @@ for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/png/${app_slug}.png" "sync copies assets/product-icons/png/${app_slug}.png"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/assets/ui-icons/manifest.json" "sync copies assets/ui-icons/manifest.json"
-for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link sessions session-terminal session-remote session-browser session-app; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "sync copies assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/SPEC_VERSION" "sync writes SPEC_VERSION"
@@ -566,7 +566,7 @@ for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/png/${app_slug}.png" "real owo-spec syncs assets/product-icons/png/${app_slug}.png"
 done
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/manifest.json" "real owo-spec syncs assets/ui-icons/manifest.json"
-for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link sessions session-terminal session-remote session-browser session-app; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "real owo-spec syncs assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
 
@@ -801,6 +801,11 @@ expected_nodes = {
     "refresh": "111:39",
     "external-link": "111:49",
     "link": "111:59",
+    "sessions": "221:3359",
+    "session-terminal": "221:3371",
+    "session-remote": "221:3383",
+    "session-browser": "221:3395",
+    "session-app": "221:3407",
 }
 
 figma = manifest.get("figma")
@@ -850,7 +855,7 @@ for slug in expected_nodes:
             raise SystemExit(f"{slug}.svg has non-currentColor stroke: {stroke!r}")
 PY
 then
-  pass "real synced assets/ui-icons/ has valid manifest and 8 clean 24x24 currentColor vector SVGs"
+  pass "real synced assets/ui-icons/ has valid manifest and 13 clean 24x24 currentColor vector SVGs"
 else
   fail "real synced assets/ui-icons/ validation failed"
 fi
