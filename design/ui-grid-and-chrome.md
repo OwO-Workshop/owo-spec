@@ -66,7 +66,7 @@ OwO Mux uses a locked **3×3 Inset Canvas Grid** seated on a recessed outer canv
 | | --sidebar-border   | | --accent-border                | | --purple-border   | |
 | |--------------------| |--------------------------------| |-------------------| |
 | | 40px Sub-Bar       | | 40px Sub-Bar                   | | 40px Sub-Bar      | |
-| | ◈ Sessions      +  | | ◆ <Session> •     [↗ ↻ × | ∅] | | ✦ OwO Helper    + | |
+| | ◈ Sessions      +  | | ◆ <Session>       [↗ ↻ × | ∅] | | ✦ OwO Helper    + | |
 | |--------------------| |--------------------------------| |-------------------| |
 | | Unified Sessions   | | Active Session Viewport        | | OwO Helper        | |
 | | (Treatment A tree) | | (Native PTY or Embedded UI)    | | Stream / Drawer   | |
@@ -124,13 +124,13 @@ Row 2 houses the three primary workspace cards. Each card carries a **role-tinte
 
 ### Identical 40px Mirrored Sub-Bars
 
-Every Row 2 card begins with an identical `40px` sub-bar (`padding: 0 12px`, `border-bottom: 1px solid var(--border-subtle)`, `--bg-panel` fill) so all three columns share one continuous horizontal baseline.
+Every Row 2 card begins with an identical `40px` sub-bar (`padding: 0 12px`, `border-bottom: 1px solid var(--border-subtle)`, `--bg-panel` fill) so all three columns share one continuous horizontal baseline. **Zero status dots in Row 2 sub-bar headers:** never render green/red status dots next to Col 2 (`◆ <Session>`) or Col 3 (`✦ OwO Helper`, `Agent Terminal`, `Dictation`) titles — live state is already visible directly in the open pane.
 
 | Column | Left Slot (Glyph + Title) | Right Slot (Actions) | Rule |
 |---|---|---|---|
 | **Col 1 — Sessions** | `◈ Sessions` (`--accent` glyph) | `+` (new session) | Compact `24px` button (`6px` radius). **No `Manage` button** — open Manage (Workspaces, Commands, History) via `⌘K`. |
-| **Col 2 — Active Session** | `◆ <Session>` + `6px` status dot | **View / WebView sessions:** `↗` (pop out) · `↻` (reload) · `×` (close)<br>**Native PTY terminals:** *empty* | Never render `↗ ↻ ×` on native PTY terminal sessions. Terminals close via PTY exit or `⌘W`/sidebar actions; reload/pop-out do not apply. |
-| **Col 3 — OwO Helper** | `✦ OwO Helper` (`--purple` glyph) | `+` (new thread) | Uses `--purple` / `--purple-soft` accents. **No `Open Control` button** — open OwO Control via `⌘K` (or the Installed Product Dock). |
+| **Col 2 — Active Session** | `◆ <Session>` (no status dot) | **View / WebView sessions:** `↗` (pop out) · `↻` (reload) · `×` (close)<br>**Native PTY terminals:** *empty* | Never render `↗ ↻ ×` on native PTY terminal sessions, and never render a status dot next to the title. Terminals close via PTY exit or `⌘W`/sidebar actions; reload/pop-out do not apply. |
+| **Col 3 — OwO Helper / Coupled Driver / Dictation** | `✦ OwO Helper` (`--purple` glyph) / `Agent Terminal` / `Dictation` (no status dot) | `+` (new thread on Global Helper) | Uses `--purple` / `--purple-soft` accents for Global Helper & Utility Drawers, or `--accent` Brass for Coupled `Agent Terminal`. **No status dot** and **no `Open Control` button** — open OwO Control via `⌘K` (or the Installed Product Dock). |
 
 ---
 
@@ -195,7 +195,7 @@ Row 3 is locked to `26px` height across all three columns.
 
 When OwO Mux hosts any OwO product inside a Session (`WKWebView` over `owo-ui://` -> `0600` `AF_UNIX` socket), it injects `data-owo-embedded="true"` on the document root (`<html>`). Every product UI built on `ui-kit/owo-ui.css` **must** obey four rules:
 
-1. **Hide `.owo-topbar`:** `html[data-owo-embedded="true"] .owo-topbar { display: none; }`. OwO Mux's `40px` Session sub-bar already owns the session title, status dot, and `↗ ↻ ×` controls.
+1. **Hide `.owo-topbar`:** `html[data-owo-embedded="true"] .owo-topbar { display: none; }`. OwO Mux's `40px` Session sub-bar already owns the session title and `↗ ↻ ×` controls (with zero status dot).
 2. **Collapse `.owo-sidebar` into a `32px` inline sub-nav strip:** Convert vertical left navigation into a single compact `32px` horizontal tab/segmented strip pinned at the top of the embedded viewport (`border-bottom: 1px solid var(--border-subtle)`, `padding: 0 12px`).
 3. **Inherit active theme CSS variables:** Consume `--bg-window`, `--bg-panel`, `--bg-surface`, `--border-subtle`, `--text-*`, `--accent*`, and `--status-*` directly from the host theme injection. Never hardcode dark/light hexes or render a redundant theme switcher (only **OwO Control** exposes the canonical 9-theme picker).
 4. **Zero duplicate chrome:** Never render macOS stoplights, window drag regions, standalone close buttons, outer drop shadows, or extra page margins inside the embedded frame.
