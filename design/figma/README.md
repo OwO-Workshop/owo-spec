@@ -1,6 +1,6 @@
 # Figma Master File Design Frames
 
-Offline PNG snapshots of all **67 frames** across all **20 pages** of the canonical OwO Ecosystem Figma Master File ([`vEAXvPK7qIWqYlbe8EB2Zc`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc)).
+Offline PNG snapshots of all **68 frames** across all **20 pages** of the canonical OwO Ecosystem Figma Master File ([`vEAXvPK7qIWqYlbe8EB2Zc`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc)).
 
 - **Resolution:** rendered at `maxDimension: 1440` (native 1:1 canvas width).
 - **Machine index:** [`manifest.json`](manifest.json) maps every page (`01`–`20`) and frame (`nodeId`, `name`, `width`, `height`, `png`, `figmaUrl`).
@@ -17,7 +17,7 @@ Offline PNG snapshots of all **67 frames** across all **20 pages** of the canoni
 | `05` | [05 — OwO Mux (PTY & Monitor)](#page-05) | 2 | [`46:6`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6) |
 | `06` | [06 — OwO Print](#page-06) | 4 | [`46:7`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-7) |
 | `07` | [07 — OwO Control](#page-07) | 6 | [`46:8`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-8) |
-| `08` | [08 — OwO Speak](#page-08) | 4 | [`46:9`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9) |
+| `08` | [08 — OwO Speak](#page-08) | 5 | [`46:9`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9) |
 | `09` | [09 — OwO Maker](#page-09) | 3 | [`46:10`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-10) |
 | `10` | [10 — OwO Pixel](#page-10) | 1 | [`46:11`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-11) |
 | `11` | [11 — OwO Engine](#page-11) | 3 | [`46:12`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-12) |
@@ -130,6 +130,7 @@ Figma page: [`46:9`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id
 | 02 · Overview | `1440×900` | [`08-02-overview.png`](frames/08-02-overview.png) | [`43:2993`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-2993) |
 | 03 · Settings | `1440×900` | [`08-03-settings.png`](frames/08-03-settings.png) | [`43:3593`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-3593) |
 | 04 · Permissions | `1440×900` | [`08-04-permissions.png`](frames/08-04-permissions.png) | [`43:4176`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-4176) |
+| 05 · Floating Dictation Pill — All 11 States (120Hz Metal HUD) | `1440×974` | [`08-05-floating-dictation-pill-all-11-states.png`](frames/08-05-floating-dictation-pill-all-11-states.png) | [`224:361`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=224-361) |
 
 <a id="page-09"></a>
 ### 09 — OwO Maker

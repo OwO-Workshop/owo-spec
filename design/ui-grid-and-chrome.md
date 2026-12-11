@@ -9,7 +9,7 @@ Everything here inherits the hardware-first visual identity in [BRAND-KIT.md](..
 > - **100% Customizable Color Slots, Walled-Garden Chrome:** Every distinct visual element has its own configurable color slot in [themes/themes.json](../themes/themes.json) (default: **OwO Brass**). No custom third-party icon packs, no per-app chrome overrides, and **MCP servers MUST NOT alter the look or layout** of OwO Mux or embedded sessions.
 > - **Unified Agent & Model Defaults (OwO Control → Config):** Both the **Global OwO Helper** and **coupled session drivers** inherit one canonical **Default Coding Agent / Command** and **Default Model** setting (local model or hosted coding CLI). All terminals (center PTY, coupled Agent Terminal, Global Helper) are pure terminals with no synthetic bottom enter/dictate box.
 
-> **Figma Source of Truth (20 Pages · 67 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2) · [Offline Frame Archive](figma/README.md)
+> **Figma Source of Truth (20 Pages · 68 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2) · [Offline Frame Archive](figma/README.md)
 > · [01 Before/After/Spec](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
 > · [02 Coupled Driver](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-3)
 > · [03 Sidebar & Icons](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-4)
@@ -273,7 +273,7 @@ All theme values are sourced from [themes/themes.json](../themes/themes.json) (`
 
 ---
 
-## 8. Figma Reference Index (20 Pages · 67 Frames — One Page Per Product)
+## 8. Figma Reference Index (20 Pages · 68 Frames — One Page Per Product)
 
 Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)** · Offline frame archive: [`design/figma/README.md`](figma/README.md) (`design/figma/manifest.json`)
 
@@ -286,7 +286,7 @@ Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](
 | **05 — OwO Mux (PTY & Monitor)** *(Bottom-bar Monitor trigger)* | 2 | `46:6` | [Open Page 05](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6) |
 | **06 — OwO Print** *(Live, 3D Plate, Queue, AMS)* | 4 | `46:7` | [Open Page 06](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-7) |
 | **07 — OwO Control** *(Overview, Config/9 Themes/Default Agent, Approvals, Install, Setup, Console)* | 6 | `46:8` | [Open Page 07](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-8) |
-| **08 — OwO Speak** *(Transcript first & clean lines, Overview, Settings, Permissions)* | 4 | `46:9` | [Open Page 08](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9) |
+| **08 — OwO Speak** *(Transcript first & clean lines, Overview, Settings, Permissions, Floating Pill All 11 States)* | 5 | `46:9` | [Open Page 08](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9) |
 | **09 — OwO Maker** *(Runs, Health, Config — approvals in Control)* | 3 | `46:10` | [Open Page 09](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-10) |
 | **10 — OwO Pixel** *(Unified single studio: Canvas + bottom Timeline + right Layers/Palette/Picker)* | 1 | `46:11` | [Open Page 10](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-11) |
 | **11 — OwO Engine** *(Single tab bar: 3D Viewport, Scripts, Shaders & WASM)* | 3 | `46:12` | [Open Page 11](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-12) |

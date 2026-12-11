@@ -3958,16 +3958,29 @@ for label, doc in [
     if not errs:
         raise SystemExit(f"owo.schema.json [SUITES-01] invalid case {label!r} unexpectedly passed!")
 
-# 2. Pages 17–20 (20 Pages · 67 Frames, node-id=78-2/157-93/160-93/164-93, 24 canonical components) & Quick-Open / Suites docs
+# 2. Pages 17–20 (20 Pages · 68 Frames, node-id=78-2/157-93/160-93/164-93, 24 canonical components) & Quick-Open / Suites docs
 for rel in ("policies/ui-design-governance.md", "design/ui-grid-and-chrome.md"):
     text = read(rel)
     assert "node-id=78-2" in text, f"{rel}: must link Figma Page 17 (node-id=78-2)"
     for page_node in ("node-id=157-93", "node-id=160-93", "node-id=164-93"):
         assert page_node in text, f"{rel}: must link Figma Pages 18–20 ({page_node})"
-    assert "20 Pages" in text and "67 Frames" in text, f"{rel}: must reflect 20 Pages · 67 Frames"
+    assert "20 Pages" in text and "68 Frames" in text, f"{rel}: must reflect 20 Pages · 68 Frames"
     assert "icon/tickets" in text and "icon/helper" in text, f"{rel}: must document canonical Page 17 chrome/action icon components"
     assert "owo_mux_open_suite" in text and "owo open" in text, f"{rel}: must document Quick-Open & Suites (owo open, owo_mux_open_suite)"
     assert "lazy_start_coupled_driver" in text, f"{rel}: must document lazy coupled driver behavior"
+
+# 2b. Page 08 Frame 05 (OwO Speak Floating Dictation Pill All 11 States) manifest & PNG parity
+figma_manifest = json.loads(read("design/figma/manifest.json"))
+assert figma_manifest["pageCount"] == 20 and figma_manifest["frameCount"] == 68, "manifest.json must declare 20 pages / 68 frames"
+page08 = next(p for p in figma_manifest["pages"] if p["page"] == "08")
+assert page08["frameCount"] == 5 and len(page08["frames"]) == 5, "Page 08 must declare 5 frames"
+frame05 = page08["frames"][4]
+assert frame05["nodeId"] == "224:361", f"unexpected Page 08 Frame 05 nodeId: {frame05['nodeId']}"
+assert (root / "design/figma" / frame05["png"]).is_file(), f"missing exported PNG: {frame05['png']}"
+speak_doc = read("products/owo-speak.md")
+assert "node-id=224-361" in speak_doc, "products/owo-speak.md must link Page 08 Frame 05 (node-id=224-361)"
+for hud_state in ("Hidden", "Resting", "Starting", "Listening", "CommandListening", "Processing", "MeetingRecording", "MeetingDetected", "Committed", "Error", "Sleeping"):
+    assert hud_state in speak_doc, f"products/owo-speak.md must document HudState {hud_state}"
 
 for rel in ("products/owo-mux.md", "products/owo-control.md"):
     text = read(rel)
