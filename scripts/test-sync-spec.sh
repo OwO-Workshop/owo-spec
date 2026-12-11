@@ -3958,20 +3958,24 @@ for label, doc in [
     if not errs:
         raise SystemExit(f"owo.schema.json [SUITES-01] invalid case {label!r} unexpectedly passed!")
 
-# 2. Pages 17–20 (20 Pages · 68 Frames, node-id=78-2/157-93/160-93/164-93, 24 canonical components) & Quick-Open / Suites docs
+# 2. Pages 17–19 (19 Pages · 65 Frames, node-id=78-2/157-93/160-93, 24 canonical components) & Quick-Open / Suites docs
 for rel in ("policies/ui-design-governance.md", "design/ui-grid-and-chrome.md"):
     text = read(rel)
     assert "node-id=78-2" in text, f"{rel}: must link Figma Page 17 (node-id=78-2)"
-    for page_node in ("node-id=157-93", "node-id=160-93", "node-id=164-93"):
-        assert page_node in text, f"{rel}: must link Figma Pages 18–20 ({page_node})"
-    assert "20 Pages" in text and "68 Frames" in text, f"{rel}: must reflect 20 Pages · 68 Frames"
+    for page_node in ("node-id=157-93", "node-id=160-93"):
+        assert page_node in text, f"{rel}: must link Figma Pages 18–19 ({page_node})"
+    assert "19 Pages" in text and "65 Frames" in text, f"{rel}: must reflect 19 Pages · 65 Frames"
     assert "icon/tickets" in text and "icon/helper" in text, f"{rel}: must document canonical Page 17 chrome/action icon components"
     assert "owo_mux_open_suite" in text and "owo open" in text, f"{rel}: must document Quick-Open & Suites (owo open, owo_mux_open_suite)"
     assert "lazy_start_coupled_driver" in text, f"{rel}: must document lazy coupled driver behavior"
 
-# 2b. Page 08 Frame 05 (OwO Speak Floating Dictation Pill All 11 States) manifest & PNG parity
+# 2b. Page 08 Frame 05 (OwO Speak Floating Dictation Pill All 11 States) & 19-page/65-frame manifest/PNG parity
 figma_manifest = json.loads(read("design/figma/manifest.json"))
-assert figma_manifest["pageCount"] == 20 and figma_manifest["frameCount"] == 68, "manifest.json must declare 20 pages / 68 frames"
+assert figma_manifest["pageCount"] == 19 and figma_manifest["frameCount"] == 65, "manifest.json must declare 19 pages / 65 frames"
+assert len(figma_manifest["pages"]) == 19, f"manifest.json must list 19 pages, got {len(figma_manifest['pages'])}"
+manifest_pngs = {f["png"] for p in figma_manifest["pages"] for f in p["frames"]}
+disk_pngs = {f"frames/{p.name}" for p in (root / "design/figma/frames").glob("*.png")}
+assert len(manifest_pngs) == 65 and manifest_pngs == disk_pngs, f"manifest/PNG mismatch: {len(manifest_pngs)} in manifest vs {len(disk_pngs)} on disk"
 page08 = next(p for p in figma_manifest["pages"] if p["page"] == "08")
 assert page08["frameCount"] == 5 and len(page08["frames"]) == 5, "Page 08 must declare 5 frames"
 frame05 = page08["frames"][4]
