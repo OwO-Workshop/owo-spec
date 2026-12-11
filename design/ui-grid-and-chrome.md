@@ -344,14 +344,26 @@ Archived in the `OwO-Workshop/old-design-ui` baseline archive (25 PNGs incl. 13 
   - **Tier 1 — Base `browser.*` Tools (inherited by every Browser session):** `browser.navigate`, `browser.click`, `browser.type`/`key`, `browser.screenshot`, `browser.dom_snapshot`, `browser.console_logs`, `browser.network_log`, and `browser.eval_js` — built into `owo-mux` so any coupled agent can drive and debug Artifacts, compiled WASM games, or dev URLs out of the box.
   - **Tier 2 — Product MCP Extensions:** Known OwO apps (`Engine`, `Pixel`, `Print`, `Maker`, `Artifacts`, etc.) layer typed MCP tools on top of Tier 1.
 
-### Sidebar Mechanics: Quick-Open & Suites, Lazy Coupled Drivers, Hold-to-Close (`600ms`) & Drag-to-Reorder
+### Sidebar Mechanics: Quick-Open & Suites, Lazy Coupled Drivers, Hold-to-Close (`>= 800ms`) & Drag-to-Reorder
 - **Quick-Open & Suites:**
   - **`⌘K` (`>` Actions):** `> Open OwO <Tool>` opens or focuses any installed OwO product WebView session; `> Launch Suite` spawns a named multi-tool workspace suite from `owo.toml` `[suites.<slug>]` (or built-in defaults `game`, `hardware`, `print`).
   - **`+` Sub-Bar Picker:** Clicking `+` in `◈ Sessions` opens a compact Quick-Open picker for New Terminal, installed OwO Tools, and Suites.
   - **CLI & MCP Parity:** `owo open <tool|suite>` and `owo_mux_open_suite` (`mux.open_suite`) group the suite's sessions inside a single sidebar folder (creating or focusing idempotently).
 - **Lazy Coupled Drivers (`defaults.lazy_start_coupled_driver = true`):** Opening a Unified Browser session does not eagerly spawn an idle Agent Terminal process; the coupled Agent Terminal starts lazily on first interaction or explicit activation. When a Unified Browser session lives in a suite/folder that already has an active Terminal PTY, the right column binds to that folder's driver instead of spawning a duplicate agent.
-- **Hold-to-Close:** Hover reveals `×`. Single-clicking never closes; holding `×` for `600ms` fills a crimson radial ring and sweeps crimson across the row (releasing early cancels cleanly).
+- **Hold-to-Close:** Hover reveals `×`. Single-clicking never closes; holding `×` for `>= 800ms` fills a crimson radial ring and sweeps crimson across the row (releasing early cancels cleanly with zero side effects).
 - **Drag-to-Reorder:** Hover reveals `⋮⋮`. Dragging lifts a `1.5px` brass-bordered ghost card and draws a `2px` brass insertion rail (`●───`); hovering a folder highlights it in dashed brass and auto-expands collapsed folders after `400ms`.
+
+### Destructive Action Confirmation (Click-and-Hold Across All Surfaces)
+Per [`policies/ui-design-governance.md`](../policies/ui-design-governance.md#6-destructive-action-confirmation-click-and-hold-mandate), every destructive **cancel**, **delete**, or **bulk-close/clear** button across all native (GPUI/SwiftUI) and WebView (`owo-ui`) OwO surfaces MUST use click-and-hold confirmation:
+
+| Requirement | Normative Rule |
+|---|---|
+| **Minimum hold duration** | `>= 800 ms` (single click or double click MUST NOT trigger the action). |
+| **Visual progress fill** | Continuous left-to-right crimson fill (`--status-error`) along the button background (or crimson radial ring on compact icon buttons); snaps back immediately on early release. |
+| **Zero side effects on cancel** | Releasing early, leaving button bounds, losing focus (`blur`), or pressing `Escape` cancels with zero side effects. |
+| **Keyboard accessibility** | Holding `Space` or `Enter` (ignoring key repeat) drives the same `>= 800 ms` hold timer and progress state. |
+| **WebView primitive** | Use `.owo-hold-btn` + `OwOUI.bindHoldAction(el, onConfirm, opts)` from `ui-kit/`. |
+| **Destructive vs. non-destructive** | **Required** for cancelling running jobs/prints/sessions and deleting/clearing data/presets/history/queues; **not required** for non-destructive read-only modal or drawer dismiss ("Cancel" that discards nothing). |
 
 ---
 
