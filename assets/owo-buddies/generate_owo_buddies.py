@@ -1409,13 +1409,9 @@ def main() -> None:
         strip_path = strips_dir / f"{slug}.png"
         strip_path.write_bytes(encode_rgba_png(strip))
 
-        # Write flagship typing frame 0 SVG master (16x16 viewBox, strictly 2 colors)
+        # Canonical 44x44 vector buddy SVGs in svg/<slug>.svg are Figma Page 17.2 masters
+        # and are not overwritten by this pixel-art sprite-atlas generator.
         assert flagship_logical is not None
-        svg_path = svg_dir / f"{slug}.svg"
-        svg_path.write_text(
-            canvas_to_svg(flagship_logical, title=f"OwO Buddy - {label}", display_size=FRAME_SIZE),
-            encoding="utf-8",
-        )
 
         manifest_characters.append(
             {

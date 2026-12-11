@@ -22,7 +22,8 @@ Usage: sync-spec.sh [OPTIONS] --target <repo-dir>
 Syncs CHARTER.md, policies/, products/, protocols/owo-ctl/v1/, schemas/,
 tokens/, themes/, ui-kit/, templates/, crates/owo-ctl/ (Cargo.toml + src/),
 runtime assets/owo-buddies/ (sheet, markers, manifest, SVGs),
-assets/product-icons/ (manifest, SVGs, macOS app PNGs), and SPEC_VERSION from
+assets/product-icons/ (manifest, SVGs, macOS app PNGs),
+assets/ui-icons/ (UI chrome & action SVGs), and SPEC_VERSION from
 OwO-Workshop/owo-spec into <repo-dir>/.owo-spec/.
 
 Options:
@@ -159,7 +160,8 @@ resolve_spec_version() {
       assets/owo-buddies/markers.png \
       assets/owo-buddies/owo-buddies.json \
       assets/owo-buddies/svg \
-      assets/product-icons 2>/dev/null || true)"
+      assets/product-icons \
+      assets/ui-icons 2>/dev/null || true)"
     if [ -z "$version" ]; then
       version="$(git -C "$spec_root" rev-parse HEAD 2>/dev/null || true)"
     fi
@@ -237,7 +239,7 @@ fi
 if [ -L "${SPEC_DIR}/CHARTER.md" ] || [ ! -f "${SPEC_DIR}/CHARTER.md" ]; then
   die "spec directory missing regular file CHARTER.md: ${SPEC_DIR}"
 fi
-for required_dir in policies products protocols protocols/owo-ctl protocols/owo-ctl/v1 protocols/owo-ctl/v1/schemas protocols/owo-ctl/v1/fixtures schemas schemas/v1 tokens themes ui-kit ui-kit/fonts templates crates crates/owo-ctl crates/owo-ctl/src assets assets/owo-buddies assets/owo-buddies/svg assets/product-icons assets/product-icons/svg assets/product-icons/png; do
+for required_dir in policies products protocols protocols/owo-ctl protocols/owo-ctl/v1 protocols/owo-ctl/v1/schemas protocols/owo-ctl/v1/fixtures schemas schemas/v1 tokens themes ui-kit ui-kit/fonts templates crates crates/owo-ctl crates/owo-ctl/src assets assets/owo-buddies assets/owo-buddies/svg assets/product-icons assets/product-icons/svg assets/product-icons/png assets/ui-icons assets/ui-icons/svg; do
   if [ -L "${SPEC_DIR}/${required_dir}" ] || [ ! -d "${SPEC_DIR}/${required_dir}" ]; then
     die "spec directory missing regular directory ${required_dir}/: ${SPEC_DIR}"
   fi
@@ -271,6 +273,11 @@ fi
 for required_icon_png in owo-mux owo-speak owo-macros; do
   if [ -L "${SPEC_DIR}/assets/product-icons/png/${required_icon_png}.png" ] || [ ! -f "${SPEC_DIR}/assets/product-icons/png/${required_icon_png}.png" ]; then
     die "spec directory missing regular file assets/product-icons/png/${required_icon_png}.png: ${SPEC_DIR}"
+  fi
+done
+for required_ui_icon in tickets artifacts dictation helper close refresh external-link link; do
+  if [ -L "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ] || [ ! -f "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ]; then
+    die "spec directory missing regular file assets/ui-icons/svg/${required_ui_icon}.svg: ${SPEC_DIR}"
   fi
 done
 for required_theme in themes.json themes.css; do
@@ -334,6 +341,7 @@ write_file_atomic "${SPEC_DIR}/assets/owo-buddies/markers.png" "${STAGE_DIR}/ass
 write_file_atomic "${SPEC_DIR}/assets/owo-buddies/owo-buddies.json" "${STAGE_DIR}/assets/owo-buddies/owo-buddies.json"
 copy_dir_checked "${SPEC_DIR}/assets/owo-buddies/svg" "${STAGE_DIR}/assets/owo-buddies/svg"
 copy_dir_checked "${SPEC_DIR}/assets/product-icons" "${STAGE_DIR}/assets/product-icons"
+copy_dir_checked "${SPEC_DIR}/assets/ui-icons" "${STAGE_DIR}/assets/ui-icons"
 
 SPEC_VERSION="$(resolve_spec_version "$SPEC_DIR")"
 write_string_atomic "$SPEC_VERSION" "${STAGE_DIR}/SPEC_VERSION"
