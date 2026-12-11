@@ -6,14 +6,14 @@ This policy is enforceable across every UI-bearing repository in **The OwO Line*
 
 ## 1. North Star: Figma Master File
 
-The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **20 Pages · 68 Frames**):
+The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **19 Pages · 65 Frames**):
 
 - **Master File:** `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc`
 - **Canonical Spec Companion:** [`../design/ui-grid-and-chrome.md`](../design/ui-grid-and-chrome.md)
-- **Offline Frame Archive:** [`../design/figma/manifest.json`](../design/figma/manifest.json) (versioned PNG snapshots of all 20 pages / 68 frames for offline review and agent inspection)
+- **Offline Frame Archive:** [`../design/figma/manifest.json`](../design/figma/manifest.json) (versioned PNG snapshots of all 19 pages / 65 frames for offline review and agent inspection)
 - **Pre-Overhaul Baseline Archive:** `OwO-Workshop/old-design-ui` baseline archive (reference snapshot only; never re-introduce retired chrome).
 
-### All 20 Locked Figma Pages
+### All 19 Locked Figma Pages
 
 | Page | Scope | Frames | Canonical URL |
 |---|---|---:|---|
@@ -36,7 +36,6 @@ The canonical visual source of truth for **The OwO Line** is the **Figma Master 
 | `17` | Iconography, Flourishes & Design Rules | 4 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2` |
 | `18` | Bottom Bar Contexts (Row 3 · 26px) | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93` |
 | `19` | Tickets & Kanban Board | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93` |
-| `20` | Installed Product Dock (Sessions Panel Footer) | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93` |
 
 ### Canonical Figma Component Library (Page 17 — 24 Components)
 

@@ -1,9 +1,9 @@
 # Figma Master File Design Frames
 
-Offline PNG snapshots of all **68 frames** across all **20 pages** of the canonical OwO Ecosystem Figma Master File ([`vEAXvPK7qIWqYlbe8EB2Zc`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc)).
+Offline PNG snapshots of all **65 frames** across all **19 pages** of the canonical OwO Ecosystem Figma Master File ([`vEAXvPK7qIWqYlbe8EB2Zc`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc)).
 
 - **Resolution:** rendered at `maxDimension: 1440` (native 1:1 canvas width).
-- **Machine index:** [`manifest.json`](manifest.json) maps every page (`01`–`20`) and frame (`nodeId`, `name`, `width`, `height`, `png`, `figmaUrl`).
+- **Machine index:** [`manifest.json`](manifest.json) maps every page (`01`–`19`) and frame (`nodeId`, `name`, `width`, `height`, `png`, `figmaUrl`).
 - **Scope:** versioned in `OwO-Workshop/owo-spec` only (intentionally excluded from `scripts/sync-spec.sh` downstream repo payloads).
 
 ## Page Index
@@ -29,7 +29,6 @@ Offline PNG snapshots of all **68 frames** across all **20 pages** of the canoni
 | `17` | [17 — Iconography, Flourishes & Design Rules](#page-17) | 4 | [`78:2`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2) |
 | `18` | [18 — Bottom Bar Contexts (Row 3 · 26px)](#page-18) | 3 | [`157:93`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93) |
 | `19` | [19 — Tickets & Kanban Board](#page-19) | 3 | [`160:93`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93) |
-| `20` | [20 — Installed Product Dock (Sessions Panel Footer)](#page-20) | 3 | [`164:93`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93) |
 
 ## Frames by Page
 
@@ -249,14 +248,3 @@ Figma page: [`160:93`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-
 | 19.1 — Kanban Board (Full Center Stage View) | `1440×626` | [`19-01-kanban-board-full-center-stage-view.png`](frames/19-01-kanban-board-full-center-stage-view.png) | [`160:94`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-94) |
 | 19.2 — Ticket Anatomy Across Every Surface | `1440×609` | [`19-02-ticket-anatomy-across-every-surface.png`](frames/19-02-ticket-anatomy-across-every-surface.png) | [`161:154`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=161-154) |
 | 19.3 — Ticket States & Micro-Flourishes | `1440×821` | [`19-03-ticket-states-micro-flourishes.png`](frames/19-03-ticket-states-micro-flourishes.png) | [`162:174`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=162-174) |
-
-<a id="page-20"></a>
-### 20 — Installed Product Dock (Sessions Panel Footer)
-
-Figma page: [`164:93`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93)
-
-| Frame | Size | Local PNG | Figma |
-| :--- | :---: | :--- | :--- |
-| 20.1 — Sessions Panel In-Context (268px Card + Bottom Product Dock) | `1440×923` | [`20-01-sessions-panel-in-context-268px-card-bottom-product-dock.png`](frames/20-01-sessions-panel-in-context-268px-card-bottom-product-dock.png) | [`164:94`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-94) |
-| 20.2 — Dock Layouts (5 vs. 10 Installed) & Button States | `1440×796` | [`20-02-dock-layouts-5-vs-10-installed-button-states.png`](frames/20-02-dock-layouts-5-vs-10-installed-button-states.png) | [`165:128`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-128) |
-| 20.3 — Dynamic Discovery & Click Behavior Spec | `1440×509` | [`20-03-dynamic-discovery-click-behavior-spec.png`](frames/20-03-dynamic-discovery-click-behavior-spec.png) | [`165:402`](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-402) |

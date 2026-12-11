@@ -2,8 +2,8 @@
   "fileKey": "vEAXvPK7qIWqYlbe8EB2Zc",
   "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc",
   "maxDimension": 1440,
-  "pageCount": 20,
-  "frameCount": 68,
+  "pageCount": 19,
+  "frameCount": 65,
   "pages": [
     {
       "page": "01",
@@ -693,39 +693,6 @@
           "height": 821,
           "png": "frames/19-03-ticket-states-micro-flourishes.png",
           "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=162-174"
-        }
-      ]
-    },
-    {
-      "page": "20",
-      "nodeId": "164:93",
-      "name": "20 — Installed Product Dock (Sessions Panel Footer)",
-      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93",
-      "frameCount": 3,
-      "frames": [
-        {
-          "nodeId": "164:94",
-          "name": "20.1 — Sessions Panel In-Context (268px Card + Bottom Product Dock)",
-          "width": 1440,
-          "height": 923,
-          "png": "frames/20-01-sessions-panel-in-context-268px-card-bottom-product-dock.png",
-          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-94"
-        },
-        {
-          "nodeId": "165:128",
-          "name": "20.2 — Dock Layouts (5 vs. 10 Installed) & Button States",
-          "width": 1440,
-          "height": 796,
-          "png": "frames/20-02-dock-layouts-5-vs-10-installed-button-states.png",
-          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-128"
-        },
-        {
-          "nodeId": "165:402",
-          "name": "20.3 — Dynamic Discovery & Click Behavior Spec",
-          "width": 1440,
-          "height": 509,
-          "png": "frames/20-03-dynamic-discovery-click-behavior-spec.png",
-          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-402"
         }
       ]
     }
