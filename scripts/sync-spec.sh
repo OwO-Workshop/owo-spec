@@ -278,7 +278,7 @@ done
 if [ -L "${SPEC_DIR}/assets/ui-icons/manifest.json" ] || [ ! -f "${SPEC_DIR}/assets/ui-icons/manifest.json" ]; then
   die "spec directory missing regular file assets/ui-icons/manifest.json: ${SPEC_DIR}"
 fi
-for required_ui_icon in tickets artifacts dictation helper close refresh external-link link; do
+for required_ui_icon in tickets artifacts dictation helper close refresh external-link link sessions session-terminal session-remote session-browser session-app; do
   if [ -L "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ] || [ ! -f "${SPEC_DIR}/assets/ui-icons/svg/${required_ui_icon}.svg" ]; then
     die "spec directory missing regular file assets/ui-icons/svg/${required_ui_icon}.svg: ${SPEC_DIR}"
   fi
