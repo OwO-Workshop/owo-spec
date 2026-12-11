@@ -3731,6 +3731,87 @@ else
   fail "[PERM-01] 0644 mode-drift self-healing and Start-Free Default doc/schema consistency checks failed"
 fi
 
+# Test [SUITES-01]: Validate owo.schema.json [suites] + defaults.lazy_start_coupled_driver and Page 17 / Quick-Open docs
+if python3 - "$REPO_ROOT" "$TEST_ROOT" <<'PY'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from schema_validator import validate
+
+def read(rel: str) -> str:
+    return (root / rel).read_text(encoding="utf-8")
+
+# 1. owo.schema.json: [suites] and defaults.lazy_start_coupled_driver
+owo_schema = json.loads(read("schemas/v1/owo.schema.json"))
+defaults_props = owo_schema.get("$defs", {}).get("defaults", {}).get("properties", {})
+lazy_prop = defaults_props.get("lazy_start_coupled_driver")
+assert isinstance(lazy_prop, dict), "owo.schema.json: $defs.defaults.properties.lazy_start_coupled_driver missing"
+assert lazy_prop.get("type") == "boolean", "owo.schema.json: lazy_start_coupled_driver must be boolean"
+assert lazy_prop.get("default") is True, "owo.schema.json: lazy_start_coupled_driver must default to true"
+
+suites_prop = owo_schema.get("properties", {}).get("suites")
+assert isinstance(suites_prop, dict), "owo.schema.json: top-level properties.suites missing"
+assert suites_prop.get("additionalProperties") is False, "owo.schema.json: suites must set additionalProperties=false"
+
+for label, doc in [
+    ("omitted suites and lazy_start_coupled_driver", {"schema_version": 1}),
+    ("explicit lazy_start_coupled_driver true", {"schema_version": 1, "defaults": {"lazy_start_coupled_driver": True}}),
+    ("explicit lazy_start_coupled_driver false", {"schema_version": 1, "defaults": {"lazy_start_coupled_driver": False}}),
+    (
+        "built-in default suites (game, hardware, print)",
+        {
+            "schema_version": 1,
+            "suites": {
+                "game": {"label": "Game Dev", "sessions": ["terminal", "pixel", "engine"], "folder_name": "Game Studio", "workspace": "~/Projects/game"},
+                "hardware": {"label": "Hardware", "sessions": ["terminal", "hardware", "maker", "print"]},
+                "print": {"sessions": ["terminal", "print"]},
+            },
+        },
+    ),
+    ("custom suite with minimal sessions", {"schema_version": 1, "suites": {"daily-ops": {"sessions": ["terminal", "monitor", "control"]}}}),
+]:
+    errs = validate(owo_schema, owo_schema, doc)
+    if errs:
+        raise SystemExit(f"owo.schema.json [SUITES-01] valid case {label!r} failed: {errs}")
+
+for label, doc in [
+    ("non-boolean lazy_start_coupled_driver", {"schema_version": 1, "defaults": {"lazy_start_coupled_driver": "true"}}),
+    ("empty sessions array in suite", {"schema_version": 1, "suites": {"game": {"sessions": []}}}),
+    ("missing sessions in suite", {"schema_version": 1, "suites": {"game": {"label": "Game"}}}),
+    ("unknown surface slug in suite sessions", {"schema_version": 1, "suites": {"game": {"sessions": ["terminal", "not-a-tool"]}}}),
+    ("invalid suite slug uppercase", {"schema_version": 1, "suites": {"GameSuite": {"sessions": ["terminal"]}}}),
+    ("unknown key inside suite definition", {"schema_version": 1, "suites": {"game": {"sessions": ["terminal"], "extra": True}}}),
+]:
+    errs = validate(owo_schema, owo_schema, doc)
+    if not errs:
+        raise SystemExit(f"owo.schema.json [SUITES-01] invalid case {label!r} unexpectedly passed!")
+
+# 2. Page 17 (17 Pages · 58 Frames, node-id=78-2, 24 canonical components) & Quick-Open / Suites docs
+for rel in ("policies/ui-design-governance.md", "design/ui-grid-and-chrome.md"):
+    text = read(rel)
+    assert "node-id=78-2" in text, f"{rel}: must link Figma Page 17 (node-id=78-2)"
+    assert "17 Pages" in text and "58 Frames" in text, f"{rel}: must reflect 17 Pages · 58 Frames"
+    assert "icon/tickets" in text and "icon/helper" in text, f"{rel}: must document canonical Page 17 chrome/action icon components"
+    assert "owo_mux_open_suite" in text and "owo open" in text, f"{rel}: must document Quick-Open & Suites (owo open, owo_mux_open_suite)"
+    assert "lazy_start_coupled_driver" in text, f"{rel}: must document lazy coupled driver behavior"
+
+for rel in ("products/owo-mux.md", "products/owo-control.md"):
+    text = read(rel)
+    assert "owo open" in text, f"{rel}: must document owo open <tool|suite>"
+    assert "mux.open_suite" in text, f"{rel}: must document mux.open_suite"
+    assert "lazy_start_coupled_driver" in text, f"{rel}: must document lazy coupled driver behavior"
+    for suite_slug in ("game", "hardware", "print"):
+        assert suite_slug in text, f"{rel}: must document built-in suite {suite_slug}"
+PY
+then
+  pass "[SUITES-01] owo.schema.json [suites] + lazy_start_coupled_driver and Page 17 / Quick-Open docs pass"
+else
+  fail "[SUITES-01] owo.schema.json [suites] + lazy_start_coupled_driver and Page 17 / Quick-Open docs failed"
+fi
+
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 if [ "$FAIL_COUNT" -ne 0 ]; then
   exit 1

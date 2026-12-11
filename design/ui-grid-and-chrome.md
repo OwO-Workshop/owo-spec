@@ -9,13 +9,14 @@ Everything here inherits the hardware-first visual identity in [BRAND-KIT.md](..
 > - **100% Customizable Color Slots, Walled-Garden Chrome:** Every distinct visual element has its own configurable color slot in [themes/themes.json](../themes/themes.json) (default: **OwO Brass**). No custom third-party icon packs, no per-app chrome overrides, and **MCP servers MUST NOT alter the look or layout** of OwO Mux or embedded sessions.
 > - **Unified Agent & Model Defaults (OwO Control → Config):** Both the **Global OwO Helper** and **coupled session drivers** inherit one canonical **Default Coding Agent / Command** and **Default Model** setting (local model or hosted coding CLI). All terminals (center PTY, coupled Agent Terminal, Global Helper) are pure terminals with no synthetic bottom enter/dictate box.
 
-> **Figma Source of Truth (16 Pages · 54 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
+> **Figma Source of Truth (17 Pages · 58 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
 > · [01 Before/After/Spec](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
 > · [02 Coupled Driver](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-3)
 > · [03 Sidebar & Icons](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-4)
 > · [04 Manage & Drawers](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-5)
 > · [05–15 Product Pages](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6)
 > · [16 Vector Art Buddies & Ambient](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17)
+> · [17 Iconography, Flourishes & Design Rules](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2)
 
 ---
 
@@ -269,7 +270,7 @@ All theme values are sourced from [themes/themes.json](../themes/themes.json) (`
 
 ---
 
-## 8. Figma Reference Index (16 Pages · 54 Frames — One Page Per Product)
+## 8. Figma Reference Index (17 Pages · 58 Frames — One Page Per Product)
 
 Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)**
 
@@ -291,6 +292,11 @@ Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](
 | **14 — OwO Macros** *(System-wide key/HID intercept: Keymap, Setup)* | 2 | `46:15` | [Open Page 14](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-15) |
 | **15 — OwO Harness** *(Visual Core Principles & Workflow diagrams, Doctor & Setup)* | 2 | `46:16` | [Open Page 15](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-16) |
 | **16 — Vector Art Buddies & Ambient** *(Pixel→Vector all 16, 6 variations, 6 theme palettes)* | 3 | `46:17` | [Open Page 16](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17) |
+| **17 — Iconography, Flourishes & Design Rules** *(24 canonical components: 8 chrome/action icons + 16 Vector Buddies)* | 4 | `78:2` | [Open Page 17](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2) |
+
+### Canonical Page 17 Component Set (24 Components)
+- **8 Chrome / Action Icons:** `icon/tickets` (fanned Admit One), `icon/artifacts` (folded document), `icon/dictation` (capsule mic w/ grille), `icon/helper` (Sparkle Terminal `>_✦`), `icon/close`, `icon/refresh`, `icon/external-link`, `icon/link`.
+- **16 `#4 Anodized Duo-Tone` Vector Buddies:** All 16 theme-adaptive silhouettes bound to semantic color slots in `themes/themes.json` `buddySlotMap` (`currentColor` matte fill + subtle white top specular overlay, warm-white eyes).
 
 ### Baseline Snapshot Archive ("Old Design UI")
 Archived in the `OwO-Workshop/old-design-ui` baseline archive (25 PNGs incl. 13 live headless Metal captures + exact Git SHAs: `owo-mux@1eaf8a8fef`, `owo-spec@b7c6a412c5`).
@@ -334,6 +340,11 @@ Archived in the `OwO-Workshop/old-design-ui` baseline archive (25 PNGs incl. 13 
   - **Tier 1 — Base `browser.*` Tools (inherited by every Browser session):** `browser.navigate`, `browser.click`, `browser.type`/`key`, `browser.screenshot`, `browser.dom_snapshot`, `browser.console_logs`, `browser.network_log`, and `browser.eval_js` — built into `owo-mux` so any coupled agent can drive and debug Artifacts, compiled WASM games, or dev URLs out of the box.
   - **Tier 2 — Product MCP Extensions:** Known OwO apps (`Engine`, `Pixel`, `Print`, `Maker`, `Artifacts`, etc.) layer typed MCP tools on top of Tier 1.
 
-### Sidebar Mechanics: Hold-to-Close (`600ms`) & Drag-to-Reorder
+### Sidebar Mechanics: Quick-Open & Suites, Lazy Coupled Drivers, Hold-to-Close (`600ms`) & Drag-to-Reorder
+- **Quick-Open & Suites:**
+  - **`⌘K` (`>` Actions):** `> Open OwO <Tool>` opens or focuses any installed OwO product WebView session; `> Launch Suite` spawns a named multi-tool workspace suite from `owo.toml` `[suites.<slug>]` (or built-in defaults `game`, `hardware`, `print`).
+  - **`+` Sub-Bar Picker:** Clicking `+` in `◈ Sessions` opens a compact Quick-Open picker for New Terminal, installed OwO Tools, and Suites.
+  - **CLI & MCP Parity:** `owo open <tool|suite>` and `owo_mux_open_suite` (`mux.open_suite`) group the suite's sessions inside a single sidebar folder (creating or focusing idempotently).
+- **Lazy Coupled Drivers (`defaults.lazy_start_coupled_driver = true`):** Opening a Unified Browser session does not eagerly spawn an idle Agent Terminal process; the coupled Agent Terminal starts lazily on first interaction or explicit activation. When a Unified Browser session lives in a suite/folder that already has an active Terminal PTY, the right column binds to that folder's driver instead of spawning a duplicate agent.
 - **Hold-to-Close:** Hover reveals `×`. Single-clicking never closes; holding `×` for `600ms` fills a crimson radial ring and sweeps crimson across the row (releasing early cancels cleanly).
 - **Drag-to-Reorder:** Hover reveals `⋮⋮`. Dragging lifts a `1.5px` brass-bordered ghost card and draws a `2px` brass insertion rail (`●───`); hovering a folder highlights it in dashed brass and auto-expands collapsed folders after `400ms`.
