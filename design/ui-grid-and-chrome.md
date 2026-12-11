@@ -66,7 +66,7 @@ OwO Mux uses a locked **3×3 Inset Canvas Grid** seated on a recessed outer canv
 | | --sidebar-border   | | --accent-border                | | --purple-border   | |
 | |--------------------| |--------------------------------| |-------------------| |
 | | 40px Sub-Bar       | | 40px Sub-Bar                   | | 40px Sub-Bar      | |
-| | ◈ Sessions  + Mng  | | ◆ <Session> •     [↗ ↻ × | ∅] | | ✦ OwO Helper + OC | |
+| | ◈ Sessions      +  | | ◆ <Session> •     [↗ ↻ × | ∅] | | ✦ OwO Helper    + | |
 | |--------------------| |--------------------------------| |-------------------| |
 | | Unified Sessions   | | Active Session Viewport        | | OwO Helper        | |
 | | (Treatment A tree) | | (Native PTY or Embedded UI)    | | Stream / Drawer   | |
@@ -128,9 +128,9 @@ Every Row 2 card begins with an identical `40px` sub-bar (`padding: 0 12px`, `bo
 
 | Column | Left Slot (Glyph + Title) | Right Slot (Actions) | Rule |
 |---|---|---|---|
-| **Col 1 — Sessions** | `◈ Sessions` (`--accent` glyph) | `+` (new session) · `Manage` | Compact `24px` buttons (`6px` radius). |
+| **Col 1 — Sessions** | `◈ Sessions` (`--accent` glyph) | `+` (new session) | Compact `24px` button (`6px` radius). **No `Manage` button** — open Manage (Workspaces, Commands, History) via `⌘K`. |
 | **Col 2 — Active Session** | `◆ <Session>` + `6px` status dot | **View / WebView sessions:** `↗` (pop out) · `↻` (reload) · `×` (close)<br>**Native PTY terminals:** *empty* | Never render `↗ ↻ ×` on native PTY terminal sessions. Terminals close via PTY exit or `⌘W`/sidebar actions; reload/pop-out do not apply. |
-| **Col 3 — OwO Helper** | `✦ OwO Helper` (`--purple` glyph) | `+` (new thread) · `Open Control` | Uses `--purple` / `--purple-soft` accents for primary helper actions. |
+| **Col 3 — OwO Helper** | `✦ OwO Helper` (`--purple` glyph) | `+` (new thread) | Uses `--purple` / `--purple-soft` accents. **No `Open Control` button** — open OwO Control via `⌘K` (or the Installed Product Dock). |
 
 ---
 
