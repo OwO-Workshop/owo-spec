@@ -9,7 +9,7 @@ Everything here inherits the hardware-first visual identity in [BRAND-KIT.md](..
 > - **100% Customizable Color Slots, Walled-Garden Chrome:** Every distinct visual element has its own configurable color slot in [themes/themes.json](../themes/themes.json) (default: **OwO Brass**). No custom third-party icon packs, no per-app chrome overrides, and **MCP servers MUST NOT alter the look or layout** of OwO Mux or embedded sessions.
 > - **Unified Agent & Model Defaults (OwO Control → Config):** Both the **Global OwO Helper** and **coupled session drivers** inherit one canonical **Default Coding Agent / Command** and **Default Model** setting (local model or hosted coding CLI). All terminals (center PTY, coupled Agent Terminal, Global Helper) are pure terminals with no synthetic bottom enter/dictate box.
 
-> **Figma Source of Truth (17 Pages · 58 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
+> **Figma Source of Truth (20 Pages · 67 Frames):** [OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2) · [Offline Frame Archive](figma/README.md)
 > · [01 Before/After/Spec](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)
 > · [02 Coupled Driver](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-3)
 > · [03 Sidebar & Icons](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-4)
@@ -17,6 +17,9 @@ Everything here inherits the hardware-first visual identity in [BRAND-KIT.md](..
 > · [05–15 Product Pages](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6)
 > · [16 Vector Art Buddies & Ambient](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17)
 > · [17 Iconography, Flourishes & Design Rules](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2)
+> · [18 Bottom Bar Contexts](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93)
+> · [19 Tickets & Kanban Board](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93)
+> · [20 Installed Product Dock](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93)
 
 ---
 
@@ -270,9 +273,9 @@ All theme values are sourced from [themes/themes.json](../themes/themes.json) (`
 
 ---
 
-## 8. Figma Reference Index (17 Pages · 58 Frames — One Page Per Product)
+## 8. Figma Reference Index (20 Pages · 67 Frames — One Page Per Product)
 
-Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)**
+Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2)** · Offline frame archive: [`design/figma/README.md`](figma/README.md) (`design/figma/manifest.json`)
 
 | Page | Frames | Page ID | Link |
 |---|---|---|---|
@@ -293,6 +296,9 @@ Master file: **[OwO Ecosystem — Inset Canvas Grid & Cross-Product UI Mockups](
 | **15 — OwO Harness** *(Visual Core Principles & Workflow diagrams, Doctor & Setup)* | 2 | `46:16` | [Open Page 15](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-16) |
 | **16 — Vector Art Buddies & Ambient** *(Pixel→Vector all 16, 6 variations, 6 theme palettes)* | 3 | `46:17` | [Open Page 16](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17) |
 | **17 — Iconography, Flourishes & Design Rules** *(24 canonical components: 8 chrome/action icons + 16 Vector Buddies)* | 4 | `78:2` | [Open Page 17](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2) |
+| **18 — Bottom Bar Contexts (Row 3 · 26px)** *(Col 1 command rail states, Col 2 all 5 contexts, Col 3 all 5 contexts)* | 3 | `157:93` | [Open Page 18](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93) |
+| **19 — Tickets & Kanban Board** *(Full Center Stage Kanban view, 4-surface Ticket Anatomy, 6 states & micro-flourishes)* | 3 | `160:93` | [Open Page 19](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93) |
+| **20 — Installed Product Dock (Sessions Panel Footer)** *(In-context footer, 5 vs. 10 layouts, 4 states, `owod` discovery)* | 3 | `164:93` | [Open Page 20](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93) |
 
 ### Canonical Page 17 Component Set (24 Components)
 - **8 Chrome / Action Icons:** `icon/tickets` (fanned Admit One), `icon/artifacts` (folded document), `icon/dictation` (capsule mic w/ grille), `icon/helper` (Sparkle Terminal `>_✦`), `icon/close`, `icon/refresh`, `icon/external-link`, `icon/link`.
@@ -348,3 +354,90 @@ Archived in the `OwO-Workshop/old-design-ui` baseline archive (25 PNGs incl. 13 
 - **Lazy Coupled Drivers (`defaults.lazy_start_coupled_driver = true`):** Opening a Unified Browser session does not eagerly spawn an idle Agent Terminal process; the coupled Agent Terminal starts lazily on first interaction or explicit activation. When a Unified Browser session lives in a suite/folder that already has an active Terminal PTY, the right column binds to that folder's driver instead of spawning a duplicate agent.
 - **Hold-to-Close:** Hover reveals `×`. Single-clicking never closes; holding `×` for `600ms` fills a crimson radial ring and sweeps crimson across the row (releasing early cancels cleanly).
 - **Drag-to-Reorder:** Hover reveals `⋮⋮`. Dragging lifts a `1.5px` brass-bordered ghost card and draws a `2px` brass insertion rail (`●───`); hovering a folder highlights it in dashed brass and auto-expands collapsed folders after `400ms`.
+
+---
+
+## 10. Bottom Bar Contexts — Row 3 · 26px (Page 18)
+
+Normative Figma reference: [Page 18 (`157:93`)](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93) — Frames `18.1` (`157:94`), `18.2` (`157:198`), `18.3` (`157:279`). Row 3 sits flush under the 3×3 Inset Canvas cards (`268px | 8px gap | minmax(0, 1fr) | 8px gap | 304px`) at a strict `26px` height.
+
+### Col 1 (`268px`) — Persistent Command Rail States (Frame `18.1`)
+- **State 1 — Default (`268×26px`):** 5 equal-width command buttons (`⌘↑↓`, `⌘N`, `⌘K`, `⌘B`, `⌘R`), `6px` radius, `#14161B` fill, `1px` `--border-subtle` (`#262930`) border, always anchored flush below the Sessions sidebar.
+- **State 2 — Hover / Active (Brass):** Hovered key shifts to OwO Brass `--accent-soft` fill + `1px --accent-border` and displays a Level 2 floating tooltip above (e.g., `Omni-Search (⌘K)`).
+- **State 3 — Compact / Narrow (`< 230px` sidebar width, e.g. `200×26px`):** Keys collapse cleanly to crisp single glyphs and canonical Page 17 icons (`↕`, `+`, `⌘K`, sidebar toggle, refresh) with zero clipping or wrap.
+
+### Col 2 (`minmax(0, 1fr) × 26px`) — Center Stage Contexts (Frame `18.2`)
+
+| Context | Surface | Left Telemetry | Right Action / Confirmation |
+|---|---|---|---|
+| **A** | **Native PTY Terminal** (`libghostty-vt`) | Green dot + `<host> · <branch> · <cols>×<rows> · <refresh>Hz` | Clickable Brass-bordered **`OwO Monitor ↗`** pill (`owo-monitor` TUI) |
+| **B** | **Embedded OwO Product** (Unified Browser) | Green dot + `Live · owod v<ver> · Last updated <rel>` | Active theme + mode confirmation (`<Theme> · Embedded`) |
+| **C** | **Web App / WASM Game / Dev Server** (Unified Browser) | Green dot + `<origin> · <n> console errors · <fps>fps` | `browser.* ready · Last updated <rel>` |
+| **D** | **Active Recording / Shared Room** (`OwO Room` / `OwO Speak`) | Crimson `● REC <mm:ss>` timer pill + `SHARED: WATCH (<n> peers)` (or `SHARED: DRIVE`) | `Last updated <rel>` |
+| **E** | **Offline / Reconnecting / Degraded** | Amber warning dot + calm reconnect status (e.g. `SSH reconnecting (<host>)...`) | 1-click **`Retry`** pill with canonical Page 17 `icon/refresh` |
+
+### Col 3 (`304px × 26px`) — Right Panel Contexts (Frame `18.3`)
+
+Col 3 pairs its border tint strictly with the Right Panel above it: **OwO Brass (`--accent-border`)** for Coupled Drivers and **Helper Purple (`--purple-border`)** for Global Helper & Utility Drawers.
+
+| Context | Right Panel Mode | Border Tint | Left Telemetry | Right Telemetry |
+|---|---|---|---|---|
+| **A** | **Coupled Agent Terminal (Active)** | Brass (`--accent-border`) | Green dot + `Coupled · <Model>` | `Synced <rel>` |
+| **B** | **Coupled Agent Terminal (Lazy / Standby)** | Brass (`--accent-border`) | Hollow brass dot + `Lazy driver · Click to wake` | `0 idle procs` |
+| **C** | **Global OwO Helper** (Native PTY context) | Purple (`--purple-border`) | Purple dot + `Global Helper · <Model>` | `All workspaces` |
+| **D** | **Tickets & Artifacts Drawers** | Purple (`--purple-border`) | `icon/tickets` `<n> open · <w> workspaces` / `icon/artifacts` `<n> artifacts · <w> workspaces` | `Updated <rel>` |
+| **E** | **Dictation Drawer** (Idle & Listening) | Purple / Teal active | Idle: `icon/dictation` `⌘O double-tap · Parakeet ANE` · Listening: teal dot + `Listening · <mm:ss>` | Idle: `Ready` · Listening: `Live` |
+
+---
+
+## 11. Tickets & Kanban Board (Page 19)
+
+Normative Figma reference: [Page 19 (`160:93`)](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93) — Frames `19.1` (`160:94`), `19.2` (`161:154`), `19.3` (`162:174`).
+
+### Full Center Stage Kanban Board (Frame `19.1`)
+- **Top `32px` Workspace Strip:** Canonical Page 17 `icon/tickets` + workspace filter tabs (`All Workspaces` + per-repo pills) on the left; live agent badge (`● Live · <n> agents active`) on the right.
+- **4 Status Columns:** **Ready** (purple dot), **In Progress** (amber dot), **In Review** (cyan/teal dot), and **Done** (emerald dot), each displaying a right-aligned count badge.
+- **Kanban Card (`300px`):** `<repo> #<n>` + relative timestamp, bold title, compact priority/wave/label pills (`P0`/`P1`, `Wave 1`/`Wave 2`, topic label), bottom-left `#4 Anodized Duo-Tone` Vector Buddy + name, and bottom-right live PR/CI badge (`No PR yet`, `Draft PR · 4/6`, `PR #137 · 6/6 ✓`, `Merged · #680`).
+
+### One Ticket, Four Cohesive Surfaces (Frame `19.2`)
+Every issue renders consistently across four surfaces without duplicating chrome:
+1. **Kanban Board Card (`300px`):** Full card with priority/wave pills, Vector Buddy, and PR/CI badge.
+2. **Right Tickets Drawer (`280px`):** Collapsible workspace group (`▾ <org>/<repo>` + count) containing status dot + `#<n>` + relative timestamp + title — strictly obeying Page 04 (**zero search bar, zero `+ New`, zero filter pills**).
+3. **`⌘K` Omni-Search Row (`t:` prefix):** Canonical Page 17 `icon/tickets` + `#<n> <title>` + `<repo> · <Status>` pill + `↵` hint.
+4. **Ticket Detail / Runbook Sheet (`560px`):** `<org> / <repo> #<n>`, status pill, summary, **13-Step Ticket Runbook Progress** strip (`Plan → Test → Code → Review → PR → Close`), PR/CI/priority pills + Vector Buddy state (`<buddy> · working`), and footer actions (**`Open on GitHub`** with `icon/external-link` + **`Direct Agent`** with `icon/helper`).
+
+### 6 Semantic Ticket States & Interactive Micro-Flourishes (Frame `19.3`)
+- **6 Semantic States (Border Tint · Status Dot · Vector Buddy):**
+  1. **Ready / Idle:** Neutral `#262930` (`--border-subtle`) border, purple `● READY` pill (`idle`).
+  2. **Agent Working:** Subtle amber border tint (`--status-attention`), `● WORKING` pill (`working`).
+  3. **Needs Human / Blocked:** OwO Brass border (`--accent-border`), `● NEEDS HUMAN` pill (`waiting`) for Pillar 5 approvals or human decisions.
+  4. **CI Failing / Alert:** Crimson border tint (`--status-error`), `● CI FAILING` pill (`alert`).
+  5. **PR Ready / Checks Green:** Cyan/emerald border tint, `● <n>/<n> GREEN` pill (`review`).
+  6. **Merged / Closed:** Muted `85%` opacity, emerald `● MERGED` badge (`happy`).
+- **Interactive Micro-Flourishes:**
+  - **Hover Elevation (+1 step):** Card surface steps `#171A21 → #1C2028` with a `16%` white top hairline and `8px/24px` shadow.
+  - **Dragging Ghost:** `⋮⋮` grip + `1.5px` OwO Brass border + Level 2 shadow + Brass glow paired with a `2px` Brass drop insertion rail (`●───`) in the target column.
+  - **`550ms` Brass Change Pulse:** A `550ms` ease-out Brass tint fires whenever an agent updates ticket status, PR, or CI checks live.
+
+---
+
+## 12. Installed Product Dock — Sessions Panel Footer (Page 20)
+
+Normative Figma reference: [Page 20 (`164:93`)](https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93) — Frames `20.1` (`164:94`), `20.2` (`165:128`), `20.3` (`165:402`).
+
+### Placement & Adaptive Layouts (Frames `20.1` & `20.2`)
+- **Pinned Footer:** Anchored to the bottom of the Col 1 `◈ Sessions` Inset Card (directly above Row 3), separated from scrollable session folders by a `1px #262930` (`--border-subtle`) hairline divider. Never scrolls out of view and never crowds the `26px` Row 3 command bar below it.
+- **Icon Source & Well Geometry:** Canonical `.owo-spec/assets/product-icons/svg/owo-<slug>.svg` rendered at `20×20px` inside `42×30px` `6px`-radius button wells.
+- **Adaptive Grid (Zero Horizontal Scroll):**
+  - **1–5 Installed Products (Single Row):** `268×38px` centered single row.
+  - **6–10 Installed Products (Compact `5×2` Grid):** `268×74px` two-row `5×2` grid so every installed product stays 1 click away.
+- **4 Dock Button States:**
+  1. **Idle (Installed, Closed):** `#171A21` well, `1px #262930` border, `80%` icon opacity.
+  2. **Hover + Tooltip:** OwO Brass `--accent-soft` + `--accent-border` well with a Level 2 floating tooltip naming the product and exact click action (e.g., `OwO Print · Focus live session` or `OwO Macros · Open Keymap & Setup`).
+  3. **Open / Active:** Crisp `5px` emerald dot at top-right corner indicating an open live session.
+  4. **Needs Attention:** `5px` amber dot at top-right corner signaling a pending Pillar 5 Micro-Approval (`OwO Control`) or hardware safety gate (e.g., Plate-Cleared on `OwO Print`).
+
+### Dynamic Discovery & Click Behavior (Frame `20.3`)
+1. **100% Dynamic Discovery via `owod`:** OwO Mux queries `owod` over `0600` `AF_UNIX` `control.sock` (`owo_control_list_services → [installed]`) for installed component `AbilityManifest`s; ordering is deterministic and live-reloads on install/uninstall. **Zero uninstalled icons, zero greyed-out ads, zero placeholder ghosts.**
+2. **1-Click Focus or Lazy Launch (`focus(session) || open(ui, lazy=true)`):** Clicking an open product focuses its existing session immediately; clicking a closed product opens a Unified Browser session with a standby Brass driver (`defaults.lazy_start_coupled_driver = true`, `0 idle procs`).
+3. **Full Parity (`Dock ≡ ⌘K Quick-Open ≡ owo open`):** The Installed Product Dock, `⌘K` Quick-Open (`> Open OwO <Tool>`), and CLI `owo open <tool>` read from the exact same installed-service registry.

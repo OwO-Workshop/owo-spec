@@ -6,13 +6,14 @@ This policy is enforceable across every UI-bearing repository in **The OwO Line*
 
 ## 1. North Star: Figma Master File
 
-The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **17 Pages · 58 Frames**):
+The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **20 Pages · 67 Frames**):
 
 - **Master File:** `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc`
 - **Canonical Spec Companion:** [`../design/ui-grid-and-chrome.md`](../design/ui-grid-and-chrome.md)
+- **Offline Frame Archive:** [`../design/figma/manifest.json`](../design/figma/manifest.json) (versioned PNG snapshots of all 20 pages / 67 frames for offline review and agent inspection)
 - **Pre-Overhaul Baseline Archive:** `OwO-Workshop/old-design-ui` baseline archive (reference snapshot only; never re-introduce retired chrome).
 
-### All 17 Locked Figma Pages
+### All 20 Locked Figma Pages
 
 | Page | Scope | Frames | Canonical URL |
 |---|---|---:|---|
@@ -33,6 +34,9 @@ The canonical visual source of truth for **The OwO Line** is the **Figma Master 
 | `15` | OwO Harness | 2 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-16` |
 | `16` | Vector Art Buddies & Ambient | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17` |
 | `17` | Iconography, Flourishes & Design Rules | 4 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2` |
+| `18` | Bottom Bar Contexts (Row 3 · 26px) | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93` |
+| `19` | Tickets & Kanban Board | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93` |
+| `20` | Installed Product Dock (Sessions Panel Footer) | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93` |
 
 ### Canonical Figma Component Library (Page 17 — 24 Components)
 
@@ -47,7 +51,7 @@ Page 17 (`node-id=78-2`, 4 frames) locks **24 canonical Figma components** reuse
 
 **No agent or contributor may write or modify UI code without first consulting the corresponding Figma Master File page and `design/ui-grid-and-chrome.md`.**
 
-1. **Before coding any UI change:** Identify the owning Figma page (`01`–`17`), verify layout geometry, tab count/names, chrome suppression (`[data-owo-embedded="true"]`), and semantic color slots against the locked frames.
+1. **Before coding any UI change:** Identify the owning Figma page (`01`–`20`), verify layout geometry, tab count/names, chrome suppression (`[data-owo-embedded="true"]`), and semantic color slots against the locked frames.
 2. **New views or layout changes:** Update the Figma Master File and `owo-spec` (`design/ui-grid-and-chrome.md` + `products/owo-*.md`) **before** implementing UI code in a product repository.
 3. **Zero ad-hoc chrome:** Never invent extra tabs, redundant search/filter pills, secondary toolbars, synthetic terminal input boxes, or unapproved modal dialogs that contradict the locked frames.
 
@@ -57,7 +61,7 @@ Page 17 (`node-id=78-2`, 4 frames) locks **24 canonical Figma components** reuse
 
 Every product in The OwO Line renders as one unified, machined desktop environment:
 
-- **Zero third-party icon packs:** Do not bundle or import external icon libraries (FontAwesome, Lucide, Heroicons, Material Icons, Nerd Font glyph hacks, emoji-as-UI-chrome). Use only canonical OwO SVG iconography (`.owo-spec/assets/product-icons/`, `.owo-spec/assets/owo-buddies/`, and crisp inline vector SVGs matching `design/ui-grid-and-chrome.md`).
+- **Zero third-party icon packs:** Do not bundle or import external icon libraries (FontAwesome, Lucide, Heroicons, Material Icons, Nerd Font glyph hacks, emoji-as-UI-chrome). Use only canonical OwO SVG iconography (`.owo-spec/assets/product-icons/`, `.owo-spec/assets/ui-icons/`, `.owo-spec/assets/owo-buddies/`, and crisp inline vector SVGs matching `design/ui-grid-and-chrome.md`).
 - **Zero per-app chrome overrides:** Embedded WebView products MUST inherit `.owo-spec/themes/themes.css` and `.owo-spec/ui-kit/owo-ui.css` verbatim under `html[data-owo-embedded="true"]`. Products MUST NOT override host grid geometry, top-bar chrome, or sidebar framing.
 - **Zero MCP visual, layout, or styling overrides:** **MCP servers MUST NOT alter the look, layout, CSS, theme tokens, or chrome styling** of `OwO Mux` or any embedded session. MCP tools operate strictly on domain state and actions; visual presentation is owned exclusively by the host shell, `.owo-spec/themes/`, and user theme configuration in `OwO Control → Config`.
 - **100% Customizable Color Slots:** Every distinct visual element binds to a named semantic color token in `themes/themes.json` (default: `owo_brass`), allowing user overrides in `owo.toml` `[theme.color_overrides]` while keeping all 16 Vector Buddies and Vector Ambient bars harmonized automatically.
