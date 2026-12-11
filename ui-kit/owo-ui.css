@@ -11,11 +11,11 @@
 }
 
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: '0xProto';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('./fonts/sub-JetBrainsMono-400.woff2') format('woff2');
+  src: url('./fonts/sub-0xProto-400.woff2') format('woff2');
 }
 
 :root {
@@ -89,7 +89,7 @@ a {
 .owo-mono,
 code,
 pre {
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-numeric: tabular-nums;
 }
 
@@ -198,7 +198,7 @@ code {
 }
 
 .owo-product-badge-meta {
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--owo-font-mono-min, 11.5px);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
@@ -406,7 +406,7 @@ code {
 }
 
 .owo-kv-row > .owo-kv-val {
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--owo-text-primary, #eceae4);
@@ -535,7 +535,7 @@ code {
 }
 
 .owo-table th {
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--owo-font-mono-min, 11.5px);
   font-weight: 600;
   line-height: 1.4;
@@ -648,7 +648,7 @@ code {
 
 .owo-textarea--mono,
 .owo-textarea.owo-mono {
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 /* ---------- Segmented Controls ---------- */
@@ -823,7 +823,7 @@ code {
   border: 1px solid var(--owo-border-subtle, #262930);
   background: var(--owo-bg-surface, #121417);
   color: var(--owo-text-primary, #eceae4);
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--owo-font-mono-min, 11.5px);
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
@@ -887,7 +887,7 @@ code {
   border-radius: var(--owo-radius-md, 6px);
   background: var(--owo-terminal-bg, #101113);
   color: var(--owo-terminal-fg, #eceae4);
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12px;
   line-height: 1.5;
   overflow-x: auto;
@@ -961,7 +961,7 @@ code {
   border-radius: var(--owo-radius-md, 6px);
   background: var(--owo-bg-surface, #121417);
   border: 1px solid var(--owo-border-subtle, #262930);
-  font-family: var(--owo-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--owo-font-mono, '0xProto', ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12px;
   color: var(--owo-text-primary, #eceae4);
   word-break: break-word;

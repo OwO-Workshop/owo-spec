@@ -139,10 +139,10 @@ Self-hosted, fast, and strict about byte budget (keep total subsetted webfont pa
 | Role | Font Family | Weight | Delivery | Usage |
 |---|---|---|---|---|
 | **Display / Headings** | `Space Grotesk` | `700` | Self-hosted subsetted `.woff2` (`sub-SpaceGrotesk-700.woff2`, ~9.6 kB, OFL-1.1) | H1-H3, product wordmarks, primary buttons |
-| **Code / Telemetry** | `JetBrains Mono` | `400` | Self-hosted subsetted `.woff2` (`sub-JetBrainsMono-400.woff2`, ~18.4 kB, OFL-1.1) | CLI blocks, status lines, tabular numbers (`font-variant-numeric: tabular-nums`), hardware tags |
+| **Code / Telemetry** | `0xProto` | `400` | Self-hosted subsetted `.woff2` (`sub-0xProto-400.woff2`, ~17.6 kB, OFL-1.1) | CLI blocks, status lines, tabular numbers (`font-variant-numeric: tabular-nums`), hardware tags |
 | **Body / UI Prose** | `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | `400 / 500 / 600` | Zero-byte OS system font | Docs, paragraphs, dense inspector forms |
 
-Always ship `OFL-SpaceGrotesk.txt` and `OFL-JetBrainsMono.txt` alongside any bundled `.woff2` files.
+Always ship `OFL-SpaceGrotesk.txt` and `OFL-0xProto.txt` alongside any bundled `.woff2` files.
 
 ### WebView Layout, Proportions & Top-Right Product Branding
 

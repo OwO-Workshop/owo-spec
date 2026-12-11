@@ -33,7 +33,7 @@ default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; f
 ```
 
 - Zero `eval`, zero `new Function`, zero inline scripts/styles, zero `innerHTML` with untrusted text, zero third-party origins.
-- Self-hosted OFL-1.1 fonts live in `ui-kit/fonts/` (`sub-SpaceGrotesk-700.woff2` + `sub-JetBrainsMono-400.woff2`, total `< 30 KiB` / `30,720 B`) with verbatim `OFL-SpaceGrotesk.txt` and `OFL-JetBrainsMono.txt`.
+- Self-hosted OFL-1.1 fonts live in `ui-kit/fonts/` (`sub-SpaceGrotesk-700.woff2` + `sub-0xProto-400.woff2`, total `< 30 KiB` / `30,720 B`) with verbatim `OFL-SpaceGrotesk.txt` and `OFL-0xProto.txt`.
 
 ## Runtime API (`window.OwOUI`)
 

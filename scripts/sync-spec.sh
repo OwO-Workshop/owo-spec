@@ -288,7 +288,7 @@ for required_theme in themes.json themes.css; do
     die "spec directory missing regular file themes/${required_theme}: ${SPEC_DIR}"
   fi
 done
-for required_uikit in owo-ui.css owo-ui.js README.md fonts/sub-SpaceGrotesk-700.woff2 fonts/sub-JetBrainsMono-400.woff2 fonts/OFL-SpaceGrotesk.txt fonts/OFL-JetBrainsMono.txt; do
+for required_uikit in owo-ui.css owo-ui.js README.md fonts/sub-SpaceGrotesk-700.woff2 fonts/sub-0xProto-400.woff2 fonts/OFL-SpaceGrotesk.txt fonts/OFL-0xProto.txt; do
   if [ -L "${SPEC_DIR}/ui-kit/${required_uikit}" ] || [ ! -f "${SPEC_DIR}/ui-kit/${required_uikit}" ]; then
     die "spec directory missing regular file ui-kit/${required_uikit}: ${SPEC_DIR}"
   fi
