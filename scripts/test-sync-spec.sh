@@ -123,9 +123,9 @@ printf 'body { background: var(--owo-bg-window, #101113); }\n' > "${MOCK_SPEC}/u
 printf '(function(){ globalThis.OwOUI = { applyTheme: function(p){ return p; } }; })();\n' > "${MOCK_SPEC}/ui-kit/owo-ui.js"
 printf '# Mock UI Kit\n' > "${MOCK_SPEC}/ui-kit/README.md"
 printf 'wOF2-mock-space-grotesk' > "${MOCK_SPEC}/ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
-printf 'wOF2-mock-jetbrains-mono' > "${MOCK_SPEC}/ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+printf 'wOF2-mock-0xproto' > "${MOCK_SPEC}/ui-kit/fonts/sub-0xProto-400.woff2"
 printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-SpaceGrotesk.txt"
-printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-JetBrainsMono.txt"
+printf 'SIL OFL 1.1\n' > "${MOCK_SPEC}/ui-kit/fonts/OFL-0xProto.txt"
 printf '# Contributing\n' > "${MOCK_SPEC}/templates/CONTRIBUTING.md"
 printf '# Security\n' > "${MOCK_SPEC}/templates/SECURITY.md"
 printf '# Trademark\n' > "${MOCK_SPEC}/templates/TRADEMARK.md"
@@ -205,9 +205,9 @@ assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/owo-ui.css" "sync copies ui-kit
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/owo-ui.js" "sync copies ui-kit/owo-ui.js"
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/README.md" "sync copies ui-kit/README.md"
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-SpaceGrotesk-700.woff2" "sync copies ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
-assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.woff2" "sync copies ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/sub-0xProto-400.woff2" "sync copies ui-kit/fonts/sub-0xProto-400.woff2"
 assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "sync copies ui-kit/fonts/OFL-SpaceGrotesk.txt"
-assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "sync copies ui-kit/fonts/OFL-JetBrainsMono.txt"
+assert_file_exists "${TARGET_1}/.owo-spec/ui-kit/fonts/OFL-0xProto.txt" "sync copies ui-kit/fonts/OFL-0xProto.txt"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/CONTRIBUTING.md" "sync copies templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_1}/.owo-spec/templates/README.md" "sync copies templates/README.md"
 assert_file_exists "${TARGET_1}/.owo-spec/protocols/owo-ctl/v1/SPEC.md" "sync copies protocols/owo-ctl/v1/SPEC.md"
@@ -538,9 +538,9 @@ else
   fail "real owo-spec synced themes/ or ui-kit/ missing expected UI-KIT-01 tokens/primitives"
 fi
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-SpaceGrotesk-700.woff2" "real owo-spec syncs ui-kit/fonts/sub-SpaceGrotesk-700.woff2"
-assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-JetBrainsMono-400.woff2" "real owo-spec syncs ui-kit/fonts/sub-JetBrainsMono-400.woff2"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/sub-0xProto-400.woff2" "real owo-spec syncs ui-kit/fonts/sub-0xProto-400.woff2"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-SpaceGrotesk.txt" "real owo-spec syncs ui-kit/fonts/OFL-SpaceGrotesk.txt"
-assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-JetBrainsMono.txt" "real owo-spec syncs ui-kit/fonts/OFL-JetBrainsMono.txt"
+assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/ui-kit/fonts/OFL-0xProto.txt" "real owo-spec syncs ui-kit/fonts/OFL-0xProto.txt"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/CONTRIBUTING.md" "real owo-spec syncs templates/CONTRIBUTING.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/templates/README.md" "real owo-spec syncs templates/README.md"
 assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/protocols/owo-ctl/v1/SPEC.md" "real owo-spec syncs protocols/owo-ctl/v1/SPEC.md"
@@ -2087,13 +2087,13 @@ import sys
 repo_root = pathlib.Path(sys.argv[1])
 fonts_dir = repo_root / "ui-kit" / "fonts"
 woff2_files = sorted(fonts_dir.glob("*.woff2"))
-if [p.name for p in woff2_files] != ["sub-JetBrainsMono-400.woff2", "sub-SpaceGrotesk-700.woff2"]:
+if [p.name for p in woff2_files] != ["sub-0xProto-400.woff2", "sub-SpaceGrotesk-700.woff2"]:
     raise SystemExit(f"unexpected woff2 files: {[p.name for p in woff2_files]}")
 total_woff2 = sum(p.stat().st_size for p in woff2_files)
 if total_woff2 >= 30720:
     raise SystemExit(f"ui-kit woff2 payload exceeds 30 KiB budget: {total_woff2} B")
 
-for license_name in ("OFL-SpaceGrotesk.txt", "OFL-JetBrainsMono.txt"):
+for license_name in ("OFL-SpaceGrotesk.txt", "OFL-0xProto.txt"):
     if not (fonts_dir / license_name).is_file():
         raise SystemExit(f"missing font license: {license_name}")
 

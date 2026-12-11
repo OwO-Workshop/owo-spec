@@ -97,7 +97,7 @@ Every symbol, config path, bundle ID, socket, and environment variable across Th
 
 Never hardcode ad-hoc hex or RGB values. Source every color, theme, and font from `.owo-spec/` (synced from `owo-spec`):
 
-- **Shared Themes & WebView UI (`themes/themes.json`, `themes/themes.css`, `ui-kit/`):** Every `owo ui <surface>` panel consumes `.owo-spec/ui-kit/` and `.owo-spec/themes/` (9 shared presets, default `owo_brass`), with self-hosted subsetted OFL webfonts (`Space Grotesk 700` + `JetBrains Mono 400`, `< 30 kB` total, zero external URLs).
+- **Shared Themes & WebView UI (`themes/themes.json`, `themes/themes.css`, `ui-kit/`):** Every `owo ui <surface>` panel consumes `.owo-spec/ui-kit/` and `.owo-spec/themes/` (9 shared presets, default `owo_brass`), with self-hosted subsetted OFL webfonts (`Space Grotesk 700` + `0xProto 400`, `< 30 kB` total, zero external URLs).
 - **OwO Mux (Rust / GPUI):** Map `surfaces.*`, `ink.*`, `brand.brass` (`#C8A86B`), `brand.starlight` (`#8DB4FF`), and `states.*` directly from `.owo-spec/themes/themes.json` and `.owo-spec/tokens/tokens.json`.
 - **OwO Hardware (Firmware / Protocol / Static Web Fallback `host/web/`):**
   - Import CSS custom properties from `.owo-spec/tokens/tokens.css` and `.owo-spec/themes/themes.css`.
