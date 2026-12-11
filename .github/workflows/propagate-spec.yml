@@ -16,6 +16,7 @@ on:
       - 'crates/owo-ctl/**'
       - 'assets/owo-buddies/**'
       - 'assets/product-icons/**'
+      - 'assets/ui-icons/**'
       - 'scripts/sync-spec.sh'
   workflow_dispatch:
     inputs:
@@ -85,7 +86,8 @@ jobs:
             assets/owo-buddies/markers.png \
             assets/owo-buddies/owo-buddies.json \
             assets/owo-buddies/svg \
-            assets/product-icons)"
+            assets/product-icons \
+            assets/ui-icons)"
           SPEC_SHORT="${SPEC_SHA:0:7}"
           BRANCH_NAME="chore/sync-owo-spec"
 
@@ -149,7 +151,7 @@ jobs:
             if [ -n "$existing_pr" ]; then
               printf 'Updated existing PR #%s on %s\n' "$existing_pr" "$repo"
             else
-              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `protocols/owo-ctl/v1/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `crates/owo-ctl/`, `assets/owo-buddies/`, `assets/product-icons/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
+              pr_body="$(printf 'Automated sync from `OwO-Workshop/owo-spec` commit `%s`.\n\nUpdates `.owo-spec/` (`CHARTER.md`, `policies/`, `products/`, `protocols/owo-ctl/v1/`, `schemas/`, `tokens/`, `themes/`, `ui-kit/`, `templates/`, `crates/owo-ctl/`, `assets/owo-buddies/`, `assets/product-icons/`, `assets/ui-icons/`, and `SPEC_VERSION`) via `scripts/sync-spec.sh`.' "$SPEC_SHA")"
               gh pr create \
                 --repo "$repo" \
                 --head "$BRANCH_NAME" \

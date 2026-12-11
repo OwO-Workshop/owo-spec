@@ -95,7 +95,8 @@ mkdir -p -- \
   "${MOCK_SPEC}/assets/owo-buddies/strips" \
   "${MOCK_SPEC}/assets/owo-buddies/concepts" \
   "${MOCK_SPEC}/assets/product-icons/svg" \
-  "${MOCK_SPEC}/assets/product-icons/png"
+  "${MOCK_SPEC}/assets/product-icons/png" \
+  "${MOCK_SPEC}/assets/ui-icons/svg"
 printf '# Mock Charter\n' > "${MOCK_SPEC}/CHARTER.md"
 printf '# Security Policy\n' > "${MOCK_SPEC}/policies/security.md"
 printf '# Apple Silicon Policy\n' > "${MOCK_SPEC}/policies/apple-silicon-performance.md"
@@ -155,6 +156,9 @@ for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo
 done
 for app_slug in owo-mux owo-speak owo-macros; do
   printf '\211PNG\r\n\032\n\000\000\000\rIHDR-mock-%s-v1' "$app_slug" > "${MOCK_SPEC}/assets/product-icons/png/${app_slug}.png"
+done
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+  printf '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="icon/%s"><path d="M4 4L20 20" stroke="currentColor"/></g></svg>\n' "$ui_icon_slug" > "${MOCK_SPEC}/assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
 printf '# Hub-only README\n' > "${MOCK_SPEC}/README.md"
 
@@ -227,6 +231,9 @@ for icon_slug in owo-line owo-mux owo-control owo-speak owo-terminal owo-pad owo
 done
 for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_1}/.owo-spec/assets/product-icons/png/${app_slug}.png" "sync copies assets/product-icons/png/${app_slug}.png"
+done
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+  assert_file_exists "${TARGET_1}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "sync copies assets/ui-icons/svg/${ui_icon_slug}.svg"
 done
 assert_file_exists "${TARGET_1}/.owo-spec/SPEC_VERSION" "sync writes SPEC_VERSION"
 assert_not_exists "${TARGET_1}/.owo-spec/README.md" "sync excludes hub-only README.md"
@@ -545,6 +552,9 @@ done
 for app_slug in owo-mux owo-speak owo-macros; do
   assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons/png/${app_slug}.png" "real owo-spec syncs assets/product-icons/png/${app_slug}.png"
 done
+for ui_icon_slug in tickets artifacts dictation helper close refresh external-link link; do
+  assert_file_exists "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/svg/${ui_icon_slug}.svg" "real owo-spec syncs assets/ui-icons/svg/${ui_icon_slug}.svg"
+done
 
 if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/product-icons" <<'PY'
 import json, pathlib, re, struct, sys
@@ -684,11 +694,50 @@ if len(doc.get("characters", [])) != 16:
 total_bytes = sum(p.stat().st_size for p in buddies_dir.rglob("*") if p.is_file())
 if total_bytes >= 131072:
     raise SystemExit(f"synced assets/owo-buddies footprint too large: {total_bytes} bytes")
+
+import xml.etree.ElementTree as ET
+SVG_NS = "http://www.w3.org/2000/svg"
+for slug in ["pincer", "owo_bot", "neko", "clack", "pip", "hex", "spark", "wisp", "hoot", "squid", "sprout", "byte", "moth", "bolt", "shell", "cloud"]:
+    svg_text = (buddies_dir / "svg" / f"{slug}.svg").read_text(encoding="utf-8")
+    root = ET.fromstring(svg_text)
+    if root.attrib.get("viewBox") != "0 0 44 44":
+        raise SystemExit(f"{slug}.svg expected viewBox 0 0 44 44, got {root.attrib.get('viewBox')!r}")
+    if any(el.tag in (f"{{{SVG_NS}}}filter", f"{{{SVG_NS}}}clipPath") for el in root.iter()):
+        raise SystemExit(f"{slug}.svg contains disallowed Figma filter/clipPath chrome")
+    if not any(el.tag == f"{{{SVG_NS}}}g" and el.attrib.get("id") == f"buddy/{slug}" for el in root):
+        raise SystemExit(f"{slug}.svg missing top-level <g id=\"buddy/{slug}\">")
 PY
 then
-  pass "real synced assets/owo-buddies/ has 16 characters, 512x4096 atlas, and tiny footprint (<128 KiB)"
+  pass "real synced assets/owo-buddies/ has 16 characters, 512x4096 atlas, clean 44x44 vector SVGs, and tiny footprint (<128 KiB)"
 else
   fail "real synced assets/owo-buddies/ validation failed"
+fi
+
+if python3 - "${TARGET_REAL_SPEC}/.owo-spec/assets/ui-icons/svg" <<'PY'
+import pathlib, sys, xml.etree.ElementTree as ET
+
+SVG_NS = "http://www.w3.org/2000/svg"
+icons_dir = pathlib.Path(sys.argv[1])
+expected = ["tickets", "artifacts", "dictation", "helper", "close", "refresh", "external-link", "link"]
+for slug in expected:
+    svg_text = (icons_dir / f"{slug}.svg").read_text(encoding="utf-8")
+    root = ET.fromstring(svg_text)
+    if root.attrib.get("viewBox") != "0 0 24 24":
+        raise SystemExit(f"{slug}.svg expected viewBox 0 0 24 24, got {root.attrib.get('viewBox')!r}")
+    if any(el.tag in (f"{{{SVG_NS}}}filter", f"{{{SVG_NS}}}clipPath") for el in root.iter()):
+        raise SystemExit(f"{slug}.svg contains disallowed Figma filter/clipPath chrome")
+    groups = [el for el in root if el.tag == f"{{{SVG_NS}}}g" and el.attrib.get("id") == f"icon/{slug}"]
+    if len(groups) != 1:
+        raise SystemExit(f"{slug}.svg missing top-level <g id=\"icon/{slug}\">")
+    for path in groups[0].iter(f"{{{SVG_NS}}}path"):
+        stroke = path.attrib.get("stroke")
+        if stroke is not None and stroke != "currentColor":
+            raise SystemExit(f"{slug}.svg has non-currentColor stroke: {stroke!r}")
+PY
+then
+  pass "real synced assets/ui-icons/svg/ has 8 clean 24x24 currentColor vector SVGs"
+else
+  fail "real synced assets/ui-icons/svg/ validation failed"
 fi
 
 # Test 15: Validate all real schemas/v1/*.schema.json files parse cleanly and follow Draft 2020-12 contract
