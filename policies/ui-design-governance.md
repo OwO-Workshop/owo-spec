@@ -6,11 +6,11 @@ This policy is enforceable across every UI-bearing repository in **The OwO Line*
 
 ## 1. North Star: Figma Master File
 
-The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **20 Pages · 67 Frames**):
+The canonical visual source of truth for **The OwO Line** is the **Figma Master File** (`fileKey: vEAXvPK7qIWqYlbe8EB2Zc`, **20 Pages · 68 Frames**):
 
 - **Master File:** `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc`
 - **Canonical Spec Companion:** [`../design/ui-grid-and-chrome.md`](../design/ui-grid-and-chrome.md)
-- **Offline Frame Archive:** [`../design/figma/manifest.json`](../design/figma/manifest.json) (versioned PNG snapshots of all 20 pages / 67 frames for offline review and agent inspection)
+- **Offline Frame Archive:** [`../design/figma/manifest.json`](../design/figma/manifest.json) (versioned PNG snapshots of all 20 pages / 68 frames for offline review and agent inspection)
 - **Pre-Overhaul Baseline Archive:** `OwO-Workshop/old-design-ui` baseline archive (reference snapshot only; never re-introduce retired chrome).
 
 ### All 20 Locked Figma Pages
@@ -24,7 +24,7 @@ The canonical visual source of truth for **The OwO Line** is the **Figma Master 
 | `05` | OwO Mux (PTY & Monitor) | 2 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6` |
 | `06` | OwO Print | 4 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-7` |
 | `07` | OwO Control | 6 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-8` |
-| `08` | OwO Speak | 4 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9` |
+| `08` | OwO Speak | 5 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9` |
 | `09` | OwO Maker | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-10` |
 | `10` | OwO Pixel | 1 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-11` |
 | `11` | OwO Engine | 3 | `https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-12` |

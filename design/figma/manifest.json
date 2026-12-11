@@ -3,7 +3,7 @@
   "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc",
   "maxDimension": 1440,
   "pageCount": 20,
-  "frameCount": 67,
+  "frameCount": 68,
   "pages": [
     {
       "page": "01",
@@ -313,7 +313,7 @@
       "nodeId": "46:9",
       "name": "08 — OwO Speak",
       "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9",
-      "frameCount": 4,
+      "frameCount": 5,
       "frames": [
         {
           "nodeId": "43:2405",
@@ -346,6 +346,14 @@
           "height": 900,
           "png": "frames/08-04-permissions.png",
           "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-4176"
+        },
+        {
+          "nodeId": "224:361",
+          "name": "05 · Floating Dictation Pill — All 11 States (120Hz Metal HUD)",
+          "width": 1440,
+          "height": 974,
+          "png": "frames/08-05-floating-dictation-pill-all-11-states.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=224-361"
         }
       ]
     },
