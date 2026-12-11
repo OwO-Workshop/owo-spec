@@ -1350,6 +1350,26 @@ def build_markers_strip(raw_tokens: Dict[str, object]) -> Tuple[Canvas, List[Dic
     return strip, manifest_items
 
 
+VECTOR_BUDDY_FIGMA_NODES: Dict[str, str] = {
+    "pincer": "111:68",
+    "owo_bot": "111:69",
+    "neko": "111:70",
+    "clack": "111:71",
+    "pip": "111:72",
+    "hex": "111:73",
+    "spark": "111:74",
+    "wisp": "111:75",
+    "hoot": "111:76",
+    "squid": "111:77",
+    "sprout": "111:78",
+    "byte": "111:79",
+    "moth": "111:80",
+    "bolt": "111:81",
+    "shell": "111:82",
+    "cloud": "111:83",
+}
+
+
 # ---------------------------------------------------------------------------
 # Main build pipeline
 # ---------------------------------------------------------------------------
@@ -1413,6 +1433,7 @@ def main() -> None:
         # and are not overwritten by this pixel-art sprite-atlas generator.
         assert flagship_logical is not None
 
+        figma_node_id = VECTOR_BUDDY_FIGMA_NODES[slug]
         manifest_characters.append(
             {
                 "index": char_idx,
@@ -1429,7 +1450,9 @@ def main() -> None:
                 },
                 "signatureAnimation": char_def["signatureAnimation"],
                 "stripPath": f"strips/{slug}.png",
+                "svg": f"svg/{slug}.svg",
                 "svgPath": f"svg/{slug}.svg",
+                "figmaNodeId": figma_node_id,
                 "sheetRowOffset": char_idx * POSE_COUNT,
                 "sheetYOffsetPx": char_idx * POSE_COUNT * FRAME_SIZE,
             }
@@ -1456,6 +1479,12 @@ def main() -> None:
         "style": "two-color-pincer-line",
         "generator": "generate_owo_buddies.py",
         "tokensSource": "../../tokens/tokens.json",
+        "vectorFigma": {
+            "fileKey": "vEAXvPK7qIWqYlbe8EB2Zc",
+            "pageNodeId": "78:2",
+            "frameNodeId": "80:2",
+            "url": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=80-2",
+        },
         "logical_grid_size": LOGICAL_SIZE,
         "upscale_factor": UPSCALE_FACTOR,
         "max_colors_per_frame": MAX_COLORS_PER_FRAME,
