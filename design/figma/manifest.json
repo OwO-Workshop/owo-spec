@@ -1,0 +1,725 @@
+{
+  "fileKey": "vEAXvPK7qIWqYlbe8EB2Zc",
+  "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc",
+  "maxDimension": 1440,
+  "pageCount": 20,
+  "frameCount": 67,
+  "pages": [
+    {
+      "page": "01",
+      "nodeId": "46:2",
+      "name": "01 — Before, After & Spec",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-2",
+      "frameCount": 4,
+      "frames": [
+        {
+          "nodeId": "13:2",
+          "name": "01 · Before — Current OwO Mux (Panel Toggled)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/01-01-before-current-owo-mux-panel-toggled.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=13-2"
+        },
+        {
+          "nodeId": "13:38",
+          "name": "02 · Before — Current OwO Mux (Initial Tickets)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/01-02-before-current-owo-mux-initial-tickets.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=13-38"
+        },
+        {
+          "nodeId": "41:2",
+          "name": "03 · After — Locked Master Prototype v5",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/01-03-after-locked-master-prototype-v5.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-2"
+        },
+        {
+          "nodeId": "41:586",
+          "name": "04 · OwO UI Design Guide Spec (100% Color Slots)",
+          "width": 1440,
+          "height": 1180,
+          "png": "frames/01-04-owo-ui-design-guide-spec-100-color-slots.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-586"
+        }
+      ]
+    },
+    {
+      "page": "02",
+      "nodeId": "46:3",
+      "name": "02 — Coupled Driver & Live Artifacts",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-3",
+      "frameCount": 5,
+      "frames": [
+        {
+          "nodeId": "41:1076",
+          "name": "01 · Brass + Brass Coupled — OwO Engine",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/02-01-brass-brass-coupled-owo-engine.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-1076"
+        },
+        {
+          "nodeId": "41:1659",
+          "name": "02 · Brass + Purple Global — owo-mux PTY",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/02-02-brass-purple-global-owo-mux-pty.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-1659"
+        },
+        {
+          "nodeId": "41:2184",
+          "name": "03 · Live Artifact Editing — Coupled moth Driver",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/02-03-live-artifact-editing-coupled-moth-driver.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-2184"
+        },
+        {
+          "nodeId": "41:2788",
+          "name": "04 · Generic Browser (WASM Game) + Coupled Driver",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/02-04-generic-browser-wasm-game-coupled-driver.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-2788"
+        },
+        {
+          "nodeId": "21:586",
+          "name": "05 · Two Session Primitives & Inherited browser.* Tools",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/02-05-two-session-primitives-inherited-browser-tools.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=21-586"
+        }
+      ]
+    },
+    {
+      "page": "03",
+      "nodeId": "46:4",
+      "name": "03 — Sidebar UX & OwO Iconography",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-4",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "41:3355",
+          "name": "01 · Sidebar Mechanics (Centered × Ring, 600ms Hold & Reorder)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/03-01-sidebar-mechanics-centered-x-ring-600ms-hold-reorder.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-3355"
+        },
+        {
+          "nodeId": "26:535",
+          "name": "02 · Official 16 Pixel OwO Buddies & 13 Product Icons",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/03-02-official-16-pixel-owo-buddies-13-product-icons.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=26-535"
+        },
+        {
+          "nodeId": "40:2",
+          "name": "03 · Suggested New Vector Buddies — All 4 Status States",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/03-03-suggested-new-vector-buddies-all-4-status-states.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=40-2"
+        }
+      ]
+    },
+    {
+      "page": "04",
+      "nodeId": "46:5",
+      "name": "04 — Manage, Right Drawers & ⌘K",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-5",
+      "frameCount": 6,
+      "frames": [
+        {
+          "nodeId": "41:3888",
+          "name": "01 · Manage — Workspaces, Commands, History IDs & Clear All",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-01-manage-workspaces-commands-history-ids-clear-all.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-3888"
+        },
+        {
+          "nodeId": "41:4799",
+          "name": "02 · Right Drawer — Tickets (Global Workspace Dropdown)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-02-right-drawer-tickets-global-workspace-dropdown.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-4799"
+        },
+        {
+          "nodeId": "41:5538",
+          "name": "03 · Right Drawer — Artifacts (Grouped by Workspace)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-03-right-drawer-artifacts-grouped-by-workspace.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-5538"
+        },
+        {
+          "nodeId": "41:6371",
+          "name": "04 · Right Drawer — Dictation (⌘O Double-Tap · Meetings · Snippets)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-04-right-drawer-dictation-cmd-o-double-tap-meetings.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-6371"
+        },
+        {
+          "nodeId": "41:6966",
+          "name": "05 · Right Drawer — Global OwO Helper (Pure Terminal)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-05-right-drawer-global-owo-helper-pure-terminal.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-6966"
+        },
+        {
+          "nodeId": "41:7491",
+          "name": "06 · Unified Omni-Search (⌘K · s: / t: / a: / >)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/04-06-unified-omni-search-cmd-k-s-t-a.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=41-7491"
+        }
+      ]
+    },
+    {
+      "page": "05",
+      "nodeId": "46:6",
+      "name": "05 — OwO Mux (PTY & Monitor)",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-6",
+      "frameCount": 2,
+      "frames": [
+        {
+          "nodeId": "42:2",
+          "name": "01 · OwO Mux Terminal (Bottom-Bar Monitor Trigger)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/05-01-owo-mux-terminal-bottom-bar-monitor-trigger.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-2"
+        },
+        {
+          "nodeId": "42:526",
+          "name": "02 · OwO Monitor (Native PTY TUI)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/05-02-owo-monitor-native-pty-tui.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-526"
+        }
+      ]
+    },
+    {
+      "page": "06",
+      "nodeId": "46:7",
+      "name": "06 — OwO Print",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-7",
+      "frameCount": 4,
+      "frames": [
+        {
+          "nodeId": "42:1046",
+          "name": "01 · Live Printer",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/06-01-live-printer.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-1046"
+        },
+        {
+          "nodeId": "42:1672",
+          "name": "02 · 3D Plate Preview",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/06-02-3d-plate-preview.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-1672"
+        },
+        {
+          "nodeId": "42:2281",
+          "name": "03 · Print Queue",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/06-03-print-queue.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-2281"
+        },
+        {
+          "nodeId": "42:2884",
+          "name": "04 · AMS / Vortek Trays",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/06-04-ams-vortek-trays.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-2884"
+        }
+      ]
+    },
+    {
+      "page": "07",
+      "nodeId": "46:8",
+      "name": "07 — OwO Control",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-8",
+      "frameCount": 6,
+      "frames": [
+        {
+          "nodeId": "42:3517",
+          "name": "01 · Overview",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-01-overview.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-3517"
+        },
+        {
+          "nodeId": "42:4130",
+          "name": "02 · Config (9 Themes, 100% Color Slots & Default Agent/Model)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-02-config-9-themes-100-color-slots-default-agent-model.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=42-4130"
+        },
+        {
+          "nodeId": "43:2",
+          "name": "03 · Approvals (Pillar 5 Policy)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-03-approvals-pillar-5-policy.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-2"
+        },
+        {
+          "nodeId": "43:616",
+          "name": "04 · Install",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-04-install.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-616"
+        },
+        {
+          "nodeId": "43:1235",
+          "name": "05 · Setup",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-05-setup.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-1235"
+        },
+        {
+          "nodeId": "43:1832",
+          "name": "06 · Console",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/07-06-console.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-1832"
+        }
+      ]
+    },
+    {
+      "page": "08",
+      "nodeId": "46:9",
+      "name": "08 — OwO Speak",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-9",
+      "frameCount": 4,
+      "frames": [
+        {
+          "nodeId": "43:2405",
+          "name": "01 · Transcript (Clean Lines, Default Tab)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/08-01-transcript-clean-lines-default-tab.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-2405"
+        },
+        {
+          "nodeId": "43:2993",
+          "name": "02 · Overview",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/08-02-overview.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-2993"
+        },
+        {
+          "nodeId": "43:3593",
+          "name": "03 · Settings",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/08-03-settings.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-3593"
+        },
+        {
+          "nodeId": "43:4176",
+          "name": "04 · Permissions",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/08-04-permissions.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=43-4176"
+        }
+      ]
+    },
+    {
+      "page": "09",
+      "nodeId": "46:10",
+      "name": "09 — OwO Maker",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-10",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "44:2",
+          "name": "01 · Runs (.step/.stl/.glb + Send to Print)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/09-01-runs-step-stl-glb-send-to-print.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-2"
+        },
+        {
+          "nodeId": "44:593",
+          "name": "02 · Health",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/09-02-health.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-593"
+        },
+        {
+          "nodeId": "44:1173",
+          "name": "03 · Config",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/09-03-config.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-1173"
+        }
+      ]
+    },
+    {
+      "page": "10",
+      "nodeId": "46:11",
+      "name": "10 — OwO Pixel",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-11",
+      "frameCount": 1,
+      "frames": [
+        {
+          "nodeId": "44:1756",
+          "name": "01 · Unified Pixel Studio (Canvas + Bottom Timeline + Right Layers/Palette/Picker)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/10-01-unified-pixel-studio-canvas-bottom-timeline-right.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-1756"
+        }
+      ]
+    },
+    {
+      "page": "11",
+      "nodeId": "46:12",
+      "name": "11 — OwO Engine",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-12",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "44:2593",
+          "name": "01 · 3D Viewport (Clean Visual + Replay Scrubber)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/11-01-3d-viewport-clean-visual-replay-scrubber.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-2593"
+        },
+        {
+          "nodeId": "44:3186",
+          "name": "02 · Scripts",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/11-02-scripts.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-3186"
+        },
+        {
+          "nodeId": "44:3769",
+          "name": "03 · Shaders & WASM",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/11-03-shaders-wasm.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-3769"
+        }
+      ]
+    },
+    {
+      "page": "12",
+      "nodeId": "46:13",
+      "name": "12 — OwO Room",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-13",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "44:4358",
+          "name": "01 · Active Room (Visual Meeting Room + Speaking Ring)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/12-01-active-room-visual-meeting-room-speaking-ring.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-4358"
+        },
+        {
+          "nodeId": "44:5112",
+          "name": "02 · People & Settings",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/12-02-people-settings.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=44-5112"
+        },
+        {
+          "nodeId": "45:2",
+          "name": "03 · Recordings",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/12-03-recordings.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-2"
+        }
+      ]
+    },
+    {
+      "page": "13",
+      "nodeId": "46:14",
+      "name": "13 — OwO Hardware",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-14",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "45:585",
+          "name": "01 · OwO Terminal (AMOLED 6-State & RGB)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/13-01-owo-terminal-amoled-6-state-rgb.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-585"
+        },
+        {
+          "nodeId": "45:1163",
+          "name": "02 · OwO Pad (3-Key & Foley)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/13-02-owo-pad-3-key-foley.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-1163"
+        },
+        {
+          "nodeId": "45:1734",
+          "name": "03 · Firmware",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/13-03-firmware.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-1734"
+        }
+      ]
+    },
+    {
+      "page": "14",
+      "nodeId": "46:15",
+      "name": "14 — OwO Macros",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-15",
+      "frameCount": 2,
+      "frames": [
+        {
+          "nodeId": "45:2309",
+          "name": "01 · Keymap (System-Wide Key & HID Intercept)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/14-01-keymap-system-wide-key-hid-intercept.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-2309"
+        },
+        {
+          "nodeId": "45:2895",
+          "name": "02 · Setup",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/14-02-setup.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-2895"
+        }
+      ]
+    },
+    {
+      "page": "15",
+      "nodeId": "46:16",
+      "name": "15 — OwO Harness",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-16",
+      "frameCount": 2,
+      "frames": [
+        {
+          "nodeId": "45:3479",
+          "name": "01 · Core Principles & Workflow Diagrams",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/15-01-core-principles-workflow-diagrams.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-3479"
+        },
+        {
+          "nodeId": "45:4090",
+          "name": "02 · Doctor & Setup",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/15-02-doctor-setup.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=45-4090"
+        }
+      ]
+    },
+    {
+      "page": "16",
+      "nodeId": "46:17",
+      "name": "16 — Vector Art Buddies & Ambient",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=46-17",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "40:867",
+          "name": "01 · Before (Pixel) vs. After (New Vector) — All 16 OwO Buddies",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/16-01-before-pixel-vs-after-new-vector-all-16-owo-buddies.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=40-867"
+        },
+        {
+          "nodeId": "40:2148",
+          "name": "02 · 6 Vector Buddy Variations (Warm White Eyes, Product Icon DNA)",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/16-02-6-vector-buddy-variations-warm-white-eyes-product-icon.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=40-2148"
+        },
+        {
+          "nodeId": "40:2942",
+          "name": "03 · Vector Ambient Top Bars Across 6 Color Palettes",
+          "width": 1440,
+          "height": 900,
+          "png": "frames/16-03-vector-ambient-top-bars-across-6-color-palettes.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=40-2942"
+        }
+      ]
+    },
+    {
+      "page": "17",
+      "nodeId": "78:2",
+      "name": "17 — Iconography, Flourishes & Design Rules",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-2",
+      "frameCount": 4,
+      "frames": [
+        {
+          "nodeId": "78:3",
+          "name": "17.1 — Product Iconography (All 15 Canonical SVGs)",
+          "width": 1440,
+          "height": 935,
+          "png": "frames/17-01-product-iconography-all-15-canonical-svgs.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=78-3"
+        },
+        {
+          "nodeId": "80:2",
+          "name": "17.2 — UI Chrome Icons, Status Dots & 16 Vector Buddies",
+          "width": 1440,
+          "height": 1026,
+          "png": "frames/17-02-ui-chrome-icons-status-dots-16-vector-buddies.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=80-2"
+        },
+        {
+          "nodeId": "79:2",
+          "name": "17.3 — Flourishes: Drop Shadows, Rounded Corners, Borders & Micro-Interactions",
+          "width": 1440,
+          "height": 1077,
+          "png": "frames/17-03-flourishes-drop-shadows-rounded-corners-borders-micro.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=79-2"
+        },
+        {
+          "nodeId": "99:2",
+          "name": "17.4 — OwO Design Rules (Do's & Don'ts)",
+          "width": 1440,
+          "height": 735,
+          "png": "frames/17-04-owo-design-rules-do-s-don-ts.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=99-2"
+        }
+      ]
+    },
+    {
+      "page": "18",
+      "nodeId": "157:93",
+      "name": "18 — Bottom Bar Contexts (Row 3 · 26px)",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-93",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "157:94",
+          "name": "18.1 — Col 1 (Left · 268px) & Full-Width Row 3 Anatomy",
+          "width": 1440,
+          "height": 698,
+          "png": "frames/18-01-col-1-left-268px-full-width-row-3-anatomy.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-94"
+        },
+        {
+          "nodeId": "157:198",
+          "name": "18.2 — Col 2: Underneath Center Stage (All 5 Contexts)",
+          "width": 1440,
+          "height": 908,
+          "png": "frames/18-02-col-2-underneath-center-stage-all-5-contexts.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-198"
+        },
+        {
+          "nodeId": "157:279",
+          "name": "18.3 — Col 3: Underneath Right Panel (All 5 Contexts)",
+          "width": 1440,
+          "height": 967,
+          "png": "frames/18-03-col-3-underneath-right-panel-all-5-contexts.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=157-279"
+        }
+      ]
+    },
+    {
+      "page": "19",
+      "nodeId": "160:93",
+      "name": "19 — Tickets & Kanban Board",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-93",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "160:94",
+          "name": "19.1 — Kanban Board (Full Center Stage View)",
+          "width": 1440,
+          "height": 626,
+          "png": "frames/19-01-kanban-board-full-center-stage-view.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=160-94"
+        },
+        {
+          "nodeId": "161:154",
+          "name": "19.2 — Ticket Anatomy Across Every Surface",
+          "width": 1440,
+          "height": 609,
+          "png": "frames/19-02-ticket-anatomy-across-every-surface.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=161-154"
+        },
+        {
+          "nodeId": "162:174",
+          "name": "19.3 — Ticket States & Micro-Flourishes",
+          "width": 1440,
+          "height": 821,
+          "png": "frames/19-03-ticket-states-micro-flourishes.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=162-174"
+        }
+      ]
+    },
+    {
+      "page": "20",
+      "nodeId": "164:93",
+      "name": "20 — Installed Product Dock (Sessions Panel Footer)",
+      "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-93",
+      "frameCount": 3,
+      "frames": [
+        {
+          "nodeId": "164:94",
+          "name": "20.1 — Sessions Panel In-Context (268px Card + Bottom Product Dock)",
+          "width": 1440,
+          "height": 923,
+          "png": "frames/20-01-sessions-panel-in-context-268px-card-bottom-product-dock.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=164-94"
+        },
+        {
+          "nodeId": "165:128",
+          "name": "20.2 — Dock Layouts (5 vs. 10 Installed) & Button States",
+          "width": 1440,
+          "height": 796,
+          "png": "frames/20-02-dock-layouts-5-vs-10-installed-button-states.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-128"
+        },
+        {
+          "nodeId": "165:402",
+          "name": "20.3 — Dynamic Discovery & Click Behavior Spec",
+          "width": 1440,
+          "height": 509,
+          "png": "frames/20-03-dynamic-discovery-click-behavior-spec.png",
+          "figmaUrl": "https://www.figma.com/design/vEAXvPK7qIWqYlbe8EB2Zc?node-id=165-402"
+        }
+      ]
+    }
+  ]
+}
